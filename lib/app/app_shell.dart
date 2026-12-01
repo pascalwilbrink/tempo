@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/auth/data/firebase_auth_service.dart';
+import '../features/leave/application/leave_providers.dart';
 
 class AppShell extends ConsumerWidget {
   const AppShell({required this.child, super.key});
@@ -16,6 +17,8 @@ class AppShell extends ConsumerWidget {
         ? 1
         : location.startsWith('/clients')
         ? 4
+        : location.startsWith('/leave')
+        ? 5
         : location.startsWith('/templates')
         ? 6
         : (location.startsWith('/projects') ||
@@ -183,7 +186,8 @@ class _Sidebar extends StatelessWidget {
           _NavItem(
             icon: Icons.calendar_month_outlined,
             label: 'Leave & allowances',
-            onTap: () {},
+            selected: selectedIndex == 5,
+            onTap: () => context.go('/leave'),
           ),
           _NavItem(
             icon: Icons.bolt_outlined,
@@ -200,49 +204,7 @@ class _Sidebar extends StatelessWidget {
           const _SectionLabel('PREFERENCES'),
           _NavItem(icon: Icons.tune, label: 'Settings', onTap: () {}),
           const Spacer(),
-          Container(
-            margin: const EdgeInsets.all(14),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFAF9FF),
-              border: Border.all(color: const Color(0xFFE9E7F5)),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      'Vacation balance',
-                      style: TextStyle(fontSize: 11, color: Color(0xFF85899A)),
-                    ),
-                    Spacer(),
-                    Text(
-                      '— days',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: Color(0xFF5A4BE5),
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 12),
-                LinearProgressIndicator(
-                  value: 0,
-                  minHeight: 5,
-                  backgroundColor: Color(0xFFEAEAF2),
-                  color: Color(0xFF6254E8),
-                ),
-                SizedBox(height: 8),
-                Text(
-                  'Set up your leave allowance',
-                  style: TextStyle(fontSize: 10, color: Color(0xFF9A9EAC)),
-                ),
-              ],
-            ),
-          ),
+          const _VacationBalanceCard(),
           const Padding(
             padding: EdgeInsets.fromLTRB(20, 4, 20, 18),
             child: Row(
@@ -290,6 +252,77 @@ class _Sidebar extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _VacationBalanceCard extends ConsumerWidget {
+  const _VacationBalanceCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final balance = ref.watch(currentVacationBalanceProvider);
+    String days(double value) => value == value.roundToDouble()
+        ? value.toInt().toString()
+        : value.toString();
+    return Padding(
+      padding: const EdgeInsets.all(14),
+      child: Material(
+        color: const Color(0xFFFAF9FF),
+        shape: RoundedRectangleBorder(
+          side: const BorderSide(color: Color(0xFFE9E7F5)),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => context.go('/leave'),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Text(
+                      'Vacation balance',
+                      style: TextStyle(fontSize: 11, color: Color(0xFF85899A)),
+                    ),
+                    const Spacer(),
+                    Text(
+                      balance == null
+                          ? '— days'
+                          : '${days(balance.remaining)} days',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF5A4BE5),
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                LinearProgressIndicator(
+                  value: balance?.bookedFraction ?? 0,
+                  minHeight: 5,
+                  backgroundColor: const Color(0xFFEAEAF2),
+                  color: const Color(0xFF6254E8),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  balance == null
+                      ? 'Set up your leave allowance'
+                      : '${balance.booked} of ${days(balance.allowance)} '
+                            'days booked this year',
+                  style: const TextStyle(
+                    fontSize: 10,
+                    color: Color(0xFF9A9EAC),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

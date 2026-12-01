@@ -1,0 +1,74 @@
+enum LeaveType {
+  vacation,
+  rnd;
+
+  String get label => switch (this) {
+    vacation => 'Vacation',
+    rnd => 'R&D days',
+  };
+
+  String get shortLabel => switch (this) {
+    vacation => 'Vacation',
+    rnd => 'R&D',
+  };
+
+  String get storageValue => name;
+
+  static LeaveType fromStorageValue(String? value) => switch (value) {
+    'rnd' => LeaveType.rnd,
+    _ => LeaveType.vacation,
+  };
+}
+
+/// A single booked day of leave. Each calendar date holds at most one booking.
+class LeaveDay {
+  const LeaveDay({
+    required this.id,
+    required this.date,
+    required this.type,
+    this.note,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final String id;
+
+  /// Local calendar date (time component is always midnight).
+  final DateTime date;
+  final LeaveType type;
+  final String? note;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+}
+
+/// Strips the time component, keeping the local calendar date.
+DateTime dateOnly(DateTime value) =>
+    DateTime(value.year, value.month, value.day);
+
+/// Stable document id for a calendar date, e.g. `2026-12-21`.
+String leaveDayId(DateTime date) {
+  String two(int value) => value.toString().padLeft(2, '0');
+  return '${date.year}-${two(date.month)}-${two(date.day)}';
+}
+
+/// Every date from [start] to [end] (inclusive), optionally skipping
+/// Saturdays and Sundays.
+List<DateTime> datesInRange(
+  DateTime start,
+  DateTime end, {
+  bool skipWeekends = true,
+}) {
+  final first = dateOnly(start);
+  final last = dateOnly(end);
+  if (last.isBefore(first)) return const [];
+  final dates = <DateTime>[];
+  for (
+    var day = first;
+    !day.isAfter(last);
+    day = DateTime(day.year, day.month, day.day + 1)
+  ) {
+    if (skipWeekends && day.weekday >= DateTime.saturday) continue;
+    dates.add(day);
+  }
+  return dates;
+}

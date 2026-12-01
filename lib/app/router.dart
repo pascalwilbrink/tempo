@@ -9,6 +9,7 @@ import '../features/auth/presentation/sign_in_page.dart';
 import '../features/auth/presentation/unauthorized_page.dart';
 import '../features/clients/presentation/clients_page.dart';
 import '../features/dashboard/presentation/dashboard_page.dart';
+import '../features/leave/presentation/leave_page.dart';
 import '../features/time_tracking/presentation/time_tracking_page.dart';
 import '../features/templates/presentation/templates_page.dart';
 import '../features/work/presentation/assignments_page.dart';
@@ -77,6 +78,7 @@ final GoRouter appRouter = GoRouter(
           path: '/clients',
           builder: (context, state) => const ClientsPage(),
         ),
+        GoRoute(path: '/leave', builder: (context, state) => const LeavePage()),
         GoRoute(
           path: '/projects',
           builder: (context, state) => const ProjectsPage(),
