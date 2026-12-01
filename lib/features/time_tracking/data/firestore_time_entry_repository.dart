@@ -21,7 +21,10 @@ class FirestoreTimeEntryRepository implements TimeEntryRepository {
     if (user == null) {
       throw StateError('A signed-in user is required to access time entries.');
     }
-    return _firestore.collection('users').doc(user.uid).collection('timeEntries');
+    return _firestore
+        .collection('users')
+        .doc(user.uid)
+        .collection('timeEntries');
   }
 
   @override
@@ -36,9 +39,14 @@ class FirestoreTimeEntryRepository implements TimeEntryRepository {
     String? description,
     DateTime? startedAt,
   }) async {
-    final running = await _entries.where('endedAt', isNull: true).limit(1).get();
+    final running = await _entries
+        .where('endedAt', isNull: true)
+        .limit(1)
+        .get();
     if (running.docs.isNotEmpty) {
-      throw StateError('A timer is already running. Stop it before starting another.');
+      throw StateError(
+        'A timer is already running. Stop it before starting another.',
+      );
     }
     final start = startedAt ?? DateTime.now();
     final now = DateTime.now();
