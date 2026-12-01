@@ -1,0 +1,347 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../features/auth/data/firebase_auth_service.dart';
+
+class AppShell extends ConsumerWidget {
+  const AppShell({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final location = GoRouterState.of(context).matchedLocation;
+    final selected = location.startsWith('/clients') ? 4 : 0;
+    Future<void> signOut() => ref.read(authServiceProvider).signOut();
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 850;
+        final sidebar = _Sidebar(selectedIndex: selected);
+        return Scaffold(
+          drawer: compact ? Drawer(child: sidebar) : null,
+          body: Row(
+            children: [
+              if (!compact) SizedBox(width: 248, child: sidebar),
+              Expanded(
+                child: Column(
+                  children: [
+                    _TopBar(compact: compact, onSignOut: signOut),
+                    Expanded(child: child),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _TopBar extends StatelessWidget {
+  const _TopBar({required this.compact, required this.onSignOut});
+  final bool compact;
+  final VoidCallback onSignOut;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 66,
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(bottom: BorderSide(color: Color(0xFFE9EAF0))),
+      ),
+      child: Row(
+        children: [
+          if (compact)
+            Builder(
+              builder: (context) => IconButton(
+                onPressed: () => Scaffold.of(context).openDrawer(),
+                icon: const Icon(Icons.menu),
+              ),
+            ),
+          Text(
+            MaterialLocalizations.of(context).formatFullDate(DateTime.now()),
+            style: const TextStyle(color: Color(0xFF777D8E), fontSize: 13),
+          ),
+          const Spacer(),
+          const Icon(Icons.notifications_none, color: Color(0xFF777D8E)),
+          const SizedBox(width: 18),
+          const CircleAvatar(
+            radius: 16,
+            backgroundColor: Color(0xFFE9EAFE),
+            child: Text(
+              'PW',
+              style: TextStyle(fontSize: 10, color: Color(0xFF5548DE)),
+            ),
+          ),
+          const SizedBox(width: 8),
+          IconButton(
+            tooltip: 'Sign out',
+            onPressed: onSignOut,
+            icon: const Icon(Icons.logout, size: 19),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Sidebar extends StatelessWidget {
+  const _Sidebar({required this.selectedIndex});
+  final int selectedIndex;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: Colors.white,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(24, 22, 16, 44),
+            child: Row(
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Color(0xFF5A4BE5),
+                    borderRadius: BorderRadius.all(Radius.circular(10)),
+                  ),
+                  child: SizedBox(
+                    width: 36,
+                    height: 36,
+                    child: Icon(Icons.schedule, color: Colors.white),
+                  ),
+                ),
+                SizedBox(width: 10),
+                Text(
+                  'tempo',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -1,
+                  ),
+                ),
+                SizedBox(width: 10),
+                Text(
+                  'PERSONAL',
+                  style: TextStyle(
+                    fontSize: 9,
+                    color: Color(0xFF9A9EAC),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const _SectionLabel('WORKSPACE'),
+          _NavItem(
+            icon: Icons.grid_view_rounded,
+            label: 'Dashboard',
+            selected: selectedIndex == 0,
+            onTap: () => context.go('/'),
+          ),
+          _NavItem(
+            icon: Icons.schedule_outlined,
+            label: 'Time tracking',
+            onTap: () {},
+          ),
+          _NavItem(
+            icon: Icons.receipt_long_outlined,
+            label: 'Timesheets',
+            onTap: () {},
+          ),
+          _NavItem(
+            icon: Icons.work_outline,
+            label: 'Projects & assignments',
+            onTap: () {},
+          ),
+          _NavItem(
+            icon: Icons.people_outline,
+            label: 'Clients',
+            selected: selectedIndex == 4,
+            onTap: () => context.go('/clients'),
+          ),
+          const SizedBox(height: 24),
+          const _SectionLabel('INSIGHTS'),
+          _NavItem(
+            icon: Icons.calendar_month_outlined,
+            label: 'Leave & allowances',
+            onTap: () {},
+          ),
+          _NavItem(icon: Icons.bolt_outlined, label: 'Templates', onTap: () {}),
+          _NavItem(
+            icon: Icons.show_chart,
+            label: 'Reports & analytics',
+            onTap: () {},
+          ),
+          const SizedBox(height: 24),
+          const _SectionLabel('PREFERENCES'),
+          _NavItem(icon: Icons.tune, label: 'Settings', onTap: () {}),
+          const Spacer(),
+          Container(
+            margin: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFAF9FF),
+              border: Border.all(color: const Color(0xFFE9E7F5)),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      'Vacation balance',
+                      style: TextStyle(fontSize: 11, color: Color(0xFF85899A)),
+                    ),
+                    Spacer(),
+                    Text(
+                      '— days',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF5A4BE5),
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 12),
+                LinearProgressIndicator(
+                  value: 0,
+                  minHeight: 5,
+                  backgroundColor: Color(0xFFEAEAF2),
+                  color: Color(0xFF6254E8),
+                ),
+                SizedBox(height: 8),
+                Text(
+                  'Set up your leave allowance',
+                  style: TextStyle(fontSize: 10, color: Color(0xFF9A9EAC)),
+                ),
+              ],
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 4, 20, 18),
+            child: Row(
+              children: [
+                Icon(Icons.help_outline, size: 18, color: Color(0xFF85899A)),
+                SizedBox(width: 10),
+                Text(
+                  'Help & feedback',
+                  style: TextStyle(fontSize: 12, color: Color(0xFF777D8E)),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1, color: Color(0xFFE9EAF0)),
+          const Padding(
+            padding: EdgeInsets.all(18),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 16,
+                  backgroundColor: Color(0xFFE9EAFE),
+                  child: Text(
+                    'PW',
+                    style: TextStyle(fontSize: 10, color: Color(0xFF5548DE)),
+                  ),
+                ),
+                SizedBox(width: 10),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Personal account',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      'Tempo workspace',
+                      style: TextStyle(fontSize: 10, color: Color(0xFF9296A4)),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.label);
+  final String label;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(24, 0, 12, 10),
+    child: Text(
+      label,
+      style: const TextStyle(
+        fontSize: 9,
+        letterSpacing: 1.2,
+        fontWeight: FontWeight.w700,
+        color: Color(0xFFA0A4B1),
+      ),
+    ),
+  );
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    required this.icon,
+    required this.label,
+    this.selected = false,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+    child: Material(
+      color: selected ? const Color(0xFFF0EEFF) : Colors.transparent,
+      borderRadius: BorderRadius.circular(9),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(9),
+        child: SizedBox(
+          height: 42,
+          child: Row(
+            children: [
+              const SizedBox(width: 12),
+              Icon(
+                icon,
+                size: 19,
+                color: selected
+                    ? const Color(0xFF594CE4)
+                    : const Color(0xFF9297A7),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected
+                      ? const Color(0xFF594CE4)
+                      : const Color(0xFF74798A),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
