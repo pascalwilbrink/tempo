@@ -121,6 +121,6 @@ class FirestoreTemplateRepository implements TemplateRepository {
 
   String? _normalize(String? value) {
     final normalized = value?.trim();
-    return normalized == null || normalized.isEmpty ? null : normalized;
+    return normalized?.isEmpty ?? true ? null : normalized;
   }
 }
