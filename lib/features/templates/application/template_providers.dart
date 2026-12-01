@@ -13,12 +13,14 @@ final templateRepositoryProvider = Provider<TemplateRepository>((ref) {
   );
 });
 
-final templatesProvider =
-    StreamProvider.autoDispose<List<TimeEntryTemplate>>((ref) {
-      return ref.watch(templateRepositoryProvider).watchTemplates();
-    });
+final templatesProvider = StreamProvider.autoDispose<List<TimeEntryTemplate>>((
+  ref,
+) {
+  return ref.watch(templateRepositoryProvider).watchTemplates();
+});
 
-final weekdayDefaultsProvider =
-    StreamProvider.autoDispose<Map<int, String>>((ref) {
-      return ref.watch(templateRepositoryProvider).watchWeekdayDefaults();
-    });
+final weekdayDefaultsProvider = StreamProvider.autoDispose<Map<int, String>>((
+  ref,
+) {
+  return ref.watch(templateRepositoryProvider).watchWeekdayDefaults();
+});

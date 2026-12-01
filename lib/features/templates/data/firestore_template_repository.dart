@@ -36,16 +36,14 @@ class FirestoreTemplateRepository implements TemplateRepository {
       .map((snapshot) => snapshot.docs.map(_fromDocument).toList());
 
   @override
-  Stream<Map<int, String>> watchWeekdayDefaults() => _defaults.snapshots().map(
-    (snapshot) {
-      final data = snapshot.data() ?? <String, dynamic>{};
-      return {
-        for (var weekday = 1; weekday <= 7; weekday++)
-          if (data['$weekday'] is String)
-            weekday: data['$weekday'] as String,
-      };
-    },
-  );
+  Stream<Map<int, String>> watchWeekdayDefaults() =>
+      _defaults.snapshots().map((snapshot) {
+        final data = snapshot.data() ?? <String, dynamic>{};
+        return {
+          for (var weekday = 1; weekday <= 7; weekday++)
+            if (data['$weekday'] is String) weekday: data['$weekday'] as String,
+        };
+      });
 
   @override
   Future<void> createTemplate({
