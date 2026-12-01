@@ -5,10 +5,7 @@ abstract interface class ClientRepository {
 
   Future<Client?> getById(String id);
 
-  Future<Client> create({
-    required String name,
-    String? notes,
-  });
+  Future<Client> create({required String name, String? notes});
 
   Future<void> update(Client client);
 

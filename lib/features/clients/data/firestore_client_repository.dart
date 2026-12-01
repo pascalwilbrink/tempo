@@ -20,17 +20,18 @@ class FirestoreClientRepository implements ClientRepository {
       throw StateError('A signed-in user is required to access clients.');
     }
 
-    return _firestore
-        .collection('users')
-        .doc(user.uid)
-        .collection('clients');
+    return _firestore.collection('users').doc(user.uid).collection('clients');
   }
 
   @override
   Stream<List<Client>> watchAll() {
-    return _clients.orderBy('name').snapshots().map(
-      (snapshot) => snapshot.docs.map(_fromDocument).toList(growable: false),
-    );
+    return _clients
+        .orderBy('name')
+        .snapshots()
+        .map(
+          (snapshot) =>
+              snapshot.docs.map(_fromDocument).toList(growable: false),
+        );
   }
 
   @override
@@ -42,10 +43,7 @@ class FirestoreClientRepository implements ClientRepository {
   }
 
   @override
-  Future<Client> create({
-    required String name,
-    String? notes,
-  }) async {
+  Future<Client> create({required String name, String? notes}) async {
     final normalizedName = name.trim();
     if (normalizedName.isEmpty) {
       throw ArgumentError.value(name, 'name', 'Client name cannot be empty.');
@@ -92,9 +90,7 @@ class FirestoreClientRepository implements ClientRepository {
   @override
   Future<void> delete(String id) => _clients.doc(id).delete();
 
-  Client _fromDocument(
-    DocumentSnapshot<Map<String, dynamic>> snapshot,
-  ) {
+  Client _fromDocument(DocumentSnapshot<Map<String, dynamic>> snapshot) {
     final data = snapshot.data()!;
     return Client(
       id: snapshot.id,

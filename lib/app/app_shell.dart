@@ -73,7 +73,10 @@ class _TopBar extends StatelessWidget {
           const CircleAvatar(
             radius: 16,
             backgroundColor: Color(0xFFE9EAFE),
-            child: Text('PW', style: TextStyle(fontSize: 10, color: Color(0xFF5548DE))),
+            child: Text(
+              'PW',
+              style: TextStyle(fontSize: 10, color: Color(0xFF5548DE)),
+            ),
           ),
           const SizedBox(width: 8),
           IconButton(
@@ -103,27 +106,78 @@ class _Sidebar extends StatelessWidget {
             child: Row(
               children: [
                 DecoratedBox(
-                  decoration: BoxDecoration(color: Color(0xFF5A4BE5), borderRadius: BorderRadius.all(Radius.circular(10))),
-                  child: SizedBox(width: 36, height: 36, child: Icon(Icons.schedule, color: Colors.white)),
+                  decoration: BoxDecoration(
+                    color: Color(0xFF5A4BE5),
+                    borderRadius: BorderRadius.all(Radius.circular(10)),
+                  ),
+                  child: SizedBox(
+                    width: 36,
+                    height: 36,
+                    child: Icon(Icons.schedule, color: Colors.white),
+                  ),
                 ),
                 SizedBox(width: 10),
-                Text('tempo', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -1)),
+                Text(
+                  'tempo',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -1,
+                  ),
+                ),
                 SizedBox(width: 10),
-                Text('PERSONAL', style: TextStyle(fontSize: 9, color: Color(0xFF9A9EAC), fontWeight: FontWeight.w700)),
+                Text(
+                  'PERSONAL',
+                  style: TextStyle(
+                    fontSize: 9,
+                    color: Color(0xFF9A9EAC),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ],
             ),
           ),
           const _SectionLabel('WORKSPACE'),
-          _NavItem(icon: Icons.grid_view_rounded, label: 'Dashboard', selected: selectedIndex == 0, onTap: () => context.go('/')),
-          _NavItem(icon: Icons.schedule_outlined, label: 'Time tracking', onTap: () {}),
-          _NavItem(icon: Icons.receipt_long_outlined, label: 'Timesheets', onTap: () {}),
-          _NavItem(icon: Icons.work_outline, label: 'Projects & assignments', onTap: () {}),
-          _NavItem(icon: Icons.people_outline, label: 'Clients', selected: selectedIndex == 4, onTap: () => context.go('/clients')),
+          _NavItem(
+            icon: Icons.grid_view_rounded,
+            label: 'Dashboard',
+            selected: selectedIndex == 0,
+            onTap: () => context.go('/'),
+          ),
+          _NavItem(
+            icon: Icons.schedule_outlined,
+            label: 'Time tracking',
+            onTap: () {},
+          ),
+          _NavItem(
+            icon: Icons.receipt_long_outlined,
+            label: 'Timesheets',
+            onTap: () {},
+          ),
+          _NavItem(
+            icon: Icons.work_outline,
+            label: 'Projects & assignments',
+            onTap: () {},
+          ),
+          _NavItem(
+            icon: Icons.people_outline,
+            label: 'Clients',
+            selected: selectedIndex == 4,
+            onTap: () => context.go('/clients'),
+          ),
           const SizedBox(height: 24),
           const _SectionLabel('INSIGHTS'),
-          _NavItem(icon: Icons.calendar_month_outlined, label: 'Leave & allowances', onTap: () {}),
+          _NavItem(
+            icon: Icons.calendar_month_outlined,
+            label: 'Leave & allowances',
+            onTap: () {},
+          ),
           _NavItem(icon: Icons.bolt_outlined, label: 'Templates', onTap: () {}),
-          _NavItem(icon: Icons.show_chart, label: 'Reports & analytics', onTap: () {}),
+          _NavItem(
+            icon: Icons.show_chart,
+            label: 'Reports & analytics',
+            onTap: () {},
+          ),
           const SizedBox(height: 24),
           const _SectionLabel('PREFERENCES'),
           _NavItem(icon: Icons.tune, label: 'Settings', onTap: () {}),
@@ -131,18 +185,92 @@ class _Sidebar extends StatelessWidget {
           Container(
             margin: const EdgeInsets.all(14),
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: const Color(0xFFFAF9FF), border: Border.all(color: const Color(0xFFE9E7F5)), borderRadius: BorderRadius.circular(12)),
-            child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [Text('Vacation balance', style: TextStyle(fontSize: 11, color: Color(0xFF85899A))), Spacer(), Text('— days', style: TextStyle(fontSize: 11, color: Color(0xFF5A4BE5), fontWeight: FontWeight.bold))]),
-              SizedBox(height: 12),
-              LinearProgressIndicator(value: 0, minHeight: 5, backgroundColor: Color(0xFFEAEAF2), color: Color(0xFF6254E8)),
-              SizedBox(height: 8),
-              Text('Set up your leave allowance', style: TextStyle(fontSize: 10, color: Color(0xFF9A9EAC))),
-            ]),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFAF9FF),
+              border: Border.all(color: const Color(0xFFE9E7F5)),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      'Vacation balance',
+                      style: TextStyle(fontSize: 11, color: Color(0xFF85899A)),
+                    ),
+                    Spacer(),
+                    Text(
+                      '— days',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF5A4BE5),
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 12),
+                LinearProgressIndicator(
+                  value: 0,
+                  minHeight: 5,
+                  backgroundColor: Color(0xFFEAEAF2),
+                  color: Color(0xFF6254E8),
+                ),
+                SizedBox(height: 8),
+                Text(
+                  'Set up your leave allowance',
+                  style: TextStyle(fontSize: 10, color: Color(0xFF9A9EAC)),
+                ),
+              ],
+            ),
           ),
-          const Padding(padding: EdgeInsets.fromLTRB(20, 4, 20, 18), child: Row(children: [Icon(Icons.help_outline, size: 18, color: Color(0xFF85899A)), SizedBox(width: 10), Text('Help & feedback', style: TextStyle(fontSize: 12, color: Color(0xFF777D8E)))])),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 4, 20, 18),
+            child: Row(
+              children: [
+                Icon(Icons.help_outline, size: 18, color: Color(0xFF85899A)),
+                SizedBox(width: 10),
+                Text(
+                  'Help & feedback',
+                  style: TextStyle(fontSize: 12, color: Color(0xFF777D8E)),
+                ),
+              ],
+            ),
+          ),
           const Divider(height: 1, color: Color(0xFFE9EAF0)),
-          const Padding(padding: EdgeInsets.all(18), child: Row(children: [CircleAvatar(radius: 16, backgroundColor: Color(0xFFE9EAFE), child: Text('PW', style: TextStyle(fontSize: 10, color: Color(0xFF5548DE))),), SizedBox(width: 10), Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Personal account', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)), Text('Tempo workspace', style: TextStyle(fontSize: 10, color: Color(0xFF9296A4)))] )])),
+          const Padding(
+            padding: EdgeInsets.all(18),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 16,
+                  backgroundColor: Color(0xFFE9EAFE),
+                  child: Text(
+                    'PW',
+                    style: TextStyle(fontSize: 10, color: Color(0xFF5548DE)),
+                  ),
+                ),
+                SizedBox(width: 10),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Personal account',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      'Tempo workspace',
+                      style: TextStyle(fontSize: 10, color: Color(0xFF9296A4)),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -155,12 +283,25 @@ class _SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(24, 0, 12, 10),
-    child: Text(label, style: const TextStyle(fontSize: 9, letterSpacing: 1.2, fontWeight: FontWeight.w700, color: Color(0xFFA0A4B1))),
+    child: Text(
+      label,
+      style: const TextStyle(
+        fontSize: 9,
+        letterSpacing: 1.2,
+        fontWeight: FontWeight.w700,
+        color: Color(0xFFA0A4B1),
+      ),
+    ),
   );
 }
 
 class _NavItem extends StatelessWidget {
-  const _NavItem({required this.icon, required this.label, this.selected = false, required this.onTap});
+  const _NavItem({
+    required this.icon,
+    required this.label,
+    this.selected = false,
+    required this.onTap,
+  });
   final IconData icon;
   final String label;
   final bool selected;
@@ -174,12 +315,32 @@ class _NavItem extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(9),
-        child: SizedBox(height: 42, child: Row(children: [
-          const SizedBox(width: 12),
-          Icon(icon, size: 19, color: selected ? const Color(0xFF594CE4) : const Color(0xFF9297A7)),
-          const SizedBox(width: 12),
-          Text(label, style: TextStyle(fontSize: 12, fontWeight: selected ? FontWeight.w700 : FontWeight.w500, color: selected ? const Color(0xFF594CE4) : const Color(0xFF74798A))),
-        ])),
+        child: SizedBox(
+          height: 42,
+          child: Row(
+            children: [
+              const SizedBox(width: 12),
+              Icon(
+                icon,
+                size: 19,
+                color: selected
+                    ? const Color(0xFF594CE4)
+                    : const Color(0xFF9297A7),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected
+                      ? const Color(0xFF594CE4)
+                      : const Color(0xFF74798A),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     ),
   );

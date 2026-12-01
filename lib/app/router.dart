@@ -36,7 +36,8 @@ final GoRouter appRouter = GoRouter(
     final user = FirebaseAuth.instance.currentUser;
     final location = state.matchedLocation;
 
-    final authorized = user != null &&
+    final authorized =
+        user != null &&
         user.email?.toLowerCase() == allowedEmail &&
         user.emailVerified;
 
