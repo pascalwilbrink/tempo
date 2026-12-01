@@ -24,27 +24,29 @@ class AppShell extends ConsumerWidget {
         : 0;
     Future<void> signOut() => ref.read(authServiceProvider).signOut();
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final compact = constraints.maxWidth < 850;
-        final sidebar = _Sidebar(selectedIndex: selected);
-        return Scaffold(
-          drawer: compact ? Drawer(child: sidebar) : null,
-          body: Row(
-            children: [
-              if (!compact) SizedBox(width: 248, child: sidebar),
-              Expanded(
-                child: Column(
-                  children: [
-                    _TopBar(compact: compact, onSignOut: signOut),
-                    Expanded(child: child),
-                  ],
+    return SafeArea(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 850;
+          final sidebar = _Sidebar(selectedIndex: selected);
+          return Scaffold(
+            drawer: compact ? Drawer(child: sidebar) : null,
+            body: Row(
+              children: [
+                if (!compact) SizedBox(width: 248, child: sidebar),
+                Expanded(
+                  child: Column(
+                    children: [
+                      _TopBar(compact: compact, onSignOut: signOut),
+                      Expanded(child: child),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
-        );
-      },
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }
