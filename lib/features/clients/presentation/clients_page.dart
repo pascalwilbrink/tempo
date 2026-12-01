@@ -250,11 +250,23 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
   }
 
   Future<void> _deleteClient(Client client) async {
-    final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
-      title: const Text('Delete client?'),
-      content: Text('This will permanently delete “${client.name}”.'),
-      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete'))],
-    ));
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete client?'),
+        content: Text('This will permanently delete “${client.name}”.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
     if (confirmed == true) {
       await ref.read(clientRepositoryProvider).delete(client.id);
     }

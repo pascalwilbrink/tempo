@@ -78,29 +78,47 @@ class DashboardPage extends ConsumerWidget {
             },
           ),
           const SizedBox(height: 18),
-          LayoutBuilder(builder: (context, constraints) {
-            final stacked = constraints.maxWidth < 900;
-            const week = _Panel(child: _WeekChart());
-            const today = _Panel(child: _TodayPanel());
-            if (stacked) {
-              return const Column(children: [week, SizedBox(height: 16), today]);
-            }
-            return const Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Expanded(flex: 7, child: week), SizedBox(width: 16), Expanded(flex: 4, child: today),
-            ]);
-          }),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final stacked = constraints.maxWidth < 900;
+              const week = _Panel(child: _WeekChart());
+              const today = _Panel(child: _TodayPanel());
+              if (stacked) {
+                return const Column(
+                  children: [week, SizedBox(height: 16), today],
+                );
+              }
+              return const Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(flex: 7, child: week),
+                  SizedBox(width: 16),
+                  Expanded(flex: 4, child: today),
+                ],
+              );
+            },
+          ),
           const SizedBox(height: 16),
-          LayoutBuilder(builder: (context, constraints) {
-            final stacked = constraints.maxWidth < 900;
-            const hours = _Panel(child: _HoursPanel());
-            const distribution = _Panel(child: _DistributionPanel());
-            if (stacked) {
-              return const Column(children: [hours, SizedBox(height: 16), distribution]);
-            }
-            return const Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Expanded(flex: 7, child: hours), SizedBox(width: 16), Expanded(flex: 4, child: distribution),
-            ]);
-          }),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final stacked = constraints.maxWidth < 900;
+              const hours = _Panel(child: _HoursPanel());
+              const distribution = _Panel(child: _DistributionPanel());
+              if (stacked) {
+                return const Column(
+                  children: [hours, SizedBox(height: 16), distribution],
+                );
+              }
+              return const Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(flex: 7, child: hours),
+                  SizedBox(width: 16),
+                  Expanded(flex: 4, child: distribution),
+                ],
+              );
+            },
+          ),
         ],
       ),
     );

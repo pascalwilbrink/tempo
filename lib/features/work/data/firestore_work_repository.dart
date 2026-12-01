@@ -96,7 +96,11 @@ class FirestoreWorkRepository implements WorkRepository {
     double? hourlyRate,
   }) async {
     if (hourlyRate != null && hourlyRate < 0) {
-      throw ArgumentError.value(hourlyRate, 'hourlyRate', 'Rate cannot be negative.');
+      throw ArgumentError.value(
+        hourlyRate,
+        'hourlyRate',
+        'Rate cannot be negative.',
+      );
     }
     final normalizedName = _requiredName(name);
     final now = DateTime.now();
@@ -128,7 +132,11 @@ class FirestoreWorkRepository implements WorkRepository {
   @override
   Future<void> updateAssignment(Assignment assignment) async {
     if (assignment.hourlyRate != null && assignment.hourlyRate! < 0) {
-      throw ArgumentError.value(assignment.hourlyRate, 'hourlyRate', 'Rate cannot be negative.');
+      throw ArgumentError.value(
+        assignment.hourlyRate,
+        'hourlyRate',
+        'Rate cannot be negative.',
+      );
     }
     await _assignments.doc(assignment.id).update({
       'projectId': assignment.projectId,
@@ -147,7 +155,9 @@ class FirestoreWorkRepository implements WorkRepository {
         'updatedAt': Timestamp.fromDate(DateTime.now()),
       });
 
-  Project _projectFromDocument(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
+  Project _projectFromDocument(
+    QueryDocumentSnapshot<Map<String, dynamic>> doc,
+  ) {
     final data = doc.data();
     return Project(
       id: doc.id,

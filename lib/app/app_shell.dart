@@ -12,8 +12,12 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final location = GoRouterState.of(context).matchedLocation;
-    final selected = location.startsWith('/clients') ? 4 :
-        (location.startsWith('/projects') || location.startsWith('/assignments')) ? 3 : 0;
+    final selected = location.startsWith('/clients')
+        ? 4
+        : (location.startsWith('/projects') ||
+              location.startsWith('/assignments'))
+        ? 3
+        : 0;
     Future<void> signOut() => ref.read(authServiceProvider).signOut();
 
     return LayoutBuilder(
