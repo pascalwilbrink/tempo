@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../clients/application/client_providers.dart';
 import '../../clients/domain/client.dart';
-import '../../clients/domain/client_repository.dart';
 import '../../auth/data/firebase_auth_service.dart';
 import '../data/firestore_work_repository.dart';
 import '../domain/assignment.dart';
