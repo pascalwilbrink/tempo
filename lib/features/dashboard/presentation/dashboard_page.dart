@@ -1,10 +1,19 @@
 import 'package:flutter/material.dart';
 
-class DashboardPage extends StatelessWidget {
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../auth/data/firebase_auth_service.dart';
+
+import 'package:firebase_auth/firebase_auth.dart';
+
+class DashboardPage extends ConsumerWidget {
   const DashboardPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = FirebaseAuth.instance.currentUser;
+    debugPrint('UID: ${user?.uid}');
+    debugPrint('Email: ${user?.email}');
+
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -15,9 +24,11 @@ class DashboardPage extends StatelessWidget {
         ),
         actions: [
           IconButton(
-            tooltip: 'Settings',
-            onPressed: () {},
-            icon: const Icon(Icons.settings_outlined),
+            tooltip: 'Sign out',
+            onPressed: () {
+              ref.read(authServiceProvider).signOut();
+            },
+            icon: const Icon(Icons.logout),
           ),
         ],
       ),
