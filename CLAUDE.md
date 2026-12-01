@@ -9,6 +9,10 @@ Tempo is a single-user, personal time tracker built with Flutter. It targets
 in **Cloud Firestore**; sign-in is Google via **Firebase Auth**, restricted to
 one allow-listed account.
 
+**UI reference:** https://tempo-sage-three.vercel.app/ is the design the
+Flutter UI follows. When building or changing screens, match its layout,
+spacing, colors and copy.
+
 ## Commands
 
 ```bash
