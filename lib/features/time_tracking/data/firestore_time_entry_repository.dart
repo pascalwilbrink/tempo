@@ -1,0 +1,130 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
+import '../domain/time_entry.dart';
+import '../domain/time_entry_repository.dart';
+
+class FirestoreTimeEntryRepository implements TimeEntryRepository {
+  FirestoreTimeEntryRepository({
+    required FirebaseFirestore firestore,
+    required FirebaseAuth auth,
+  }) : _firestore = firestore,
+       _auth = auth;
+
+  final FirebaseFirestore _firestore;
+  final FirebaseAuth _auth;
+
+  CollectionReference<Map<String, dynamic>> get _entries => _userCollection;
+
+  CollectionReference<Map<String, dynamic>> get _userCollection {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw StateError('A signed-in user is required to access time entries.');
+    }
+    return _firestore.collection('users').doc(user.uid).collection('timeEntries');
+  }
+
+  @override
+  Stream<List<TimeEntry>> watchTimeEntries() => _entries
+      .orderBy('startedAt', descending: true)
+      .snapshots()
+      .map((snapshot) => snapshot.docs.map(_fromDocument).toList());
+
+  @override
+  Future<TimeEntry> startTimer({
+    required String assignmentId,
+    String? description,
+    DateTime? startedAt,
+  }) async {
+    final start = startedAt ?? DateTime.now();
+    final now = DateTime.now();
+    final reference = _entries.doc();
+    final normalizedDescription = _normalize(description);
+    await reference.set({
+      'assignmentId': assignmentId,
+      'startedAt': Timestamp.fromDate(start),
+      'endedAt': null,
+      'description': normalizedDescription,
+      'createdAt': Timestamp.fromDate(now),
+      'updatedAt': Timestamp.fromDate(now),
+    });
+    return TimeEntry(
+      id: reference.id,
+      assignmentId: assignmentId,
+      startedAt: start,
+      description: normalizedDescription,
+      createdAt: now,
+      updatedAt: now,
+    );
+  }
+
+  @override
+  Future<void> stopTimer(String id, {DateTime? endedAt}) async {
+    final end = endedAt ?? DateTime.now();
+    final snapshot = await _entries.doc(id).get();
+    if (!snapshot.exists) {
+      throw StateError('The running time entry no longer exists.');
+    }
+    final start = (snapshot.data()!['startedAt'] as Timestamp).toDate();
+    if (!end.isAfter(start)) {
+      throw ArgumentError.value(end, 'endedAt', 'End must be after start.');
+    }
+    await _entries.doc(id).update({
+      'endedAt': Timestamp.fromDate(end),
+      'updatedAt': Timestamp.fromDate(DateTime.now()),
+    });
+  }
+
+  @override
+  Future<TimeEntry> createTimeEntry({
+    required String assignmentId,
+    required DateTime startedAt,
+    required DateTime endedAt,
+    String? description,
+  }) async {
+    if (!endedAt.isAfter(startedAt)) {
+      throw ArgumentError.value(endedAt, 'endedAt', 'End must be after start.');
+    }
+    final now = DateTime.now();
+    final reference = _entries.doc();
+    final normalizedDescription = _normalize(description);
+    await reference.set({
+      'assignmentId': assignmentId,
+      'startedAt': Timestamp.fromDate(startedAt),
+      'endedAt': Timestamp.fromDate(endedAt),
+      'description': normalizedDescription,
+      'createdAt': Timestamp.fromDate(now),
+      'updatedAt': Timestamp.fromDate(now),
+    });
+    return TimeEntry(
+      id: reference.id,
+      assignmentId: assignmentId,
+      startedAt: startedAt,
+      endedAt: endedAt,
+      description: normalizedDescription,
+      createdAt: now,
+      updatedAt: now,
+    );
+  }
+
+  @override
+  Future<void> deleteTimeEntry(String id) => _entries.doc(id).delete();
+
+  TimeEntry _fromDocument(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
+    final data = doc.data();
+    return TimeEntry(
+      id: doc.id,
+      assignmentId: data['assignmentId'] as String,
+      startedAt: (data['startedAt'] as Timestamp).toDate(),
+      endedAt: (data['endedAt'] as Timestamp?)?.toDate(),
+      description: data['description'] as String?,
+      createdAt: (data['createdAt'] as Timestamp).toDate(),
+      updatedAt: (data['updatedAt'] as Timestamp).toDate(),
+    );
+  }
+
+  String? _normalize(String? value) {
+    final normalized = value?.trim();
+    return normalized == null || normalized.isEmpty ? null : normalized;
+  }
+}
