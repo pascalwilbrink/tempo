@@ -18,7 +18,7 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
   bool _showArchived = false;
 
   Future<void> _showAssignmentDialog({Assignment? assignment}) async {
-    final projects = (ref.read(projectsProvider).valueOrNull ?? const <Project>[]).where((p) => !p.isArchived).toList();
+    final projects = (ref.read(projectsProvider).valueOrNull ?? const <Project>[]).where((p) => !p.isArchived || p.id == assignment?.projectId).toList();
     if (projects.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Create an active project before adding an assignment.')));
       return;
