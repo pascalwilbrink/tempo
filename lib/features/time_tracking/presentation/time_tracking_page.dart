@@ -62,7 +62,9 @@ class _TimeTrackingPageState extends ConsumerState<TimeTrackingPage> {
                     DropdownMenuItem(value: item.id, child: Text(item.name)),
                 ],
                 onChanged: (value) {
-                  if (value != null) setDialogState(() => selectedId = value);
+                  if (value != null) {
+                    setDialogState(() => selectedId = value);
+                  }
                 },
               ),
               const SizedBox(height: 14),
@@ -148,7 +150,9 @@ class _TimeTrackingPageState extends ConsumerState<TimeTrackingPage> {
                       DropdownMenuItem(value: item.id, child: Text(item.name)),
                   ],
                   onChanged: (value) {
-                    if (value != null) setDialogState(() => selectedId = value);
+                    if (value != null) {
+                    setDialogState(() => selectedId = value);
+                  }
                   },
                 ),
                 const SizedBox(height: 14),
@@ -168,7 +172,9 @@ class _TimeTrackingPageState extends ConsumerState<TimeTrackingPage> {
                       firstDate: DateTime(2020),
                       lastDate: DateTime.now().add(const Duration(days: 365)),
                     );
-                    if (value != null) setDialogState(() => date = value);
+                    if (value != null) {
+                      setDialogState(() => date = value);
+                    }
                   },
                 ),
                 const SizedBox(height: 8),
@@ -179,7 +185,9 @@ class _TimeTrackingPageState extends ConsumerState<TimeTrackingPage> {
                     icon: Icons.play_arrow_rounded,
                     onTap: () async {
                       final value = await showTimePicker(context: dialogContext, initialTime: start);
-                      if (value != null) setDialogState(() => start = value);
+                      if (value != null) {
+                        setDialogState(() => start = value);
+                      }
                     },
                   )),
                   const SizedBox(width: 10),
@@ -189,7 +197,9 @@ class _TimeTrackingPageState extends ConsumerState<TimeTrackingPage> {
                     icon: Icons.stop_rounded,
                     onTap: () async {
                       final value = await showTimePicker(context: dialogContext, initialTime: end);
-                      if (value != null) setDialogState(() => end = value);
+                      if (value != null) {
+                        setDialogState(() => end = value);
+                      }
                     },
                   )),
                 ]),
