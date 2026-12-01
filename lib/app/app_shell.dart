@@ -12,7 +12,9 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final location = GoRouterState.of(context).matchedLocation;
-    final selected = location.startsWith('/clients')
+    final selected = location.startsWith('/time-tracking')
+        ? 1
+        : location.startsWith('/clients')
         ? 4
         : (location.startsWith('/projects') ||
               location.startsWith('/assignments'))
@@ -152,7 +154,8 @@ class _Sidebar extends StatelessWidget {
           _NavItem(
             icon: Icons.schedule_outlined,
             label: 'Time tracking',
-            onTap: () {},
+            selected: selectedIndex == 1,
+            onTap: () => context.go('/time-tracking'),
           ),
           _NavItem(
             icon: Icons.receipt_long_outlined,
