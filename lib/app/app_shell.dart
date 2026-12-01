@@ -12,7 +12,8 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final location = GoRouterState.of(context).matchedLocation;
-    final selected = location.startsWith('/clients') ? 4 : 0;
+    final selected = location.startsWith('/clients') ? 4 :
+        (location.startsWith('/projects') || location.startsWith('/assignments')) ? 3 : 0;
     Future<void> signOut() => ref.read(authServiceProvider).signOut();
 
     return LayoutBuilder(
@@ -157,7 +158,8 @@ class _Sidebar extends StatelessWidget {
           _NavItem(
             icon: Icons.work_outline,
             label: 'Projects & assignments',
-            onTap: () {},
+            selected: selectedIndex == 3,
+            onTap: () => context.go('/projects'),
           ),
           _NavItem(
             icon: Icons.people_outline,

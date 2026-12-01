@@ -9,6 +9,8 @@ import '../features/auth/presentation/sign_in_page.dart';
 import '../features/auth/presentation/unauthorized_page.dart';
 import '../features/clients/presentation/clients_page.dart';
 import '../features/dashboard/presentation/dashboard_page.dart';
+import '../features/work/presentation/assignments_page.dart';
+import '../features/work/presentation/projects_page.dart';
 import 'app_shell.dart';
 
 class AuthRefreshNotifier extends ChangeNotifier {
@@ -64,6 +66,14 @@ final GoRouter appRouter = GoRouter(
         GoRoute(
           path: '/clients',
           builder: (context, state) => const ClientsPage(),
+        ),
+        GoRoute(
+          path: '/projects',
+          builder: (context, state) => const ProjectsPage(),
+        ),
+        GoRoute(
+          path: '/assignments',
+          builder: (context, state) => const AssignmentsPage(),
         ),
       ],
     ),
