@@ -36,7 +36,9 @@ class WorkPageHeader extends StatelessWidget {
           ],
         );
         final action = FilledButton.icon(onPressed: onAction, icon: Icon(icon, size: 18), label: Text(actionLabel));
-        if (compact) return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [heading, const SizedBox(height: 16), action]);
+        if (compact) {
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [heading, const SizedBox(height: 16), action]);
+        }
         return Row(children: [Expanded(child: heading), action]);
       },
     );
@@ -158,7 +160,9 @@ class WorkListPanel extends StatelessWidget {
           ),
         );
         final archived = FilterChip(avatar: const Icon(Icons.archive_outlined, size: 16), label: const Text('Archived'), selected: showArchived, onSelected: onArchivedChanged);
-        if (constraints.maxWidth < 520) return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [searchField, const SizedBox(height: 10), archived]);
+        if (constraints.maxWidth < 520) {
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [searchField, const SizedBox(height: 10), archived]);
+        }
         return Row(children: [searchField, const Spacer(), archived]);
       }),
       const Divider(height: 28),
