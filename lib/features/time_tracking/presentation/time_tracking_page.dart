@@ -285,7 +285,8 @@ class _TimeTrackingPageState extends ConsumerState<TimeTrackingPage> {
     final projects = projectsAsync.valueOrNull ?? const <Project>[];
     final assignmentById = {for (final item in assignments) item.id: item};
     final projectById = {for (final item in projects) item.id: item};
-    final activeEntry = entries.where((entry) => entry.isRunning).firstOrNull;
+    final runningEntries = entries.where((entry) => entry.isRunning).toList();
+    final activeEntry = runningEntries.isEmpty ? null : runningEntries.first;
     final weekEntries = entries.where((entry) =>
       !entry.startedAt.isBefore(_weekStart) && entry.startedAt.isBefore(_weekEnd)
     ).toList();
@@ -341,7 +342,7 @@ class _TimeTrackingPageState extends ConsumerState<TimeTrackingPage> {
               return Column(crossAxisAlignment: CrossAxisAlignment.start,
                 children: [heading, const SizedBox(height: 16), actions]);
             }
-            return Row(children: [const Expanded(child: SizedBox()), heading, const Spacer(), actions]);
+            return Row(children: [const Expanded(child: heading), actions]);
           }),
           const SizedBox(height: 22),
           if (activeEntry != null)
@@ -412,7 +413,9 @@ class _TimeTrackingPageState extends ConsumerState<TimeTrackingPage> {
                         _TimeEntryTile(
                           entry: entry,
                           assignment: assignmentById[entry.assignmentId],
-                          project: projectById[assignmentById[entry.assignmentId]?.projectId],
+                          project: assignmentById[entry.assignmentId] == null
+                              ? null
+                              : projectById[assignmentById[entry.assignmentId]!.projectId],
                           durationLabel: entry.isRunning ? 'Running' : _duration(entry.duration),
                           onDelete: entry.isRunning ? null : () => _deleteEntry(entry),
                         ),
