@@ -44,7 +44,9 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
                 decoration: const InputDecoration(labelText: 'Project'),
                 items: [for (final project in projects) DropdownMenuItem(value: project.id, child: Text(project.name))],
                 onChanged: (value) {
-                  if (value != null) setDialogState(() => selectedProject = value);
+                  if (value != null) {
+                    setDialogState(() => selectedProject = value);
+                  }
                 },
               ),
               const SizedBox(height: 14),
@@ -98,7 +100,9 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
           ));
         }
       } catch (error) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save assignment: $error')));
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save assignment: $error')));
+        }
       }
     }
     name.dispose();
@@ -110,7 +114,9 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
     try {
       await ref.read(workRepositoryProvider).setAssignmentArchived(assignment.id, !assignment.isArchived);
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not update assignment: $error')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not update assignment: $error')));
+      }
     }
   }
 
@@ -217,7 +223,7 @@ class _AssignmentListTile extends StatelessWidget {
           Text(projectName, style: const TextStyle(fontSize: 11, color: Color(0xFF9297A7))),
           if (assignment.hourlyRate != null) ...[
             const Text('·', style: TextStyle(color: Color(0xFFB4B7C2))),
-            Text('€' + assignment.hourlyRate!.toStringAsFixed(2) + '/h', style: const TextStyle(fontSize: 11, color: Color(0xFF777D8E))),
+            Text('€${assignment.hourlyRate!.toStringAsFixed(2)}/h', style: const TextStyle(fontSize: 11, color: Color(0xFF777D8E))),
           ],
         ]),
       ])),
