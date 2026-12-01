@@ -7,7 +7,9 @@ import 'package:go_router/go_router.dart';
 import '../features/auth/data/firebase_auth_service.dart';
 import '../features/auth/presentation/sign_in_page.dart';
 import '../features/auth/presentation/unauthorized_page.dart';
+import '../features/clients/presentation/clients_page.dart';
 import '../features/dashboard/presentation/dashboard_page.dart';
+import 'app_shell.dart';
 
 class AuthRefreshNotifier extends ChangeNotifier {
   AuthRefreshNotifier() {
@@ -34,8 +36,7 @@ final GoRouter appRouter = GoRouter(
     final user = FirebaseAuth.instance.currentUser;
     final location = state.matchedLocation;
 
-    final authorized =
-        user != null &&
+    final authorized = user != null &&
         user.email?.toLowerCase() == allowedEmail &&
         user.emailVerified;
 
@@ -50,11 +51,20 @@ final GoRouter appRouter = GoRouter(
     return location == '/sign-in' ? null : '/sign-in';
   },
   routes: [
-    GoRoute(path: '/', builder: (context, state) => const DashboardPage()),
     GoRoute(path: '/sign-in', builder: (context, state) => const SignInPage()),
     GoRoute(
       path: '/unauthorized',
       builder: (context, state) => const UnauthorizedPage(),
+    ),
+    ShellRoute(
+      builder: (context, state, child) => AppShell(child: child),
+      routes: [
+        GoRoute(path: '/', builder: (context, state) => const DashboardPage()),
+        GoRoute(
+          path: '/clients',
+          builder: (context, state) => const ClientsPage(),
+        ),
+      ],
     ),
   ],
 );
