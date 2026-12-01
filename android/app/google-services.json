@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "332515237286-nkr06qfbci409qs76oshaj68e8cqjj9t.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "dev.pwilbrink.tempo",
+            "certificate_hash": "de20423af3e0714d8c1eb379718c27da36481fbb"
+          }
+        },
+        {
           "client_id": "332515237286-ffesgkd60r0vd3j6jpr5h7tbpaj87q5k.apps.googleusercontent.com",
           "client_type": 3
         }

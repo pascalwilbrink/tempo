@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 const allowedEmail = 'pascal.wilbrink@gmail.com';
@@ -31,7 +32,9 @@ class FirebaseAuthService {
   Future<void> signInWithGoogle() async {
     final provider = GoogleAuthProvider()..addScope('email');
 
-    final credential = await _auth.signInWithPopup(provider);
+    final credential = kIsWeb
+        ? await _auth.signInWithPopup(provider)
+        : await _auth.signInWithProvider(provider);
     final user = credential.user;
 
     if (user == null ||
