@@ -15,19 +15,19 @@ class FirestoreTemplateRepository implements TemplateRepository {
   final FirebaseFirestore _firestore;
   final FirebaseAuth _auth;
 
-  DocumentReference<Map<String, dynamic>> get _defaults =>
-      _userCollection.doc('settings').collection('preferences').doc('weekdayDefaults');
-
-  CollectionReference<Map<String, dynamic>> get _templates =>
-      _userCollection.collection('timeEntryTemplates');
-
-  CollectionReference<Map<String, dynamic>> get _userCollection {
+  DocumentReference<Map<String, dynamic>> get _userDocument {
     final user = _auth.currentUser;
     if (user == null) {
       throw StateError('A signed-in user is required to access templates.');
     }
-    return _firestore.collection('users').doc(user.uid).collection('data');
+    return _firestore.collection('users').doc(user.uid);
   }
+
+  DocumentReference<Map<String, dynamic>> get _defaults =>
+      _userDocument.collection('preferences').doc('weekdayDefaults');
+
+  CollectionReference<Map<String, dynamic>> get _templates =>
+      _userDocument.collection('timeEntryTemplates');
 
   @override
   Stream<List<TimeEntryTemplate>> watchTemplates() => _templates
