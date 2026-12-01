@@ -57,6 +57,7 @@ class FirestoreTimeEntryRepository implements TimeEntryRepository {
       'startedAt': Timestamp.fromDate(start),
       'endedAt': null,
       'description': normalizedDescription,
+      'type': TimeEntryType.worked.storageValue,
       'createdAt': Timestamp.fromDate(now),
       'updatedAt': Timestamp.fromDate(now),
     });
@@ -65,6 +66,7 @@ class FirestoreTimeEntryRepository implements TimeEntryRepository {
       assignmentId: assignmentId,
       startedAt: start,
       description: normalizedDescription,
+      type: TimeEntryType.worked,
       createdAt: now,
       updatedAt: now,
     );
@@ -93,6 +95,7 @@ class FirestoreTimeEntryRepository implements TimeEntryRepository {
     required DateTime startedAt,
     required DateTime endedAt,
     String? description,
+    TimeEntryType type = TimeEntryType.worked,
   }) async {
     if (!endedAt.isAfter(startedAt)) {
       throw ArgumentError.value(endedAt, 'endedAt', 'End must be after start.');
@@ -105,6 +108,7 @@ class FirestoreTimeEntryRepository implements TimeEntryRepository {
       'startedAt': Timestamp.fromDate(startedAt),
       'endedAt': Timestamp.fromDate(endedAt),
       'description': normalizedDescription,
+      'type': type.storageValue,
       'createdAt': Timestamp.fromDate(now),
       'updatedAt': Timestamp.fromDate(now),
     });
@@ -114,6 +118,7 @@ class FirestoreTimeEntryRepository implements TimeEntryRepository {
       startedAt: startedAt,
       endedAt: endedAt,
       description: normalizedDescription,
+      type: type,
       createdAt: now,
       updatedAt: now,
     );
@@ -130,6 +135,7 @@ class FirestoreTimeEntryRepository implements TimeEntryRepository {
       startedAt: (data['startedAt'] as Timestamp).toDate(),
       endedAt: (data['endedAt'] as Timestamp?)?.toDate(),
       description: data['description'] as String?,
+      type: TimeEntryType.fromStorageValue(data['type'] as String?),
       createdAt: (data['createdAt'] as Timestamp).toDate(),
       updatedAt: (data['updatedAt'] as Timestamp).toDate(),
     );

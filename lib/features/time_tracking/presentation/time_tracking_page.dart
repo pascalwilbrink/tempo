@@ -138,6 +138,7 @@ class _TimeTrackingPageState extends ConsumerState<TimeTrackingPage> {
       return;
     }
     var selectedId = active.first.id;
+    var selectedType = TimeEntryType.worked;
     var date = DateTime.now();
     var start = const TimeOfDay(hour: 9, minute: 0);
     var end = const TimeOfDay(hour: 17, minute: 0);
@@ -166,6 +167,20 @@ class _TimeTrackingPageState extends ConsumerState<TimeTrackingPage> {
                     onChanged: (value) {
                       if (value != null) {
                         setDialogState(() => selectedId = value);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 14),
+                  DropdownButtonFormField<TimeEntryType>(
+                    initialValue: selectedType,
+                    decoration: const InputDecoration(labelText: 'Type'),
+                    items: [
+                      for (final type in TimeEntryType.values)
+                        DropdownMenuItem(value: type, child: Text(type.label)),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) {
+                        setDialogState(() => selectedType = value);
                       }
                     },
                   ),
@@ -280,6 +295,7 @@ class _TimeTrackingPageState extends ConsumerState<TimeTrackingPage> {
                 startedAt: startedAt,
                 endedAt: endedAt,
                 description: description.text,
+                type: selectedType,
               );
         } catch (error) {
           if (mounted) {
@@ -858,6 +874,14 @@ class _TimeEntryTile extends StatelessWidget {
                   Text(
                     project?.name ?? 'Unknown project',
                     style: const TextStyle(fontSize: 10, color: _muted),
+                  ),
+                  Text(
+                    entry.type.label,
+                    style: const TextStyle(
+                      fontSize: 10,
+                      color: _purple,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   if (entry.description?.isNotEmpty == true)
                     Text(

@@ -1,3 +1,45 @@
+enum TimeEntryType {
+  worked,
+  overtime,
+  sickLeave,
+  pto,
+  publicHoliday,
+  available,
+  training,
+  other,
+  standby;
+
+  String get label => switch (this) {
+    worked => 'Worked',
+    overtime => 'Overtime',
+    sickLeave => 'Sick leave',
+    pto => 'PTO',
+    publicHoliday => 'Public holiday',
+    available => 'Available',
+    training => 'Training',
+    other => 'Other',
+    standby => 'Standby',
+  };
+
+  String get storageValue => switch (this) {
+    sickLeave => 'sick_leave',
+    publicHoliday => 'public_holiday',
+    _ => name,
+  };
+
+  static TimeEntryType fromStorageValue(String? value) => switch (value) {
+    'overtime' => TimeEntryType.overtime,
+    'sick_leave' => TimeEntryType.sickLeave,
+    'pto' => TimeEntryType.pto,
+    'public_holiday' => TimeEntryType.publicHoliday,
+    'available' => TimeEntryType.available,
+    'training' => TimeEntryType.training,
+    'other' => TimeEntryType.other,
+    'standby' => TimeEntryType.standby,
+    _ => TimeEntryType.worked,
+  };
+}
+
 class TimeEntry {
   const TimeEntry({
     required this.id,
@@ -5,6 +47,7 @@ class TimeEntry {
     required this.startedAt,
     this.endedAt,
     this.description,
+    this.type = TimeEntryType.worked,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -14,6 +57,7 @@ class TimeEntry {
   final DateTime startedAt;
   final DateTime? endedAt;
   final String? description;
+  final TimeEntryType type;
   final DateTime createdAt;
   final DateTime updatedAt;
 
