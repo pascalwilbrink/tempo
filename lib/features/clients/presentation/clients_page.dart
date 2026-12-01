@@ -59,7 +59,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
           const SizedBox(height: 18),
           Row(children: [
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Clients', style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w750, color: const Color(0xFF20222D))),
+              Text('Clients', style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700, color: const Color(0xFF20222D))),
               const SizedBox(height: 8),
               const Text('Relationships, engagements, and time spent.', style: TextStyle(fontSize: 13, color: Color(0xFF858A9B))),
             ])),
