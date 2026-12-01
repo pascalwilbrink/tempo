@@ -152,7 +152,7 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
           const SizedBox(height: 18),
           WorkStats(items: [
             WorkStat(label: 'Active assignments', value: '$activeCount', icon: Icons.assignment_outlined, tint: const Color(0xFF5682D9), background: const Color(0xFFEAF1FF)),
-            WorkStat(label: 'Billable', value: '$billableCount', icon: Icons.euro_outlined, tint: const Color(0xFF438B78), background: const Color(0xFFEAF6F1)),
+            WorkStat(label: 'Billable', value: '$billableCount', icon: Icons.euro_symbol, tint: const Color(0xFF438B78), background: const Color(0xFFEAF6F1)),
             WorkStat(label: 'Non-billable', value: '$nonBillableCount', icon: Icons.work_outline, tint: const Color(0xFFD58A3A), background: const Color(0xFFFFF3E5)),
             WorkStat(label: 'Archived', value: '$archivedCount', icon: Icons.archive_outlined, tint: const Color(0xFF858A9B), background: const Color(0xFFF0F1F5)),
           ]),
@@ -217,7 +217,7 @@ class _AssignmentListTile extends StatelessWidget {
           Text(projectName, style: const TextStyle(fontSize: 11, color: Color(0xFF9297A7))),
           if (assignment.hourlyRate != null) ...[
             const Text('·', style: TextStyle(color: Color(0xFFB4B7C2))),
-            Text('€\${assignment.hourlyRate!.toStringAsFixed(2)}/h', style: const TextStyle(fontSize: 11, color: Color(0xFF777D8E))),
+            Text('€' + assignment.hourlyRate!.toStringAsFixed(2) + '/h', style: const TextStyle(fontSize: 11, color: Color(0xFF777D8E))),
           ],
         ]),
       ])),
