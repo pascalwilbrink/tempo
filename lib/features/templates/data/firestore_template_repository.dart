@@ -101,7 +101,7 @@ class FirestoreTemplateRepository implements TemplateRepository {
       throw ArgumentError.value(weekday, 'weekday', 'Must be between 1 and 7.');
     }
     await _defaults.set({
-      '$weekday': templateId == null ? FieldValue.delete() : templateId,
+      '$weekday': templateId ?? FieldValue.delete(),
     }, SetOptions(merge: true));
   }
 
