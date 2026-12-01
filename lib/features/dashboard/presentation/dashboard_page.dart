@@ -25,7 +25,8 @@ class DashboardPage extends ConsumerWidget {
       return const Center(child: CircularProgressIndicator());
     }
 
-    final error = entriesAsync.error ?? assignmentsAsync.error ?? projectsAsync.error;
+    final error =
+        entriesAsync.error ?? assignmentsAsync.error ?? projectsAsync.error;
     if (error != null) {
       return Center(
         child: Padding(
@@ -33,7 +34,11 @@ class DashboardPage extends ConsumerWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline, color: Color(0xFFD66B6B), size: 32),
+              const Icon(
+                Icons.error_outline,
+                color: Color(0xFFD66B6B),
+                size: 32,
+              ),
               const SizedBox(height: 12),
               const Text('Could not load your dashboard data.'),
               const SizedBox(height: 8),
@@ -64,7 +69,10 @@ class DashboardPage extends ConsumerWidget {
 
     if (hasRunningEntry) {
       return StreamBuilder<int>(
-        stream: Stream<int>.periodic(const Duration(seconds: 1), (tick) => tick),
+        stream: Stream<int>.periodic(
+          const Duration(seconds: 1),
+          (tick) => tick,
+        ),
         builder: (context, _) => _DashboardContent(
           entries: entries,
           assignments: assignments,
@@ -104,24 +112,33 @@ class _DashboardContent extends StatelessWidget {
     final monthStart = DateTime(now.year, now.month);
     final nextMonth = DateTime(now.year, now.month + 1);
     final yearStart = DateTime(now.year);
-    final weeklyEntries = entries.where((entry) =>
-        !entry.startedAt.isBefore(weekStart) &&
-        entry.startedAt.isBefore(weekStart.add(const Duration(days: 7))));
-    final monthlyEntries = entries.where((entry) =>
-        !entry.startedAt.isBefore(monthStart) &&
-        entry.startedAt.isBefore(nextMonth));
-    final yearlyEntries = entries.where((entry) =>
-        !entry.startedAt.isBefore(yearStart) &&
-        entry.startedAt.isBefore(DateTime(now.year + 1)));
+    final weeklyEntries = entries.where(
+      (entry) =>
+          !entry.startedAt.isBefore(weekStart) &&
+          entry.startedAt.isBefore(weekStart.add(const Duration(days: 7))),
+    );
+    final monthlyEntries = entries.where(
+      (entry) =>
+          !entry.startedAt.isBefore(monthStart) &&
+          entry.startedAt.isBefore(nextMonth),
+    );
+    final yearlyEntries = entries.where(
+      (entry) =>
+          !entry.startedAt.isBefore(yearStart) &&
+          entry.startedAt.isBefore(DateTime(now.year + 1)),
+    );
 
     final weekTotal = _totalDuration(weeklyEntries, now);
     final monthTotal = _totalDuration(monthlyEntries, now);
     final yearTotal = _totalDuration(yearlyEntries, now);
-    final todayEntries = entries.where((entry) => _sameDay(entry.startedAt, now)).toList()
-      ..sort((a, b) => b.startedAt.compareTo(a.startedAt));
+    final todayEntries =
+        entries.where((entry) => _sameDay(entry.startedAt, now)).toList()
+          ..sort((a, b) => b.startedAt.compareTo(a.startedAt));
     final todayTotal = _totalDuration(todayEntries, now);
     final billableTotal = _totalDuration(
-      monthlyEntries.where((entry) => assignmentById[entry.assignmentId]?.isBillable ?? false),
+      monthlyEntries.where(
+        (entry) => assignmentById[entry.assignmentId]?.isBillable ?? false,
+      ),
       now,
     );
     final nonBillableTotal = monthTotal - billableTotal;
@@ -136,7 +153,9 @@ class _DashboardContent extends StatelessWidget {
     final projectDurations = <String, Duration>{};
     for (final entry in monthlyEntries) {
       final assignment = assignmentById[entry.assignmentId];
-      final project = assignment == null ? null : projectById[assignment.projectId];
+      final project = assignment == null
+          ? null
+          : projectById[assignment.projectId];
       final label = project?.name ?? 'Other / archived';
       projectDurations.update(
         label,
@@ -172,8 +191,8 @@ class _DashboardContent extends StatelessWidget {
               final count = constraints.maxWidth > 1000
                   ? 4
                   : constraints.maxWidth > 620
-                      ? 2
-                      : 1;
+                  ? 2
+                  : 1;
               return GridView.count(
                 crossAxisCount: count,
                 shrinkWrap: true,
@@ -238,7 +257,9 @@ class _DashboardContent extends StatelessWidget {
                 ),
               );
               if (stacked) {
-                return Column(children: [week, const SizedBox(height: 16), today]);
+                return Column(
+                  children: [week, const SizedBox(height: 16), today],
+                );
               }
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -266,7 +287,11 @@ class _DashboardContent extends StatelessWidget {
               );
               if (stacked) {
                 return Column(
-                  children: [hours, const SizedBox(height: 16), distributionPanel],
+                  children: [
+                    hours,
+                    const SizedBox(height: 16),
+                    distributionPanel,
+                  ],
                 );
               }
               return Row(
@@ -291,31 +316,31 @@ class _Breadcrumb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-        children: [
-          const Text(
-            'WORKSPACE',
-            style: TextStyle(
-              fontSize: 9,
-              letterSpacing: 1.1,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFFA0A4B1),
-            ),
-          ),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 10),
-            child: Text('/', style: TextStyle(color: Color(0xFFB7BBC5))),
-          ),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 9,
-              letterSpacing: 1.1,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFFA0A4B1),
-            ),
-          ),
-        ],
-      );
+    children: [
+      const Text(
+        'WORKSPACE',
+        style: TextStyle(
+          fontSize: 9,
+          letterSpacing: 1.1,
+          fontWeight: FontWeight.w700,
+          color: Color(0xFFA0A4B1),
+        ),
+      ),
+      const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 10),
+        child: Text('/', style: TextStyle(color: Color(0xFFB7BBC5))),
+      ),
+      Text(
+        label,
+        style: const TextStyle(
+          fontSize: 9,
+          letterSpacing: 1.1,
+          fontWeight: FontWeight.w700,
+          color: Color(0xFFA0A4B1),
+        ),
+      ),
+    ],
+  );
 }
 
 class _MetricCard extends StatelessWidget {
@@ -337,34 +362,40 @@ class _MetricCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _Panel(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: tint,
-                borderRadius: BorderRadius.circular(9),
-              ),
-              child: Icon(icon, color: accent, size: 18),
-            ),
-            const SizedBox(height: 16),
-            Text(title, style: const TextStyle(fontSize: 11, color: Color(0xFF858A9B))),
-            const SizedBox(height: 5),
-            Text(
-              value,
-              style: const TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF20222D),
-              ),
-            ),
-            const SizedBox(height: 3),
-            Text(foot, style: const TextStyle(fontSize: 10, color: Color(0xFFA0A4B1))),
-          ],
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            color: tint,
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: Icon(icon, color: accent, size: 18),
         ),
-      );
+        const SizedBox(height: 16),
+        Text(
+          title,
+          style: const TextStyle(fontSize: 11, color: Color(0xFF858A9B)),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 26,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF20222D),
+          ),
+        ),
+        const SizedBox(height: 3),
+        Text(
+          foot,
+          style: const TextStyle(fontSize: 10, color: Color(0xFFA0A4B1)),
+        ),
+      ],
+    ),
+  );
 }
 
 class _Panel extends StatelessWidget {
@@ -373,14 +404,14 @@ class _Panel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border.all(color: const Color(0xFFE6E8EF)),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: child,
-      );
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      border: Border.all(color: const Color(0xFFE6E8EF)),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: child,
+  );
 }
 
 class _WeekChart extends StatelessWidget {
@@ -398,12 +429,16 @@ class _WeekChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final maxMinutes = durations.fold<int>(
       0,
-      (maximum, duration) => duration.inMinutes > maximum ? duration.inMinutes : maximum,
+      (maximum, duration) =>
+          duration.inMinutes > maximum ? duration.inMinutes : maximum,
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('This week', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+        const Text(
+          'This week',
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+        ),
         const SizedBox(height: 5),
         const Text(
           'Your registered hours, by day',
@@ -468,7 +503,10 @@ class _DayBar extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        Text(dayLabel, style: const TextStyle(fontSize: 10, color: Color(0xFF858A9B))),
+        Text(
+          dayLabel,
+          style: const TextStyle(fontSize: 10, color: Color(0xFF858A9B)),
+        ),
       ],
     );
   }
@@ -489,62 +527,75 @@ class _TodayPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const Text(
+        'Today’s overview',
+        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+      ),
+      const SizedBox(height: 6),
+      Text(
+        DateFormat.yMMMMEEEEd().format(date),
+        style: const TextStyle(fontSize: 10, color: Color(0xFF9A9EAB)),
+      ),
+      const SizedBox(height: 24),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          const Text('Today’s overview', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 6),
           Text(
-            DateFormat.yMMMMEEEEd().format(date),
-            style: const TextStyle(fontSize: 10, color: Color(0xFF9A9EAB)),
+            _formatHours(total),
+            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: 24),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                _formatHours(total),
-                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700),
-              ),
-              const Padding(
-                padding: EdgeInsets.only(left: 8, bottom: 5),
-                child: Text('hours logged', style: TextStyle(fontSize: 10, color: Color(0xFF9A9EAB))),
-              ),
-            ],
+          const Padding(
+            padding: EdgeInsets.only(left: 8, bottom: 5),
+            child: Text(
+              'hours logged',
+              style: TextStyle(fontSize: 10, color: Color(0xFF9A9EAB)),
+            ),
           ),
-          const SizedBox(height: 18),
-          if (entries.isEmpty)
-            const Text(
-              'No hours registered today.',
-              style: TextStyle(fontSize: 11, color: Color(0xFF858A9B)),
-            )
-          else
-            for (final entry in entries.take(3))
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        assignmentById[entry.assignmentId]?.name ?? 'Unknown assignment',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 11, color: Color(0xFF555A6B)),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      _formatHours(entry.durationAt(date)),
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
-                    ),
-                    if (entry.isRunning) ...[
-                      const SizedBox(width: 5),
-                      const Icon(Icons.circle, size: 7, color: Color(0xFF58A47A)),
-                    ],
-                  ],
-                ),
-              ),
         ],
-      );
+      ),
+      const SizedBox(height: 18),
+      if (entries.isEmpty)
+        const Text(
+          'No hours registered today.',
+          style: TextStyle(fontSize: 11, color: Color(0xFF858A9B)),
+        )
+      else
+        for (final entry in entries.take(3))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    assignmentById[entry.assignmentId]?.name ??
+                        'Unknown assignment',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Color(0xFF555A6B),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  _formatHours(entry.durationAt(date)),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if (entry.isRunning) ...[
+                  const SizedBox(width: 5),
+                  const Icon(Icons.circle, size: 7, color: Color(0xFF58A47A)),
+                ],
+              ],
+            ),
+          ),
+    ],
+  );
 }
 
 class _HoursPanel extends StatelessWidget {
@@ -560,11 +611,16 @@ class _HoursPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final billableFraction = total.inSeconds == 0 ? 0.0 : billable.inSeconds / total.inSeconds;
+    final billableFraction = total.inSeconds == 0
+        ? 0.0
+        : billable.inSeconds / total.inSeconds;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Hours overview', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+        const Text(
+          'Hours overview',
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+        ),
         const SizedBox(height: 6),
         const Text(
           'Billable and non-billable hours this month',
@@ -592,9 +648,17 @@ class _HoursPanel extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 18),
-        _LegendRow(color: const Color(0xFF7468E8), label: 'Billable', value: _formatHours(billable)),
+        _LegendRow(
+          color: const Color(0xFF7468E8),
+          label: 'Billable',
+          value: _formatHours(billable),
+        ),
         const SizedBox(height: 10),
-        _LegendRow(color: const Color(0xFFE9EAF1), label: 'Non-billable', value: _formatHours(nonBillable)),
+        _LegendRow(
+          color: const Color(0xFFE9EAF1),
+          label: 'Non-billable',
+          value: _formatHours(nonBillable),
+        ),
       ],
     );
   }
@@ -613,13 +677,25 @@ class _LegendRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-        children: [
-          Container(width: 9, height: 9, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-          const SizedBox(width: 8),
-          Expanded(child: Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFF858A9B)))),
-          Text(value, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
-        ],
-      );
+    children: [
+      Container(
+        width: 9,
+        height: 9,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(
+          label,
+          style: const TextStyle(fontSize: 11, color: Color(0xFF858A9B)),
+        ),
+      ),
+      Text(
+        value,
+        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+      ),
+    ],
+  );
 }
 
 class _DistributionPanel extends StatelessWidget {
@@ -628,11 +704,17 @@ class _DistributionPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final totalSeconds = items.fold<int>(0, (sum, item) => sum + item.value.inSeconds);
+    final totalSeconds = items.fold<int>(
+      0,
+      (sum, item) => sum + item.value.inSeconds,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Time distribution', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+        const Text(
+          'Time distribution',
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+        ),
         const SizedBox(height: 6),
         const Text(
           'Where your time goes this month',
@@ -645,9 +727,16 @@ class _DistributionPanel extends StatelessWidget {
             child: Center(
               child: Column(
                 children: [
-                  Icon(Icons.pie_chart_outline, size: 44, color: Color(0xFFDCD9FB)),
+                  Icon(
+                    Icons.pie_chart_outline,
+                    size: 44,
+                    color: Color(0xFFDCD9FB),
+                  ),
                   SizedBox(height: 8),
-                  Text('No time entries this month', style: TextStyle(fontSize: 11, color: Color(0xFF9A9EAB))),
+                  Text(
+                    'No time entries this month',
+                    style: TextStyle(fontSize: 11, color: Color(0xFF9A9EAB)),
+                  ),
                 ],
               ),
             ),
@@ -666,17 +755,28 @@ class _DistributionPanel extends StatelessWidget {
                           item.key,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11, color: Color(0xFF555A6B)),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Color(0xFF555A6B),
+                          ),
                         ),
                       ),
-                      Text(_formatHours(item.value), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                      Text(
+                        _formatHours(item.value),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 6),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(4),
                     child: LinearProgressIndicator(
-                      value: totalSeconds == 0 ? 0 : item.value.inSeconds / totalSeconds,
+                      value: totalSeconds == 0
+                          ? 0
+                          : item.value.inSeconds / totalSeconds,
                       minHeight: 6,
                       backgroundColor: const Color(0xFFEDEEF3),
                       color: const Color(0xFF7468E8),
@@ -696,10 +796,15 @@ DateTime _startOfWeek(DateTime date) {
 }
 
 bool _sameDay(DateTime first, DateTime second) =>
-    first.year == second.year && first.month == second.month && first.day == second.day;
+    first.year == second.year &&
+    first.month == second.month &&
+    first.day == second.day;
 
 Duration _totalDuration(Iterable<TimeEntry> entries, DateTime now) {
-  return entries.fold(Duration.zero, (total, entry) => total + entry.durationAt(now));
+  return entries.fold(
+    Duration.zero,
+    (total, entry) => total + entry.durationAt(now),
+  );
 }
 
 String _formatHours(Duration duration) {
