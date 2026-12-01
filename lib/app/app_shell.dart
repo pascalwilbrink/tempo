@@ -16,6 +16,8 @@ class AppShell extends ConsumerWidget {
         ? 1
         : location.startsWith('/clients')
         ? 4
+        : location.startsWith('/templates')
+        ? 6
         : (location.startsWith('/projects') ||
               location.startsWith('/assignments'))
         ? 3
@@ -181,7 +183,12 @@ class _Sidebar extends StatelessWidget {
             label: 'Leave & allowances',
             onTap: () {},
           ),
-          _NavItem(icon: Icons.bolt_outlined, label: 'Templates', onTap: () {}),
+          _NavItem(
+            icon: Icons.bolt_outlined,
+            label: 'Templates',
+            selected: selectedIndex == 6,
+            onTap: () => context.go('/templates'),
+          ),
           _NavItem(
             icon: Icons.show_chart,
             label: 'Reports & analytics',
