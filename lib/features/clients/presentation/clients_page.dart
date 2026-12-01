@@ -39,7 +39,11 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
       try {
         await ref.read(clientRepositoryProvider).create(name: name.text, notes: notes.text);
       } catch (error) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not create client: $error')));
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not create client: $error')),
+          );
+        }
       }
     }
     name.dispose();
@@ -118,7 +122,9 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
       content: Text('This will permanently delete “${client.name}”.'),
       actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete'))],
     ));
-    if (confirmed == true) await ref.read(clientRepositoryProvider).delete(client.id);
+    if (confirmed == true) {
+      await ref.read(clientRepositoryProvider).delete(client.id);
+    }
   }
 }
 
