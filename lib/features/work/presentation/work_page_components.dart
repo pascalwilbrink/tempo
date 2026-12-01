@@ -165,7 +165,7 @@ class WorkListPanel extends StatelessWidget {
       Row(children: [
         const Text('RESULTS', style: TextStyle(fontSize: 9, letterSpacing: 1.1, fontWeight: FontWeight.w700, color: _muted)),
         const Spacer(),
-        Text('$resultCount \${resultCount == 1 ? 'item' : 'items'}', style: const TextStyle(fontSize: 11, color: _muted)),
+        Text(resultCount.toString() + (resultCount == 1 ? ' item' : ' items'), style: const TextStyle(fontSize: 11, color: _muted)),
       ]),
       const SizedBox(height: 8),
       child,
