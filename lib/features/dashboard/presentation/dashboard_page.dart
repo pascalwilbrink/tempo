@@ -44,7 +44,9 @@ class DashboardPage extends ConsumerWidget {
             final stacked = constraints.maxWidth < 900;
             const week = _Panel(child: _WeekChart());
             const today = _Panel(child: _TodayPanel());
-            if (stacked) return const Column(children: [week, SizedBox(height: 16), today]);
+            if (stacked) {
+              return const Column(children: [week, SizedBox(height: 16), today]);
+            }
             return const Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Expanded(flex: 7, child: week), SizedBox(width: 16), Expanded(flex: 4, child: today),
             ]);
@@ -54,7 +56,9 @@ class DashboardPage extends ConsumerWidget {
             final stacked = constraints.maxWidth < 900;
             const hours = _Panel(child: _HoursPanel());
             const distribution = _Panel(child: _DistributionPanel());
-            if (stacked) return const Column(children: [hours, SizedBox(height: 16), distribution]);
+            if (stacked) {
+              return const Column(children: [hours, SizedBox(height: 16), distribution]);
+            }
             return const Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Expanded(flex: 7, child: hours), SizedBox(width: 16), Expanded(flex: 4, child: distribution),
             ]);
