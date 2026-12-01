@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../clients/domain/client.dart';
 import '../application/work_providers.dart';
 import '../domain/assignment.dart';
 import '../domain/project.dart';
+import 'work_page_components.dart';
 
 class AssignmentsPage extends ConsumerStatefulWidget {
   const AssignmentsPage({super.key});
@@ -20,7 +20,10 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
   Future<void> _showAssignmentDialog({Assignment? assignment}) async {
     final projects =
         (ref.read(projectsProvider).valueOrNull ?? const <Project>[])
-            .where((p) => !p.isArchived || p.id == assignment?.projectId)
+            .where(
+              (project) =>
+                  !project.isArchived || project.id == assignment?.projectId,
+            )
             .toList();
     if (projects.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -39,39 +42,41 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
     final rate = TextEditingController(
       text: assignment?.hourlyRate?.toString() ?? '',
     );
-    String selectedProject = projects.any((p) => p.id == assignment?.projectId)
+    var selectedProject =
+        projects.any((project) => project.id == assignment?.projectId)
         ? assignment!.projectId
         : projects.first.id;
-    bool billable = assignment?.isBillable ?? true;
+    var billable = assignment?.isBillable ?? true;
+
     final result = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           title: Text(
-            assignment == null ? 'New assignment' : 'Edit assignment',
+            assignment == null ? 'Create assignment' : 'Edit assignment',
           ),
           content: SizedBox(
-            width: 420,
+            width: 440,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 DropdownButtonFormField<String>(
-                  value: selectedProject,
+                  initialValue: selectedProject,
                   decoration: const InputDecoration(labelText: 'Project'),
-                  items: projects
-                      .map(
-                        (project) => DropdownMenuItem(
-                          value: project.id,
-                          child: Text(project.name),
-                        ),
-                      )
-                      .toList(),
+                  items: [
+                    for (final project in projects)
+                      DropdownMenuItem(
+                        value: project.id,
+                        child: Text(project.name),
+                      ),
+                  ],
                   onChanged: (value) {
-                    if (value != null)
+                    if (value != null) {
                       setDialogState(() => selectedProject = value);
+                    }
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 TextField(
                   controller: name,
                   autofocus: true,
@@ -79,7 +84,7 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
                     labelText: 'Assignment name',
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 TextField(
                   controller: description,
                   minLines: 2,
@@ -88,9 +93,13 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
                     labelText: 'Description (optional)',
                   ),
                 ),
+                const SizedBox(height: 8),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Billable'),
+                  subtitle: const Text(
+                    'Time tracked against this assignment can be billed to the client.',
+                  ),
                   value: billable,
                   onChanged: (value) => setDialogState(() => billable = value),
                 ),
@@ -123,6 +132,7 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
         ),
       ),
     );
+
     if (result == true && name.text.trim().isNotEmpty) {
       try {
         final parsedRate = rate.text.trim().isEmpty
@@ -139,8 +149,8 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
         if (assignment == null) {
           await repository.createAssignment(
             projectId: selectedProject,
-            name: name.text,
-            description: description.text,
+            name: name.text.trim(),
+            description: description.text.trim(),
             isBillable: billable,
             hourlyRate: billable ? parsedRate : null,
           );
@@ -162,10 +172,11 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
           );
         }
       } catch (error) {
-        if (mounted)
+        if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('Could not save assignment: $error')),
           );
+        }
       }
     }
     name.dispose();
@@ -173,188 +184,145 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
     rate.dispose();
   }
 
+  Future<void> _toggleArchived(Assignment assignment) async {
+    try {
+      await ref
+          .read(workRepositoryProvider)
+          .setAssignmentArchived(assignment.id, !assignment.isArchived);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not update assignment: $error')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final assignments = ref.watch(assignmentsProvider);
-    final projects = ref.watch(projectsProvider);
-    final clients = ref.watch(workClientsProvider);
-    final projectNames = <String, String>{
-      for (final p in projects.valueOrNull ?? const <Project>[]) p.id: p.name,
+    final assignmentsAsync = ref.watch(assignmentsProvider);
+    final projectsAsync = ref.watch(projectsProvider);
+    final clientsAsync = ref.watch(workClientsProvider);
+    final assignments = assignmentsAsync.valueOrNull ?? const <Assignment>[];
+    final projects = projectsAsync.valueOrNull ?? const <Project>[];
+    final clients = clientsAsync.valueOrNull ?? const <Client>[];
+    final projectNames = {
+      for (final project in projects) project.id: project.name,
     };
-    final projectClients = <String, String>{
-      for (final p in projects.valueOrNull ?? const <Project>[])
-        p.id: p.clientId,
+    final projectClients = {
+      for (final project in projects) project.id: project.clientId,
     };
-    final clientNames = <String, String>{
-      for (final c in clients.valueOrNull ?? const <Client>[]) c.id: c.name,
-    };
+    final clientNames = {for (final client in clients) client.id: client.name};
+    final activeCount = assignments.where((item) => !item.isArchived).length;
+    final archivedCount = assignments.where((item) => item.isArchived).length;
+    final billableCount = assignments
+        .where((item) => !item.isArchived && item.isBillable)
+        .length;
+    final nonBillableCount = assignments
+        .where((item) => !item.isArchived && !item.isBillable)
+        .length;
+    final filtered =
+        assignments.where((item) {
+          if (item.isArchived != _showArchived) return false;
+          final query = _search.trim().toLowerCase();
+          return query.isEmpty ||
+              item.name.toLowerCase().contains(query) ||
+              (item.description ?? '').toLowerCase().contains(query) ||
+              (projectNames[item.projectId] ?? '').toLowerCase().contains(
+                query,
+              ) ||
+              (clientNames[projectClients[item.projectId]] ?? '')
+                  .toLowerCase()
+                  .contains(query);
+        }).toList()..sort(
+          (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+        );
+
     return ColoredBox(
       color: const Color(0xFFF7F8FC),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(32, 30, 32, 40),
         children: [
-          const Text(
-            'WORKSPACE  /  ASSIGNMENTS',
-            style: TextStyle(
-              fontSize: 9,
-              letterSpacing: 1.1,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFFA0A4B1),
-            ),
-          ),
+          const WorkBreadcrumb(current: 'PROJECTS & ASSIGNMENTS'),
           const SizedBox(height: 18),
-          Row(
-            children: [
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Assignments',
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF20222D),
-                      ),
-                    ),
-                    SizedBox(height: 7),
-                    Text(
-                      'Define the activities you track time against.',
-                      style: TextStyle(fontSize: 13, color: Color(0xFF858A9B)),
-                    ),
-                  ],
-                ),
-              ),
-              FilledButton.icon(
-                onPressed: () => _showAssignmentDialog(),
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('Add assignment'),
-              ),
-            ],
+          WorkPageHeader(
+            title: 'Assignments',
+            subtitle: 'Define the activities you track time against.',
+            actionLabel: 'New assignment',
+            icon: Icons.add,
+            onAction: () => _showAssignmentDialog(),
           ),
           const SizedBox(height: 22),
-          Row(
-            children: [
-              ChoiceChip(
-                label: const Text('Projects'),
-                selected: false,
-                onSelected: (_) => context.go('/projects'),
+          const WorkTabs(selected: 1),
+          const SizedBox(height: 18),
+          WorkStats(
+            items: [
+              WorkStat(
+                label: 'Active assignments',
+                value: '$activeCount',
+                icon: Icons.assignment_outlined,
+                tint: const Color(0xFF5682D9),
+                background: const Color(0xFFEAF1FF),
               ),
-              const SizedBox(width: 8),
-              ChoiceChip(
-                label: const Text('Assignments'),
-                selected: true,
-                onSelected: (_) => context.go('/assignments'),
+              WorkStat(
+                label: 'Billable',
+                value: '$billableCount',
+                icon: Icons.euro_symbol,
+                tint: const Color(0xFF438B78),
+                background: const Color(0xFFEAF6F1),
+              ),
+              WorkStat(
+                label: 'Non-billable',
+                value: '$nonBillableCount',
+                icon: Icons.work_outline,
+                tint: const Color(0xFFD58A3A),
+                background: const Color(0xFFFFF3E5),
+              ),
+              WorkStat(
+                label: 'Archived',
+                value: '$archivedCount',
+                icon: Icons.archive_outlined,
+                tint: const Color(0xFF858A9B),
+                background: const Color(0xFFF0F1F5),
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border.all(color: const Color(0xFFE6E8EF)),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    SizedBox(
-                      width: 280,
-                      child: TextField(
-                        onChanged: (value) =>
-                            setState(() => _search = value.toLowerCase()),
-                        decoration: const InputDecoration(
-                          isDense: true,
-                          hintText: 'Search assignments',
-                          prefixIcon: Icon(Icons.search, size: 19),
-                        ),
-                      ),
-                    ),
-                    const Spacer(),
-                    FilterChip(
-                      label: const Text('Show archived'),
-                      selected: _showArchived,
-                      onSelected: (value) =>
-                          setState(() => _showArchived = value),
-                    ),
-                  ],
-                ),
-                const Divider(height: 26),
-                assignments.when(
-                  loading: () => const Padding(
-                    padding: EdgeInsets.all(32),
-                    child: CircularProgressIndicator(),
-                  ),
-                  error: (error, stack) => Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text('Unable to load assignments: $error'),
-                  ),
-                  data: (items) {
-                    final filtered = items
-                        .where(
-                          (item) =>
-                              item.isArchived == _showArchived &&
-                              (item.name.toLowerCase().contains(_search) ||
-                                  (item.description ?? '')
-                                      .toLowerCase()
-                                      .contains(_search) ||
-                                  (projectNames[item.projectId] ?? '')
-                                      .toLowerCase()
-                                      .contains(_search) ||
-                                  (clientNames[projectClients[item
-                                              .projectId]] ??
-                                          '')
-                                      .toLowerCase()
-                                      .contains(_search)),
-                        )
-                        .toList();
-                    if (filtered.isEmpty) {
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 38),
-                        child: Column(
-                          children: [
-                            const Icon(
-                              Icons.assignment_outlined,
-                              size: 42,
-                              color: Color(0xFFDCD9FB),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              _showArchived
-                                  ? 'No archived assignments'
-                                  : 'No assignments yet',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            const Text(
-                              'Assignments belong to a project and are used for time tracking.',
-                              style: TextStyle(
-                                color: Color(0xFF858A9B),
-                                fontSize: 12,
-                              ),
-                            ),
-                            if (!_showArchived) ...[
-                              const SizedBox(height: 16),
-                              FilledButton.icon(
-                                onPressed: () => _showAssignmentDialog(),
-                                icon: const Icon(Icons.add),
-                                label: const Text(
-                                  'Create your first assignment',
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      );
-                    }
-                    return Column(
+          const SizedBox(height: 18),
+          WorkListPanel(
+            searchHint: 'Search assignments, projects or clients',
+            search: _search,
+            onSearchChanged: (value) => setState(() => _search = value),
+            showArchived: _showArchived,
+            onArchivedChanged: (value) => setState(() => _showArchived = value),
+            resultCount: filtered.length,
+            child: assignmentsAsync.when(
+              loading: () => const WorkLoadingState(),
+              error: (error, stack) => Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text('Unable to load assignments: $error'),
+              ),
+              data: (_) => filtered.isEmpty
+                  ? WorkEmptyState(
+                      icon: Icons.assignment_outlined,
+                      title: _search.isNotEmpty
+                          ? 'No matching assignments'
+                          : _showArchived
+                          ? 'No archived assignments'
+                          : 'No assignments yet',
+                      message: _search.isNotEmpty
+                          ? 'Try another search term or clear the search.'
+                          : 'Add assignments to your projects and use them to categorise tracked time.',
+                      actionLabel: !_showArchived && _search.isEmpty
+                          ? 'Create your first assignment'
+                          : null,
+                      onAction: !_showArchived && _search.isEmpty
+                          ? () => _showAssignmentDialog()
+                          : null,
+                    )
+                  : Column(
                       children: [
                         for (final item in filtered)
-                          _AssignmentRow(
+                          _AssignmentListTile(
                             assignment: item,
                             projectName:
                                 projectNames[item.projectId] ??
@@ -364,18 +332,10 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
                                 'Unknown client',
                             onEdit: () =>
                                 _showAssignmentDialog(assignment: item),
-                            onArchive: () => ref
-                                .read(workRepositoryProvider)
-                                .setAssignmentArchived(
-                                  item.id,
-                                  !item.isArchived,
-                                ),
+                            onArchive: () => _toggleArchived(item),
                           ),
                       ],
-                    );
-                  },
-                ),
-              ],
+                    ),
             ),
           ),
         ],
@@ -384,8 +344,8 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
   }
 }
 
-class _AssignmentRow extends StatelessWidget {
-  const _AssignmentRow({
+class _AssignmentListTile extends StatelessWidget {
+  const _AssignmentListTile({
     required this.assignment,
     required this.projectName,
     required this.clientName,
@@ -397,25 +357,26 @@ class _AssignmentRow extends StatelessWidget {
   final String clientName;
   final VoidCallback onEdit;
   final VoidCallback onArchive;
+
   @override
   Widget build(BuildContext context) => Container(
-    constraints: const BoxConstraints(minHeight: 76),
-    padding: const EdgeInsets.symmetric(vertical: 12),
+    padding: const EdgeInsets.symmetric(vertical: 14),
     decoration: const BoxDecoration(
       border: Border(bottom: BorderSide(color: Color(0xFFEDEEF3))),
     ),
     child: Row(
       children: [
         Container(
-          width: 40,
-          height: 40,
+          width: 42,
+          height: 42,
           decoration: BoxDecoration(
             color: const Color(0xFFEAF1FF),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(11),
           ),
           child: const Icon(
             Icons.assignment_outlined,
             color: Color(0xFF5682D9),
+            size: 20,
           ),
         ),
         const SizedBox(width: 14),
@@ -431,51 +392,111 @@ class _AssignmentRow extends StatelessWidget {
                   color: Color(0xFF252733),
                 ),
               ),
-              const SizedBox(height: 4),
-              Text(
-                '$clientName · $projectName',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11, color: Color(0xFF9297A7)),
+              const SizedBox(height: 5),
+              Wrap(
+                spacing: 7,
+                runSpacing: 3,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    clientName,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Color(0xFF777D8E),
+                    ),
+                  ),
+                  const Text('·', style: TextStyle(color: Color(0xFFB4B7C2))),
+                  Text(
+                    projectName,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Color(0xFF9297A7),
+                    ),
+                  ),
+                  if (assignment.hourlyRate != null) ...[
+                    const Text('·', style: TextStyle(color: Color(0xFFB4B7C2))),
+                    Text(
+                      '€${assignment.hourlyRate!.toStringAsFixed(2)}/h',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF777D8E),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ],
           ),
         ),
-        Chip(
-          label: Text(assignment.isBillable ? 'Billable' : 'Non-billable'),
-          visualDensity: VisualDensity.compact,
-        ),
-        if (assignment.hourlyRate != null)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Text(
-              '€${assignment.hourlyRate!.toStringAsFixed(2)}/h',
-              style: const TextStyle(fontSize: 11, color: Color(0xFF777D8E)),
+        _AssignmentStatus(assignment: assignment),
+        PopupMenuButton<String>(
+          tooltip: 'Assignment actions',
+          onSelected: (value) => value == 'edit' ? onEdit() : onArchive(),
+          itemBuilder: (context) => [
+            const PopupMenuItem(
+              value: 'edit',
+              child: ListTile(
+                leading: Icon(Icons.edit_outlined),
+                title: Text('Edit'),
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+              ),
             ),
-          ),
-        if (assignment.isArchived)
-          const Chip(
-            label: Text('Archived'),
-            visualDensity: VisualDensity.compact,
-          ),
-        IconButton(
-          tooltip: 'Edit assignment',
-          onPressed: onEdit,
-          icon: const Icon(Icons.edit_outlined, size: 18),
-        ),
-        IconButton(
-          tooltip: assignment.isArchived
-              ? 'Restore assignment'
-              : 'Archive assignment',
-          onPressed: onArchive,
-          icon: Icon(
-            assignment.isArchived
-                ? Icons.unarchive_outlined
-                : Icons.archive_outlined,
-            size: 18,
-          ),
+            PopupMenuItem(
+              value: 'archive',
+              child: ListTile(
+                leading: Icon(
+                  assignment.isArchived
+                      ? Icons.unarchive_outlined
+                      : Icons.archive_outlined,
+                ),
+                title: Text(assignment.isArchived ? 'Restore' : 'Archive'),
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+              ),
+            ),
+          ],
         ),
       ],
     ),
   );
+}
+
+class _AssignmentStatus extends StatelessWidget {
+  const _AssignmentStatus({required this.assignment});
+  final Assignment assignment;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = assignment.isArchived
+        ? const Color(0xFF858A9B)
+        : assignment.isBillable
+        ? const Color(0xFF438B78)
+        : const Color(0xFFD58A3A);
+    final background = assignment.isArchived
+        ? const Color(0xFFF0F1F5)
+        : assignment.isBillable
+        ? const Color(0xFFEAF6F1)
+        : const Color(0xFFFFF3E5);
+    final label = assignment.isArchived
+        ? 'Archived'
+        : assignment.isBillable
+        ? 'Billable'
+        : 'Non-billable';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+          color: color,
+        ),
+      ),
+    );
+  }
 }
