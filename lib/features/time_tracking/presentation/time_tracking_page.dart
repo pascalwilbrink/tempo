@@ -176,10 +176,7 @@ class _TimeTrackingPageState extends ConsumerState<TimeTrackingPage> {
                     decoration: const InputDecoration(labelText: 'Type'),
                     items: [
                       for (final type in TimeEntryType.values)
-                        DropdownMenuItem(
-                          value: type,
-                          child: Text(type.label),
-                        ),
+                        DropdownMenuItem(value: type, child: Text(type.label)),
                     ],
                     onChanged: (value) {
                       if (value != null) {

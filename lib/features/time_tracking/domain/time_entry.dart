@@ -27,18 +27,17 @@ enum TimeEntryType {
     _ => name,
   };
 
-  static TimeEntryType fromStorageValue(String? value) =>
-      switch (value) {
-        'overtime' => TimeEntryType.overtime,
-        'sick_leave' => TimeEntryType.sickLeave,
-        'pto' => TimeEntryType.pto,
-        'public_holiday' => TimeEntryType.publicHoliday,
-        'available' => TimeEntryType.available,
-        'training' => TimeEntryType.training,
-        'other' => TimeEntryType.other,
-        'standby' => TimeEntryType.standby,
-        _ => TimeEntryType.worked,
-      };
+  static TimeEntryType fromStorageValue(String? value) => switch (value) {
+    'overtime' => TimeEntryType.overtime,
+    'sick_leave' => TimeEntryType.sickLeave,
+    'pto' => TimeEntryType.pto,
+    'public_holiday' => TimeEntryType.publicHoliday,
+    'available' => TimeEntryType.available,
+    'training' => TimeEntryType.training,
+    'other' => TimeEntryType.other,
+    'standby' => TimeEntryType.standby,
+    _ => TimeEntryType.worked,
+  };
 }
 
 class TimeEntry {
