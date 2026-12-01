@@ -16,6 +16,7 @@ abstract interface class TimeEntryRepository {
     required DateTime startedAt,
     required DateTime endedAt,
     String? description,
+    TimeEntryType type = TimeEntryType.worked,
   });
 
   Future<void> deleteTimeEntry(String id);
