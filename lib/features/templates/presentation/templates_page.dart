@@ -186,7 +186,7 @@ class _SectionCard extends StatelessWidget {
               const SizedBox(height: 5),
               Text(subtitle, style: const TextStyle(fontSize: 12, color: _muted)),
             ])),
-            if (trailing != null) trailing!,
+            ?trailing,
           ],
         ),
         const Divider(height: 26),
@@ -214,7 +214,7 @@ class _WeekdayDefaultRow extends StatelessWidget {
         const SizedBox(width: 14),
         Expanded(
           child: DropdownButtonFormField<String>(
-            value: selectedTemplateId ?? '',
+            initialValue: selectedTemplateId ?? '',
             isExpanded: true,
             decoration: const InputDecoration(isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12), border: OutlineInputBorder()),
             items: [
@@ -369,7 +369,7 @@ class _TemplateDialogState extends State<_TemplateDialog> {
             ]),
             const SizedBox(height: 16),
             DropdownButtonFormField<TimeEntryType>(
-              value: _type,
+              initialValue: _type,
               decoration: const InputDecoration(labelText: 'Type'),
               items: [for (final type in TimeEntryType.values) DropdownMenuItem(value: type, child: Text(type.label))],
               onChanged: (value) { if (value != null) setState(() => _type = value); },
