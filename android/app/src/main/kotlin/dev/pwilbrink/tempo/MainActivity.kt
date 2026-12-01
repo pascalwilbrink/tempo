@@ -1,4 +1,4 @@
-package com.example.tempo
+package dev.pwilbrink.tempo
 
 import io.flutter.embedding.android.FlutterActivity
 
