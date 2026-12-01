@@ -460,7 +460,7 @@ class _DayBar extends StatelessWidget {
         ),
         const SizedBox(height: 5),
         Container(
-          height: 76 * fraction.clamp(0.0, 1.0) + 2,
+          height: (76 * fraction.clamp(0.0, 1.0) + 2).toDouble(),
           width: 28,
           decoration: BoxDecoration(
             color: const Color(0xFF7468E8),
@@ -580,17 +580,14 @@ class _HoursPanel extends StatelessWidget {
           borderRadius: BorderRadius.circular(6),
           child: SizedBox(
             height: 10,
-            child: Row(
-              children: [
-                Expanded(
-                  flex: (billableFraction * 1000).round().clamp(0, 1000),
-                  child: const ColoredBox(color: Color(0xFF7468E8)),
-                ),
-                Expanded(
-                  flex: ((1 - billableFraction) * 1000).round().clamp(0, 1000),
-                  child: const ColoredBox(color: Color(0xFFE9EAF1)),
-                ),
-              ],
+            child: Container(
+              width: double.infinity,
+              color: const Color(0xFFE9EAF1),
+              alignment: Alignment.centerLeft,
+              child: FractionallySizedBox(
+                widthFactor: billableFraction.clamp(0.0, 1.0),
+                child: const ColoredBox(color: Color(0xFF7468E8)),
+              ),
             ),
           ),
         ),
