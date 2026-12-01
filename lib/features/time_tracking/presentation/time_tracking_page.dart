@@ -517,7 +517,7 @@ class _RunningTimerCard extends StatelessWidget {
             padding: const EdgeInsets.only(right: 16),
             child: Text(
               '$hours:$minutes:$seconds',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _purple, fontFeatures: [FontFeature.tabularFigures()]),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _purple),
             ),
           );
         },
