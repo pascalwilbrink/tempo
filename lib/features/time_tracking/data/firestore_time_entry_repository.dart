@@ -125,6 +125,41 @@ class FirestoreTimeEntryRepository implements TimeEntryRepository {
   }
 
   @override
+  Future<void> createTimeEntries(List<NewTimeEntry> entries) async {
+    if (entries.isEmpty) return;
+    if (entries.length > 450) {
+      throw ArgumentError.value(
+        entries.length,
+        'entries',
+        'At most 450 entries can be created at once.',
+      );
+    }
+    for (final entry in entries) {
+      if (!entry.endedAt.isAfter(entry.startedAt)) {
+        throw ArgumentError.value(
+          entry.endedAt,
+          'endedAt',
+          'End must be after start.',
+        );
+      }
+    }
+    final now = Timestamp.fromDate(DateTime.now());
+    final batch = _firestore.batch();
+    for (final entry in entries) {
+      batch.set(_entries.doc(), {
+        'assignmentId': entry.assignmentId,
+        'startedAt': Timestamp.fromDate(entry.startedAt),
+        'endedAt': Timestamp.fromDate(entry.endedAt),
+        'description': _normalize(entry.description),
+        'type': entry.type.storageValue,
+        'createdAt': now,
+        'updatedAt': now,
+      });
+    }
+    await batch.commit();
+  }
+
+  @override
   Future<void> deleteTimeEntry(String id) => _entries.doc(id).delete();
 
   TimeEntry _fromDocument(QueryDocumentSnapshot<Map<String, dynamic>> doc) {

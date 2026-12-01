@@ -23,6 +23,7 @@ dependencies:
   firebase_app_check: ^0.5.2
   archive: ^4.7.1
   xml: ^7.0.1
+  file_picker: ^13.4.1
 
 dev_dependencies:
   flutter_test:
