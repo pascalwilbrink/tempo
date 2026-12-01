@@ -38,7 +38,9 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
                 decoration: const InputDecoration(labelText: 'Client'),
                 items: [for (final client in clients) DropdownMenuItem(value: client.id, child: Text(client.name))],
                 onChanged: (value) {
-                  if (value != null) setDialogState(() => selectedClient = value);
+                  if (value != null) {
+                    setDialogState(() => selectedClient = value);
+                  }
                 },
               ),
               const SizedBox(height: 14),
@@ -71,7 +73,9 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
           ));
         }
       } catch (error) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save project: $error')));
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save project: $error')));
+        }
       }
     }
     name.dispose();
@@ -82,7 +86,9 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
     try {
       await ref.read(workRepositoryProvider).setProjectArchived(project.id, !project.isArchived);
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not update project: $error')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not update project: $error')));
+      }
     }
   }
 
