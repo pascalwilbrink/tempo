@@ -272,7 +272,7 @@ class _TimeTrackingPageState extends ConsumerState<TimeTrackingPage> {
   String _duration(Duration value) {
     final hours = value.inHours;
     final minutes = value.inMinutes.remainder(60);
-    return '\${hours}h \${minutes.toString().padLeft(2, '0')}m';
+    return '${hours}h ${minutes.toString().padLeft(2, '0')}m';
   }
 
   @override
@@ -366,7 +366,7 @@ class _TimeTrackingPageState extends ConsumerState<TimeTrackingPage> {
             final stats = [
               _TimeStat(label: 'Tracked this week', value: _duration(Duration(minutes: totalMinutes)), icon: Icons.schedule, tint: _purple, background: const Color(0xFFEFEDFF)),
               _TimeStat(label: 'Billable time', value: _duration(Duration(minutes: billableMinutes)), icon: Icons.payments_outlined, tint: const Color(0xFF438B78), background: const Color(0xFFEAF6F1)),
-              _TimeStat(label: 'Time entries', value: '\${weekEntries.length}', icon: Icons.list_alt_outlined, tint: const Color(0xFF5682D9), background: const Color(0xFFEAF1FF)),
+              _TimeStat(label: 'Time entries', value: '${weekEntries.length}', icon: Icons.list_alt_outlined, tint: const Color(0xFF5682D9), background: const Color(0xFFEAF1FF)),
             ];
             return Wrap(spacing: 12, runSpacing: 12,
               children: [for (final stat in stats) SizedBox(width: width, child: _TimeStatCard(stat: stat))]);
@@ -397,7 +397,7 @@ class _TimeTrackingPageState extends ConsumerState<TimeTrackingPage> {
                       fontWeight: FontWeight.w700, color: _muted,
                     )),
                     const Spacer(),
-                    Text('\${weekEntries.length} entries', style: const TextStyle(fontSize: 11, color: _muted)),
+                    Text('${weekEntries.length} entries', style: const TextStyle(fontSize: 11, color: _muted)),
                   ]),
                   const Divider(height: 26),
                   if (days.isEmpty)
@@ -475,7 +475,7 @@ class _WeekSelector extends StatelessWidget {
     const Icon(Icons.calendar_month_outlined, color: _muted, size: 19),
     const SizedBox(width: 10),
     Expanded(child: Text(
-      '\${DateFormat('d MMM').format(weekStart)} – \${DateFormat('d MMM yyyy').format(weekEnd.subtract(const Duration(days: 1)))}',
+      '${DateFormat('d MMM').format(weekStart)} – ${DateFormat('d MMM yyyy').format(weekEnd.subtract(const Duration(days: 1)))}',
       style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _ink),
     )),
     TextButton(onPressed: onToday, child: const Text('Today')),
@@ -551,11 +551,11 @@ class _TimeEntryTile extends StatelessWidget {
         Wrap(spacing: 6, children: [
           Text(project?.name ?? 'Unknown project', style: const TextStyle(fontSize: 10, color: _muted)),
           if (entry.description?.isNotEmpty == true)
-            Text('·  \${entry.description}', style: const TextStyle(fontSize: 10, color: _muted)),
+            Text('·  ${entry.description}', style: const TextStyle(fontSize: 10, color: _muted)),
         ]),
       ])),
       Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Text('\${DateFormat.Hm().format(entry.startedAt)} – \${entry.endedAt == null ? 'now' : DateFormat.Hm().format(entry.endedAt!)}',
+        Text('${DateFormat.Hm().format(entry.startedAt)} – ${entry.endedAt == null ? 'now' : DateFormat.Hm().format(entry.endedAt!)}',
           style: const TextStyle(fontSize: 10, color: _muted)),
         const SizedBox(height: 4),
         Text(durationLabel, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _ink)),
