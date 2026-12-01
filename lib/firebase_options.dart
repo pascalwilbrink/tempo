@@ -21,10 +21,7 @@ class DefaultFirebaseOptions {
     }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for android - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return android;
       case TargetPlatform.iOS:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for ios - '
@@ -60,5 +57,13 @@ class DefaultFirebaseOptions {
     authDomain: 'tempo-76169.firebaseapp.com',
     storageBucket: 'tempo-76169.firebasestorage.app',
     measurementId: 'G-8XD9PJKHHX',
+  );
+
+  static const FirebaseOptions android = FirebaseOptions(
+    apiKey: 'AIzaSyDXZCpzN2DLg9J7HUV5I5aol9WtFYF8YCk',
+    appId: '1:332515237286:android:3da65dade2c5c66f1b0367',
+    messagingSenderId: '332515237286',
+    projectId: 'tempo-76169',
+    storageBucket: 'tempo-76169.firebasestorage.app',
   );
 }

@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "332515237286",
+    "project_id": "tempo-76169",
+    "storage_bucket": "tempo-76169.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:332515237286:android:3da65dade2c5c66f1b0367",
+        "android_client_info": {
+          "package_name": "dev.pwilbrink.tempo"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "332515237286-ffesgkd60r0vd3j6jpr5h7tbpaj87q5k.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDXZCpzN2DLg9J7HUV5I5aol9WtFYF8YCk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "332515237286-ffesgkd60r0vd3j6jpr5h7tbpaj87q5k.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

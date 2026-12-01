@@ -1,0 +1,17 @@
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+build/
+
+# IDE
+.idea/
+*.iml
+
+# Android signing credentials
+/android/key.properties
+/android/app/*.jks
+/android/app/*.keystore
+/tempo-release-key.jks
