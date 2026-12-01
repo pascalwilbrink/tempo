@@ -49,7 +49,8 @@ lib/
 ```
 
 Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
-`clients`, `templates`, `leave` (vacation + R&D allowances).
+`clients`, `templates`, `leave` (vacation + R&D allowances), `timesheets`
+(importing external timesheet files).
 
 ### Domain model
 
@@ -65,6 +66,25 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
 - `TimeEntryType` enum stores snake_case values in Firestore via
   `storageValue` / `fromStorageValue` (unknown values fall back to `worked`).
   Keep these mappings in sync when adding types.
+
+### Timesheet importers
+
+- `TimesheetImporter` (`features/timesheets/domain/timesheet_importer.dart`)
+  is the interface: `canImport(bytes)` (never throws) and `import(bytes)`
+  returning a format-neutral `ImportedTimesheet` (days with hours per
+  `TimeEntryType`, kilometers, description). Failures throw
+  `TimesheetImportException`.
+- Register implementations in `timesheetImportersProvider`;
+  `detectTimesheetImporter` picks the first that recognises a file.
+- `OpenValueTimesheetImporter` reads OpenValue "Urenverantwoording" `.xlsx`
+  files. It finds cells by their Dutch labels (`Maand`, `Jaar`, `Dag`,
+  `Gewerkt`, …), not fixed positions. The `Dag` column holds stale template
+  dates, so only the day of month is used; month and year come from
+  `Maand`/`Jaar`.
+- `XlsxSheet` (`features/timesheets/data/xlsx_sheet_reader.dart`) is a small
+  `.xlsx` reader built on `archive` + `xml`; formula cells give cached values.
+- Test fixtures live in `test/fixtures/`. The repo is public: anonymise real
+  files (names, clients, embedded images such as signatures) before adding.
 
 ### Data layer conventions
 
