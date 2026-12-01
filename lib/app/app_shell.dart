@@ -13,7 +13,7 @@ class AppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final location = GoRouterState.of(context).matchedLocation;
     final selected = location.startsWith('/clients') ? 4 : 0;
-    final signOut = () => ref.read(authServiceProvider).signOut();
+    Future<void> signOut() => ref.read(authServiceProvider).signOut();
 
     return LayoutBuilder(
       builder: (context, constraints) {
