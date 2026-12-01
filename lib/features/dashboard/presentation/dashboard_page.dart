@@ -585,7 +585,7 @@ class _HoursPanel extends StatelessWidget {
               color: const Color(0xFFE9EAF1),
               alignment: Alignment.centerLeft,
               child: FractionallySizedBox(
-                widthFactor: billableFraction.clamp(0.0, 1.0),
+                widthFactor: billableFraction.clamp(0.0, 1.0).toDouble(),
                 child: const ColoredBox(color: Color(0xFF7468E8)),
               ),
             ),
