@@ -342,7 +342,7 @@ class _TimeTrackingPageState extends ConsumerState<TimeTrackingPage> {
               return Column(crossAxisAlignment: CrossAxisAlignment.start,
                 children: [heading, const SizedBox(height: 16), actions]);
             }
-            return Row(children: [const Expanded(child: heading), actions]);
+            return Row(children: [Expanded(child: heading), actions]);
           }),
           const SizedBox(height: 22),
           if (activeEntry != null)
@@ -506,6 +506,22 @@ class _RunningTimerCard extends StatelessWidget {
         if (entry.description?.isNotEmpty == true)
           Text(entry.description!, style: const TextStyle(fontSize: 11, color: _muted)),
       ])),
+      StreamBuilder<int>(
+        stream: Stream.periodic(const Duration(seconds: 1), (tick) => tick),
+        builder: (context, snapshot) {
+          final elapsed = DateTime.now().difference(entry.startedAt);
+          final hours = elapsed.inHours.toString().padLeft(2, '0');
+          final minutes = elapsed.inMinutes.remainder(60).toString().padLeft(2, '0');
+          final seconds = elapsed.inSeconds.remainder(60).toString().padLeft(2, '0');
+          return Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: Text(
+              '$hours:$minutes:$seconds',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _purple, fontFeatures: [FontFeature.tabularFigures()]),
+            ),
+          );
+        },
+      ),
       FilledButton.icon(onPressed: onStop, icon: const Icon(Icons.stop_rounded, size: 18),
         label: const Text('Stop'), style: FilledButton.styleFrom(backgroundColor: const Color(0xFFCE5252))),
     ]),
