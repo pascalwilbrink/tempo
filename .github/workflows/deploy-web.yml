@@ -22,6 +22,8 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - name: Generate web platform
+        run: flutter create . --platforms web
       - run: flutter pub get
       - run: flutter build web --release --base-href /tempo/
       - uses: actions/upload-pages-artifact@v3
