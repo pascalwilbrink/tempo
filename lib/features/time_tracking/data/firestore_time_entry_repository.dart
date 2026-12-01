@@ -36,6 +36,10 @@ class FirestoreTimeEntryRepository implements TimeEntryRepository {
     String? description,
     DateTime? startedAt,
   }) async {
+    final running = await _entries.where('endedAt', isNull: true).limit(1).get();
+    if (running.docs.isNotEmpty) {
+      throw StateError('A timer is already running. Stop it before starting another.');
+    }
     final start = startedAt ?? DateTime.now();
     final now = DateTime.now();
     final reference = _entries.doc();
