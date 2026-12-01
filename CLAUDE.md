@@ -1,0 +1,117 @@
+# CLAUDE.md
+
+Guidance for Claude Code when working in this repository.
+
+## Project
+
+Tempo is a single-user, personal time tracker built with Flutter. It targets
+**Android** and **Web** (deployed to GitHub Pages under `/tempo/`). Data lives
+in **Cloud Firestore**; sign-in is Google via **Firebase Auth**, restricted to
+one allow-listed account.
+
+**UI reference:** https://tempo-sage-three.vercel.app/ is the design the
+Flutter UI follows. When building or changing screens, match its layout,
+spacing, colors and copy.
+
+## Commands
+
+```bash
+flutter pub get          # install dependencies
+flutter analyze          # static analysis (must pass in CI)
+flutter test             # run unit tests
+dart format <files>      # format; CI checks only changed .dart files
+flutter run -d chrome    # run web locally
+flutter build apk        # Android build
+```
+
+CI (`.github/workflows/ci.yml`) runs on Flutter 3.44.2 stable: format check of
+changed Dart files → `flutter analyze` → `flutter test`. Run all three before
+committing.
+
+## Architecture
+
+Feature-first layout under `lib/`:
+
+```
+lib/
+  main.dart               # Firebase init + ProviderScope
+  firebase_options.dart   # FlutterFire generated config (do not hand-edit)
+  app/
+    tempo_app.dart        # MaterialApp.router, themes
+    router.dart           # GoRouter, auth redirect, ShellRoute for main pages
+    app_shell.dart        # Sidebar + top bar layout (compact < 850px → drawer)
+  core/theme/app_theme.dart
+  features/<feature>/
+    domain/               # plain immutable models + abstract repository interfaces
+    data/                 # Firestore implementations of the repositories
+    application/          # Riverpod providers wiring repos and streams
+    presentation/         # pages/widgets (ConsumerWidget / ConsumerStatefulWidget)
+```
+
+Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
+`clients`, `templates`.
+
+### Domain model
+
+- `Client` → `Project` (has `clientId`) → `Assignment` (has `projectId`,
+  billable flag, optional hourly rate, archived flag) → `TimeEntry` (has
+  `assignmentId`, `startedAt`, nullable `endedAt` = running, `TimeEntryType`).
+- `TimeEntryTemplate` plus per-weekday default templates.
+- `TimeEntryType` enum stores snake_case values in Firestore via
+  `storageValue` / `fromStorageValue` (unknown values fall back to `worked`).
+  Keep these mappings in sync when adding types.
+
+### Data layer conventions
+
+- All data is scoped per user: `users/{uid}/<collection>`. Collections:
+  `clients`, `projects`, `assignments`, `timeEntries`, `timeEntryTemplates`,
+  and `preferences/weekdayDefaults`.
+- Repositories throw `StateError` when no user is signed in and
+  `ArgumentError` on invalid input (e.g. empty names).
+- Strings are trimmed; empty optional strings are stored as `null`.
+- Timestamps are stored as Firestore `Timestamp`; every doc has `createdAt`
+  and `updatedAt`.
+- Lists are exposed as `Stream`s (`watchAll`, `watchProjects`, …) and surfaced
+  through `StreamProvider.autoDispose`.
+- `firebaseFirestoreProvider` lives in
+  `features/clients/application/client_providers.dart`; `firebaseAuthProvider`
+  lives in `features/auth/data/firebase_auth_service.dart`. Reuse them rather
+  than calling `FirebaseFirestore.instance` / `FirebaseAuth.instance` directly.
+
+### Auth & routing
+
+- Access is limited to the single account in `allowedEmail`
+  (`features/auth/data/firebase_auth_service.dart`) with a verified email.
+  The same check is duplicated in the `GoRouter` redirect in `app/router.dart`
+  — update both if it changes.
+- Web uses `signInWithPopup`; Android uses `signInWithProvider`.
+- New pages: add a `GoRoute` inside the `ShellRoute` in `router.dart` and a
+  `_NavItem` in `app_shell.dart` (update the `selected` index logic too).
+  Sidebar items without routes (Timesheets, Leave, Reports, Settings) are
+  placeholders.
+
+## Code style
+
+- `flutter_lints` plus `prefer_single_quotes`, `always_declare_return_types`,
+  `avoid_print` (see `analysis_options.yaml`).
+- Use Dart 3 features already in use: `switch` expressions, `abstract
+  interface class` for repository interfaces, `const` constructors.
+- Colors are mostly hard-coded hex values matching `AppTheme` (primary
+  `#5A4BE5`); prefer `AppTheme` constants for new code.
+
+## Testing
+
+Tests live in `test/` mirroring `lib/features/...`, currently covering
+domain models only. Firestore repositories are not unit-tested; if adding
+tests for them, inject fakes via the constructor (`firestore:`, `auth:`).
+
+## Release & secrets
+
+- Android release APKs are built on GitHub Release publish
+  (`android-release.yml`) using keystore secrets; never commit
+  `android/key.properties` or `*.jks`.
+- Web deploy (`deploy-web.yml`) runs on push to `main`; it generates the
+  `web/` platform at build time (`flutter create . --platforms web`), so no
+  `web/` folder is committed.
+- `google-services.json` and `firebase_options.dart` are committed Firebase
+  client config (not secrets).
