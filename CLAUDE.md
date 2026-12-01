@@ -49,7 +49,7 @@ lib/
 ```
 
 Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
-`clients`, `templates`.
+`clients`, `templates`, `leave` (vacation + R&D allowances).
 
 ### Domain model
 
@@ -57,6 +57,11 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   billable flag, optional hourly rate, archived flag) → `TimeEntry` (has
   `assignmentId`, `startedAt`, nullable `endedAt` = running, `TimeEntryType`).
 - `TimeEntryTemplate` plus per-weekday default templates.
+- `LeaveAllowance` (per year: vacation days, R&D days, hours per day) and
+  `LeaveDay` (one booked date, `LeaveType.vacation` or `rnd`). Balance math
+  lives in `LeaveBalance.compute` (`features/leave/domain/leave_balance.dart`):
+  days up to today are *used*, later days are *planned*; both reduce
+  *remaining*.
 - `TimeEntryType` enum stores snake_case values in Firestore via
   `storageValue` / `fromStorageValue` (unknown values fall back to `worked`).
   Keep these mappings in sync when adding types.
@@ -65,7 +70,9 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
 
 - All data is scoped per user: `users/{uid}/<collection>`. Collections:
   `clients`, `projects`, `assignments`, `timeEntries`, `timeEntryTemplates`,
-  and `preferences/weekdayDefaults`.
+  `preferences/weekdayDefaults`, `leaveAllowances/{year}` and
+  `leaveDays/{yyyy-MM-dd}` (date as doc id, so one booking per day; queried
+  by an int `year` field).
 - Repositories throw `StateError` when no user is signed in and
   `ArgumentError` on invalid input (e.g. empty names).
 - Strings are trimmed; empty optional strings are stored as `null`.
@@ -87,8 +94,9 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
 - Web uses `signInWithPopup`; Android uses `signInWithProvider`.
 - New pages: add a `GoRoute` inside the `ShellRoute` in `router.dart` and a
   `_NavItem` in `app_shell.dart` (update the `selected` index logic too).
-  Sidebar items without routes (Timesheets, Leave, Reports, Settings) are
-  placeholders.
+  Sidebar items without routes (Timesheets, Reports, Settings) are
+  placeholders. The sidebar's vacation balance card reads
+  `currentVacationBalanceProvider`.
 
 ## Code style
 
