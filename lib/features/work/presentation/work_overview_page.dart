@@ -12,13 +12,14 @@ import '../domain/assignment.dart';
 import '../domain/assignment_stats.dart';
 import '../domain/project.dart';
 import 'assignment_dialog.dart';
+import '../../../core/theme/tempo_palette.dart';
 
-const _ink = Color(0xFF292D3D);
-const _muted = Color(0xFF858A9A);
-const _subtle = Color(0xFFA0A4B1);
-const _purple = Color(0xFF5A4BE5);
-const _border = Color(0xFFE9EAF0);
-const _danger = Color(0xFFCE5252);
+Color get _ink => themed(const Color(0xFF292D3D));
+Color get _muted => themed(const Color(0xFF858A9A));
+Color get _subtle => themed(const Color(0xFFA0A4B1));
+Color get _purple => themed(const Color(0xFF5A4BE5));
+Color get _border => themed(const Color(0xFFE9EAF0));
+Color get _danger => themed(const Color(0xFFCE5252));
 
 String _hours(double value) {
   final rounded = (value * 10).round() / 10;
@@ -85,7 +86,7 @@ class _WorkOverviewPageState extends ConsumerState<WorkOverviewPage> {
           });
 
     return Container(
-      color: const Color(0xFFF7F8FC),
+      color: themed(const Color(0xFFF7F8FC)),
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Center(
@@ -113,7 +114,7 @@ class _WorkOverviewPageState extends ConsumerState<WorkOverviewPage> {
                 else if (assignmentsAsync.hasError)
                   Text(
                     'Could not load assignments: ${assignmentsAsync.error}',
-                    style: const TextStyle(color: _muted),
+                    style: TextStyle(color: _muted),
                   )
                 else if (visible.isEmpty)
                   _EmptyState(
@@ -208,7 +209,7 @@ class _Header extends StatelessWidget {
   const _Header();
 
   @override
-  Widget build(BuildContext context) => const Column(
+  Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(
@@ -281,8 +282,8 @@ class _Toolbar extends StatelessWidget {
           onPressed: () => context.go('/projects/manage'),
           style: OutlinedButton.styleFrom(
             foregroundColor: _ink,
-            backgroundColor: Colors.white,
-            side: const BorderSide(color: _border),
+            backgroundColor: themed(Colors.white),
+            side: BorderSide(color: _border),
           ),
           icon: const Icon(Icons.folder_open_outlined, size: 17),
           label: const Text('Manage projects'),
@@ -355,7 +356,7 @@ class _AssignmentCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 14, 8, 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: themed(Colors.white),
         border: Border.all(color: _border),
         borderRadius: BorderRadius.circular(12),
       ),
@@ -377,12 +378,12 @@ class _AssignmentCard extends StatelessWidget {
                 child: Text(
                   client?.name ?? 'No client',
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11, color: _muted),
+                  style: TextStyle(fontSize: 11, color: _muted),
                 ),
               ),
               PopupMenuButton<String>(
                 tooltip: 'More',
-                icon: const Icon(Icons.more_horiz, size: 18, color: _muted),
+                icon: Icon(Icons.more_horiz, size: 18, color: _muted),
                 onSelected: (value) => switch (value) {
                   'edit' => onEdit(),
                   'archive' => onArchive(),
@@ -408,7 +409,7 @@ class _AssignmentCard extends StatelessWidget {
                 Text(
                   assignment.name,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: _ink,
@@ -421,7 +422,7 @@ class _AssignmentCard extends StatelessWidget {
                     if (assignment.isArchived) 'Archived' else _period,
                   ].join(' · '),
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11, color: _muted),
+                  style: TextStyle(fontSize: 11, color: _muted),
                 ),
                 const SizedBox(height: 18),
                 Row(
@@ -441,7 +442,7 @@ class _AssignmentCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                const Divider(height: 1, color: _border),
+                Divider(height: 1, color: _border),
                 const SizedBox(height: 14),
                 Row(
                   children: [
@@ -476,7 +477,7 @@ class _AssignmentCard extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: used == null ? 0 : used.clamp(0, 1).toDouble(),
                     minHeight: 5,
-                    backgroundColor: const Color(0xFFF0EEFD),
+                    backgroundColor: themed(const Color(0xFFF0EEFD)),
                     color: over ? _danger : _purple,
                   ),
                 ),
@@ -535,14 +536,14 @@ class _Figure extends StatelessWidget {
     children: [
       Text(
         value,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w700,
           color: _ink,
         ),
       ),
       const SizedBox(height: 4),
-      Text(label, style: const TextStyle(fontSize: 10, color: _subtle)),
+      Text(label, style: TextStyle(fontSize: 10, color: _subtle)),
     ],
   );
 }
@@ -557,17 +558,17 @@ class _EmptyState extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: themed(Colors.white),
       border: Border.all(color: _border),
       borderRadius: BorderRadius.circular(12),
     ),
     child: Column(
       children: [
-        const Icon(Icons.work_outline, size: 34, color: _subtle),
+        Icon(Icons.work_outline, size: 34, color: _subtle),
         const SizedBox(height: 12),
         Text(
           archived ? 'No archived assignments' : 'No active assignments',
-          style: const TextStyle(fontWeight: FontWeight.w700, color: _ink),
+          style: TextStyle(fontWeight: FontWeight.w700, color: _ink),
         ),
         const SizedBox(height: 6),
         Text(
@@ -575,7 +576,7 @@ class _EmptyState extends StatelessWidget {
               ? 'Assignments you archive show up here.'
               : 'Create an assignment to start tracking time against it.',
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 12, color: _muted),
+          style: TextStyle(fontSize: 12, color: _muted),
         ),
         if (!archived) ...[
           const SizedBox(height: 16),
@@ -649,7 +650,7 @@ class _AssignmentDetails extends StatelessWidget {
               if (assignment.description != null) ...[
                 Text(
                   assignment.description!,
-                  style: const TextStyle(fontSize: 12, color: _muted),
+                  style: TextStyle(fontSize: 12, color: _muted),
                 ),
                 const SizedBox(height: 12),
               ],
@@ -662,20 +663,20 @@ class _AssignmentDetails extends StatelessWidget {
                         width: 110,
                         child: Text(
                           label,
-                          style: const TextStyle(fontSize: 12, color: _muted),
+                          style: TextStyle(fontSize: 12, color: _muted),
                         ),
                       ),
                       Expanded(
                         child: Text(
                           value,
-                          style: const TextStyle(fontSize: 12, color: _ink),
+                          style: TextStyle(fontSize: 12, color: _ink),
                         ),
                       ),
                     ],
                   ),
                 ),
               const SizedBox(height: 14),
-              const Text(
+              Text(
                 'RECENT ENTRIES',
                 style: TextStyle(
                   fontSize: 9,
@@ -686,14 +687,14 @@ class _AssignmentDetails extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               if (recent.isEmpty)
-                const Text(
+                Text(
                   'No time logged yet.',
                   style: TextStyle(fontSize: 12, color: _muted),
                 ),
               for (final entry in recent.take(5))
                 Container(
                   padding: const EdgeInsets.symmetric(vertical: 8),
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     border: Border(bottom: BorderSide(color: _border)),
                   ),
                   child: Row(
@@ -702,7 +703,7 @@ class _AssignmentDetails extends StatelessWidget {
                         width: 90,
                         child: Text(
                           DateFormat('EEE d MMM').format(entry.startedAt),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: _ink,
@@ -713,14 +714,14 @@ class _AssignmentDetails extends StatelessWidget {
                         child: Text(
                           entry.description ?? entry.type.label,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12, color: _muted),
+                          style: TextStyle(fontSize: 12, color: _muted),
                         ),
                       ),
                       Text(
                         entry.isRunning
                             ? 'Running'
                             : _hours(entry.duration.inMinutes / 60),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: _ink,

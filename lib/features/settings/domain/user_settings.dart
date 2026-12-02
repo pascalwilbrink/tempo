@@ -21,6 +21,27 @@ enum DateDisplayFormat {
   };
 }
 
+/// Light or dark colors. Light by default; [system] follows the device.
+enum ThemePreference {
+  light,
+  dark,
+  system;
+
+  String get label => switch (this) {
+    light => 'Light',
+    dark => 'Dark',
+    system => 'Same as device',
+  };
+
+  String get storageValue => name;
+
+  static ThemePreference fromStorageValue(Object? value) =>
+      ThemePreference.values.firstWhere(
+        (theme) => theme.name == value,
+        orElse: () => ThemePreference.light,
+      );
+}
+
 /// Personal preferences, stored in `users/{uid}/preferences/settings`.
 class UserSettings {
   const UserSettings({
@@ -38,6 +59,7 @@ class UserSettings {
     this.reminderWorkingDaysOnly = true,
     this.dateFormat = DateDisplayFormat.medium,
     this.use24HourClock = true,
+    this.theme = ThemePreference.light,
     this.expenseEmail,
     this.expenseEmailSubject,
     this.expenseEmailBody,
@@ -60,6 +82,7 @@ class UserSettings {
       reminderWorkingDaysOnly: map['reminderWorkingDaysOnly'] as bool? ?? true,
       dateFormat: DateDisplayFormat.fromStorageValue(map['dateFormat']),
       use24HourClock: map['use24HourClock'] as bool? ?? true,
+      theme: ThemePreference.fromStorageValue(map['theme']),
       expenseEmail: _email(map['expenseEmail']),
       expenseEmailSubject: _text(map['expenseEmailSubject']),
       expenseEmailBody: _text(map['expenseEmailBody']),
@@ -79,6 +102,9 @@ class UserSettings {
   final bool reminderWorkingDaysOnly;
   final DateDisplayFormat dateFormat;
   final bool use24HourClock;
+
+  /// Light (default), dark, or the device's setting.
+  final ThemePreference theme;
 
   /// Where expenses (with their receipt) are emailed, from Settings →
   /// Budgets. `null` until set.
@@ -106,6 +132,7 @@ class UserSettings {
     'reminderWorkingDaysOnly': reminderWorkingDaysOnly,
     'dateFormat': dateFormat.storageValue,
     'use24HourClock': use24HourClock,
+    'theme': theme.storageValue,
     'expenseEmail': expenseEmail,
     'expenseEmailSubject': expenseEmailSubject,
     'expenseEmailBody': expenseEmailBody,
@@ -120,6 +147,7 @@ class UserSettings {
     bool? reminderWorkingDaysOnly,
     DateDisplayFormat? dateFormat,
     bool? use24HourClock,
+    ThemePreference? theme,
     Object? expenseEmail = _keep,
     Object? expenseEmailSubject = _keep,
     Object? expenseEmailBody = _keep,
@@ -133,6 +161,7 @@ class UserSettings {
         reminderWorkingDaysOnly ?? this.reminderWorkingDaysOnly,
     dateFormat: dateFormat ?? this.dateFormat,
     use24HourClock: use24HourClock ?? this.use24HourClock,
+    theme: theme ?? this.theme,
     expenseEmail: identical(expenseEmail, _keep)
         ? this.expenseEmail
         : expenseEmail as String?,
@@ -193,6 +222,7 @@ class UserSettings {
       other.reminderWorkingDaysOnly == reminderWorkingDaysOnly &&
       other.dateFormat == dateFormat &&
       other.use24HourClock == use24HourClock &&
+      other.theme == theme &&
       other.expenseEmail == expenseEmail &&
       other.expenseEmailSubject == expenseEmailSubject &&
       other.expenseEmailBody == expenseEmailBody;
@@ -207,6 +237,7 @@ class UserSettings {
     reminderWorkingDaysOnly,
     dateFormat,
     use24HourClock,
+    theme,
     expenseEmail,
     expenseEmailSubject,
     expenseEmailBody,

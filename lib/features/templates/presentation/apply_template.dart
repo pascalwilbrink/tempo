@@ -7,6 +7,7 @@ import '../../work/application/work_providers.dart';
 import '../../work/domain/assignment.dart';
 import '../domain/template_application.dart';
 import '../domain/time_entry_template.dart';
+import '../../../core/theme/tempo_palette.dart';
 
 /// Logs [template] for today. Asks for an assignment when the template has
 /// none (or its assignment is archived), and confirms when time is already
@@ -143,10 +144,13 @@ class _PickAssignmentDialogState extends State<_PickAssignmentDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
+          Text(
             'This template has no assignment yet. Edit the template to set '
             'one, so it applies in one click next time.',
-            style: TextStyle(fontSize: 12, color: Color(0xFF858A9A)),
+            style: TextStyle(
+              fontSize: 12,
+              color: themed(const Color(0xFF858A9A)),
+            ),
           ),
           const SizedBox(height: 16),
           DropdownButtonFormField<String>(

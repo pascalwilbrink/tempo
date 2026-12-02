@@ -6,9 +6,10 @@ import '../application/budget_providers.dart';
 import '../domain/expense.dart';
 import '../domain/expense_email_template.dart';
 import '../domain/money.dart';
+import '../../../core/theme/tempo_palette.dart';
 
-const _muted = Color(0xFF858A9A);
-const _danger = Color(0xFFCE5252);
+Color get _muted => themed(const Color(0xFF858A9A));
+Color get _danger => themed(const Color(0xFFCE5252));
 
 /// Asks before emailing [expense] with its receipt, then sends it from the
 /// user's Gmail. Without an address in Settings → Budgets it says so
@@ -120,14 +121,14 @@ class _SendExpenseDialogState extends ConsumerState<SendExpenseDialog> {
           children: [
             Text('Send $what with its receipt to $to from your Gmail?'),
             const SizedBox(height: 10),
-            const Text(
+            Text(
               'Google asks for permission to send mail as you the first '
               'time (and again after about an hour).',
               style: TextStyle(fontSize: 12, color: _muted),
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),
-              Text(_error!, style: const TextStyle(color: _danger)),
+              Text(_error!, style: TextStyle(color: _danger)),
             ],
           ],
         ),

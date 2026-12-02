@@ -24,6 +24,7 @@ import '../domain/timesheet_file.dart';
 import 'generate_timesheet_dialog.dart';
 import 'timesheet_import_dialog.dart';
 import 'timesheet_styles.dart';
+import '../../../core/theme/tempo_palette.dart';
 
 /// Which page this is: both show the month's entries, as in the design.
 enum EntriesPageKind {
@@ -225,7 +226,7 @@ class _TimesheetsPageState extends ConsumerState<TimesheetsPage> {
     final filtering = query.isNotEmpty || _clientId != null;
 
     return Container(
-      color: const Color(0xFFF7F8FC),
+      color: themed(const Color(0xFFF7F8FC)),
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Center(
@@ -297,7 +298,7 @@ class _TimesheetsPageState extends ConsumerState<TimesheetsPage> {
                           padding: const EdgeInsets.all(24),
                           child: Text(
                             'Could not load time entries: $error',
-                            style: const TextStyle(color: tsMuted),
+                            style: TextStyle(color: tsMuted),
                           ),
                         ),
                         data: (_) => visibleEntries.isEmpty
@@ -368,7 +369,7 @@ class _Header extends StatelessWidget {
     children: [
       Text(
         'WORKSPACE  /  ${kind.breadcrumb}',
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 10,
           letterSpacing: 1.1,
           fontWeight: FontWeight.w700,
@@ -378,7 +379,7 @@ class _Header extends StatelessWidget {
       const SizedBox(height: 14),
       Text(
         kind.title,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 28,
           fontWeight: FontWeight.w700,
           letterSpacing: -0.7,
@@ -386,7 +387,7 @@ class _Header extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 6),
-      Text(kind.subtitle, style: const TextStyle(fontSize: 13, color: tsMuted)),
+      Text(kind.subtitle, style: TextStyle(fontSize: 13, color: tsMuted)),
     ],
   );
 }
@@ -440,13 +441,13 @@ class _Stats extends StatelessWidget {
                   TextSpan(
                     children: [
                       TextSpan(text: logged.toStringAsFixed(1)),
-                      const TextSpan(
+                      TextSpan(
                         text: ' h',
                         style: TextStyle(fontSize: 13, color: tsMuted),
                       ),
                     ],
                   ),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.w700,
                     color: tsInk,
@@ -455,7 +456,7 @@ class _Stats extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   'of ${expected.toStringAsFixed(0)} hours expected',
-                  style: const TextStyle(fontSize: 11, color: tsMuted),
+                  style: TextStyle(fontSize: 11, color: tsMuted),
                 ),
               ],
             ),
@@ -470,14 +471,14 @@ class _Stats extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: fraction,
                     minHeight: 6,
-                    backgroundColor: const Color(0xFFF0F1F5),
+                    backgroundColor: themed(const Color(0xFFF0F1F5)),
                     color: tsPurple,
                   ),
                 ),
                 const SizedBox(height: 10),
                 Text(
                   '${(fraction * 100).round()}% of monthly target',
-                  style: const TextStyle(fontSize: 10, color: tsMuted),
+                  style: TextStyle(fontSize: 10, color: tsMuted),
                 ),
               ],
             ),
@@ -500,12 +501,12 @@ class _Stats extends StatelessWidget {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFF4E5),
+                    color: themed(const Color(0xFFFFF4E5)),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
                     '$missing day${missing == 1 ? '' : 's'} missing',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
                       color: tsWarning,
@@ -521,7 +522,7 @@ class _Stats extends StatelessWidget {
                 TextSpan(text: '$registered'),
                 TextSpan(
                   text: ' / ${workdays.length} workdays',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w400,
                     color: tsMuted,
@@ -529,7 +530,7 @@ class _Stats extends StatelessWidget {
                 ),
               ],
             ),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w700,
               color: tsInk,
@@ -588,9 +589,9 @@ class _DayChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (background, foreground) = switch (state) {
-      _DayState.logged => (const Color(0xFFEEECFD), tsPurple),
-      _DayState.missing => (const Color(0xFFFFF4E5), tsWarning),
-      _DayState.future => (const Color(0xFFF4F5F8), tsSubtle),
+      _DayState.logged => (themed(const Color(0xFFEEECFD)), tsPurple),
+      _DayState.missing => (themed(const Color(0xFFFFF4E5)), tsWarning),
+      _DayState.future => (themed(const Color(0xFFF4F5F8)), tsSubtle),
     };
     return Container(
       width: 22,
@@ -613,7 +614,7 @@ class _Label extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text,
-    style: const TextStyle(
+    style: TextStyle(
       fontSize: 9,
       letterSpacing: 1.1,
       fontWeight: FontWeight.w700,
@@ -654,14 +655,14 @@ class _TableHeader extends StatelessWidget {
       children: [
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w700,
             color: tsInk,
           ),
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           'Review and update your work registrations',
           style: TextStyle(fontSize: 11, color: tsMuted),
         ),
@@ -671,7 +672,7 @@ class _TableHeader extends StatelessWidget {
       onPressed: onImport,
       style: OutlinedButton.styleFrom(
         foregroundColor: tsInk,
-        side: const BorderSide(color: tsBorder),
+        side: BorderSide(color: tsBorder),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
@@ -694,7 +695,7 @@ class _TableHeader extends StatelessWidget {
           child: Text(
             DateFormat.yMMMM().format(month),
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
               color: tsInk,
@@ -723,7 +724,7 @@ class _TableHeader extends StatelessWidget {
                     onPressed: onStartTimer,
                     style: OutlinedButton.styleFrom(
                       foregroundColor: tsInk,
-                      side: const BorderSide(color: tsBorder),
+                      side: BorderSide(color: tsBorder),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
                         vertical: 14,
@@ -747,7 +748,7 @@ class _TableHeader extends StatelessWidget {
                     onPressed: onGenerate,
                     style: OutlinedButton.styleFrom(
                       foregroundColor: tsInk,
-                      side: const BorderSide(color: tsBorder),
+                      side: BorderSide(color: tsBorder),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
                         vertical: 14,
@@ -814,7 +815,7 @@ class _NavButton extends StatelessWidget {
       onPressed: onPressed,
       padding: EdgeInsets.zero,
       style: IconButton.styleFrom(
-        side: const BorderSide(color: tsBorder),
+        side: BorderSide(color: tsBorder),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
       ),
       icon: Icon(icon, size: 16, color: tsMuted),
@@ -871,16 +872,16 @@ class _EntriesTable extends StatelessWidget {
                       'Showing ${entries.length} '
                       'entr${entries.length == 1 ? 'y' : 'ies'}',
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 10, color: tsMuted),
+                      style: TextStyle(fontSize: 10, color: tsMuted),
                     ),
                   ),
-                  const Text(
+                  Text(
                     'Month total  ',
                     style: TextStyle(fontSize: 10, color: tsMuted),
                   ),
                   Text(
                     formatHours(total),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: tsInk,
@@ -913,7 +914,7 @@ class _HeaderRow extends StatelessWidget {
     ];
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: tsBorder)),
       ),
       child: Row(
@@ -926,7 +927,7 @@ class _HeaderRow extends StatelessWidget {
                 textAlign: i == labels.length - 1
                     ? TextAlign.right
                     : TextAlign.left,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 9,
                   letterSpacing: 1,
                   fontWeight: FontWeight.w700,
@@ -956,10 +957,10 @@ class _EntryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const cell = TextStyle(fontSize: 11, color: tsMuted);
+    final cell = TextStyle(fontSize: 11, color: tsMuted);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: tsBorder)),
       ),
       child: Row(
@@ -968,7 +969,7 @@ class _EntryRow extends StatelessWidget {
             flex: _columnFlex[0],
             child: Text(
               DateFormat.MMMd().format(entry.startedAt),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: tsInk,
@@ -992,7 +993,7 @@ class _EntryRow extends StatelessWidget {
                   child: Text(
                     lookup.assignmentName(entry.assignmentId),
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: tsInk,
@@ -1032,7 +1033,7 @@ class _EntryRow extends StatelessWidget {
                   ? 'Running'
                   : formatHours(entry.duration.inMinutes / 60),
               textAlign: TextAlign.right,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: tsInk,
@@ -1048,17 +1049,13 @@ class _EntryRow extends StatelessWidget {
                   tooltip: 'Edit entry',
                   visualDensity: VisualDensity.compact,
                   onPressed: entry.isRunning ? null : () => onEdit(entry),
-                  icon: const Icon(
-                    Icons.edit_outlined,
-                    size: 16,
-                    color: tsSubtle,
-                  ),
+                  icon: Icon(Icons.edit_outlined, size: 16, color: tsSubtle),
                 ),
                 IconButton(
                   tooltip: 'Delete entry',
                   visualDensity: VisualDensity.compact,
                   onPressed: entry.isRunning ? null : () => onDelete(entry),
-                  icon: const Icon(Icons.close, size: 16, color: tsSubtle),
+                  icon: Icon(Icons.close, size: 16, color: tsSubtle),
                 ),
               ],
             ),
@@ -1087,7 +1084,7 @@ class _EntryTile extends StatelessWidget {
     final client = lookup.clientName(entry.assignmentId);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: tsBorder)),
       ),
       child: Row(
@@ -1100,7 +1097,7 @@ class _EntryTile extends StatelessWidget {
                   '${DateFormat.MMMd().format(entry.startedAt)} · '
                   '${lookup.assignmentName(entry.assignmentId)}',
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: tsInk,
@@ -1110,7 +1107,7 @@ class _EntryTile extends StatelessWidget {
                 Text(
                   [?client, ?entry.description].join(' · ').ifEmpty('—'),
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11, color: tsMuted),
+                  style: TextStyle(fontSize: 11, color: tsMuted),
                 ),
                 const SizedBox(height: 6),
                 TypeChip(type: entry.type),
@@ -1121,7 +1118,7 @@ class _EntryTile extends StatelessWidget {
             entry.isRunning
                 ? 'Running'
                 : formatHours(entry.duration.inMinutes / 60),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
               color: tsInk,
@@ -1131,13 +1128,13 @@ class _EntryTile extends StatelessWidget {
             tooltip: 'Edit entry',
             visualDensity: VisualDensity.compact,
             onPressed: entry.isRunning ? null : () => onEdit(entry),
-            icon: const Icon(Icons.edit_outlined, size: 16, color: tsSubtle),
+            icon: Icon(Icons.edit_outlined, size: 16, color: tsSubtle),
           ),
           IconButton(
             tooltip: 'Delete entry',
             visualDensity: VisualDensity.compact,
             onPressed: entry.isRunning ? null : () => onDelete(entry),
-            icon: const Icon(Icons.close, size: 16, color: tsSubtle),
+            icon: Icon(Icons.close, size: 16, color: tsSubtle),
           ),
         ],
       ),
@@ -1159,14 +1156,14 @@ class _EmptyState extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 40),
     child: Column(
       children: [
-        const Icon(Icons.receipt_long_outlined, size: 34, color: tsSubtle),
+        Icon(Icons.receipt_long_outlined, size: 34, color: tsSubtle),
         const SizedBox(height: 12),
-        const Text(
+        Text(
           'No entries this month',
           style: TextStyle(fontWeight: FontWeight.w700, color: tsInk),
         ),
         const SizedBox(height: 6),
-        const Text(
+        Text(
           'Track time, or import a timesheet you filled in elsewhere.',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 12, color: tsMuted),
@@ -1228,8 +1225,8 @@ class _Filters extends StatelessWidget {
         child: DropdownButtonHideUnderline(
           child: DropdownButton<String?>(
             value: clients.any((c) => c.$1 == clientId) ? clientId : null,
-            icon: const Icon(Icons.expand_more, size: 16, color: tsMuted),
-            style: const TextStyle(fontSize: 12, color: tsInk),
+            icon: Icon(Icons.expand_more, size: 16, color: tsMuted),
+            style: TextStyle(fontSize: 12, color: tsInk),
             items: [
               const DropdownMenuItem(value: null, child: Text('All clients')),
               for (final (id, name) in clients)
@@ -1243,7 +1240,7 @@ class _Filters extends StatelessWidget {
         onPressed: exporting ? null : onExport,
         style: OutlinedButton.styleFrom(
           foregroundColor: tsInk,
-          side: const BorderSide(color: tsBorder),
+          side: BorderSide(color: tsBorder),
           minimumSize: const Size(0, 40),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
@@ -1261,7 +1258,7 @@ class _NoMatches extends StatelessWidget {
   const _NoMatches();
 
   @override
-  Widget build(BuildContext context) => const Padding(
+  Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.symmetric(vertical: 32),
     child: Column(
       children: [
@@ -1283,15 +1280,15 @@ class _QuickTip extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
     decoration: BoxDecoration(
-      color: const Color(0xFFFAF9FF),
-      border: Border.all(color: const Color(0xFFE9E7F5)),
+      color: themed(const Color(0xFFFAF9FF)),
+      border: Border.all(color: themed(const Color(0xFFE9E7F5))),
       borderRadius: BorderRadius.circular(12),
     ),
     child: Row(
       children: [
-        const Icon(Icons.auto_awesome_outlined, size: 18, color: tsPurple),
+        Icon(Icons.auto_awesome_outlined, size: 18, color: tsPurple),
         const SizedBox(width: 12),
-        const Expanded(
+        Expanded(
           child: Text.rich(
             TextSpan(
               children: [
@@ -1356,7 +1353,7 @@ class _FilesPanel extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
+            Text(
               'Timesheet files',
               style: TextStyle(
                 fontSize: 13,
@@ -1369,13 +1366,13 @@ class _FilesPanel extends ConsumerWidget {
               'Files imported and generated for '
               '${DateFormat.yMMMM().format(month)}. A new import or '
               'timesheet replaces the current one; earlier files stay here.',
-              style: const TextStyle(fontSize: 11, color: tsMuted),
+              style: TextStyle(fontSize: 11, color: tsMuted),
             ),
             const SizedBox(height: 8),
             for (final file in files)
               Container(
                 padding: const EdgeInsets.symmetric(vertical: 8),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   border: Border(bottom: BorderSide(color: tsBorder)),
                 ),
                 child: Row(
@@ -1415,10 +1412,7 @@ class _FilesPanel extends ConsumerWidget {
                                     'entr${file.entryCount == 1 ? 'y' : 'ies'}',
                             ].join(' · '),
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 10,
-                              color: tsMuted,
-                            ),
+                            style: TextStyle(fontSize: 10, color: tsMuted),
                           ),
                         ],
                       ),
@@ -1429,7 +1423,7 @@ class _FilesPanel extends ConsumerWidget {
                       tooltip: 'Download ${file.fileName}',
                       visualDensity: VisualDensity.compact,
                       onPressed: () => _download(context, ref, file),
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.file_download_outlined,
                         size: 18,
                         color: tsMuted,
@@ -1456,7 +1450,9 @@ class _FileStatus extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
-        color: current ? const Color(0xFFF0EEFF) : const Color(0xFFF2F3F6),
+        color: current
+            ? themed(const Color(0xFFF0EEFF))
+            : themed(const Color(0xFFF2F3F6)),
         borderRadius: BorderRadius.circular(5),
       ),
       child: Text(

@@ -1,28 +1,44 @@
 import 'package:flutter/material.dart';
 
 import '../../time_tracking/domain/time_entry.dart';
+import '../../../core/theme/tempo_palette.dart';
 
-const tsInk = Color(0xFF292D3D);
-const tsMuted = Color(0xFF858A9A);
-const tsSubtle = Color(0xFFA0A4B1);
-const tsPurple = Color(0xFF5A4BE5);
-const tsBorder = Color(0xFFE9EAF0);
-const tsDanger = Color(0xFFCE5252);
-const tsWarning = Color(0xFFD9822B);
+Color get tsInk => themed(const Color(0xFF292D3D));
+Color get tsMuted => themed(const Color(0xFF858A9A));
+Color get tsSubtle => themed(const Color(0xFFA0A4B1));
+Color get tsPurple => themed(const Color(0xFF5A4BE5));
+Color get tsBorder => themed(const Color(0xFFE9EAF0));
+Color get tsDanger => themed(const Color(0xFFCE5252));
+Color get tsWarning => themed(const Color(0xFFD9822B));
 
 /// Background and foreground colors for a time entry type chip.
 (Color, Color) typeChipColors(TimeEntryType type) => switch (type) {
-  TimeEntryType.worked => (const Color(0xFFF0F1F5), const Color(0xFF74798A)),
-  TimeEntryType.overtime => (const Color(0xFFFFF1E6), const Color(0xFFB8662A)),
-  TimeEntryType.sickLeave => (const Color(0xFFFDECEC), const Color(0xFFB64545)),
-  TimeEntryType.pto || TimeEntryType.publicHoliday => (
-    const Color(0xFFEAF5EE),
-    const Color(0xFF4F9068),
+  TimeEntryType.worked => (
+    themed(const Color(0xFFF0F1F5)),
+    themed(const Color(0xFF74798A)),
   ),
-  TimeEntryType.training => (const Color(0xFFEEF1FE), const Color(0xFF5468C8)),
+  TimeEntryType.overtime => (
+    themed(const Color(0xFFFFF1E6)),
+    themed(const Color(0xFFB8662A)),
+  ),
+  TimeEntryType.sickLeave => (
+    themed(const Color(0xFFFDECEC)),
+    themed(const Color(0xFFB64545)),
+  ),
+  TimeEntryType.pto || TimeEntryType.publicHoliday => (
+    themed(const Color(0xFFEAF5EE)),
+    themed(const Color(0xFF4F9068)),
+  ),
+  TimeEntryType.training => (
+    themed(const Color(0xFFEEF1FE)),
+    themed(const Color(0xFF5468C8)),
+  ),
   TimeEntryType.available ||
-  TimeEntryType.standby => (const Color(0xFFF0EEFF), tsPurple),
-  TimeEntryType.other => (const Color(0xFFF3F3F3), const Color(0xFF6B6B6B)),
+  TimeEntryType.standby => (themed(const Color(0xFFF0EEFF)), tsPurple),
+  TimeEntryType.other => (
+    themed(const Color(0xFFF3F3F3)),
+    themed(const Color(0xFF6B6B6B)),
+  ),
 };
 
 class TypeChip extends StatelessWidget {
@@ -68,7 +84,7 @@ class SectionCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: padding,
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: themed(Colors.white),
       border: Border.all(color: tsBorder),
       borderRadius: BorderRadius.circular(12),
     ),

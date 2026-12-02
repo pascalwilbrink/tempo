@@ -9,11 +9,12 @@ import '../domain/expense.dart';
 import '../domain/expense_email_template.dart';
 import '../domain/money.dart';
 import 'budget_dialog.dart';
+import '../../../core/theme/tempo_palette.dart';
 
-const _ink = Color(0xFF292D3D);
-const _muted = Color(0xFF858A9A);
-const _border = Color(0xFFE9EAF0);
-const _purple = Color(0xFF5A4BE5);
+Color get _ink => themed(const Color(0xFF292D3D));
+Color get _muted => themed(const Color(0xFF858A9A));
+Color get _border => themed(const Color(0xFFE9EAF0));
+Color get _purple => themed(const Color(0xFF5A4BE5));
 
 /// Settings → Budgets: the budgets with this year's amount, to add, edit
 /// and archive. Changes save straight away.
@@ -57,7 +58,7 @@ class BudgetSettings extends ConsumerWidget {
       final amount = budget.amountFor(year);
       return Container(
         padding: const EdgeInsets.symmetric(vertical: 14),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: _border)),
         ),
         child: Row(
@@ -86,7 +87,7 @@ class BudgetSettings extends ConsumerWidget {
                       ?budget.description,
                     ].join(' · '),
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, color: _muted),
+                    style: TextStyle(fontSize: 11, color: _muted),
                   ),
                 ],
               ),
@@ -96,7 +97,7 @@ class BudgetSettings extends ConsumerWidget {
                 tooltip: 'Edit ${budget.name}',
                 visualDensity: VisualDensity.compact,
                 onPressed: () => showBudgetDialog(context, budget: budget),
-                icon: const Icon(Icons.edit_outlined, size: 18, color: _muted),
+                icon: Icon(Icons.edit_outlined, size: 18, color: _muted),
               ),
             TextButton(
               onPressed: () =>
@@ -116,10 +117,10 @@ class BudgetSettings extends ConsumerWidget {
         if (budgetsAsync.hasError)
           Text(
             'Could not load budgets: ${budgetsAsync.error}',
-            style: const TextStyle(fontSize: 12, color: _muted),
+            style: TextStyle(fontSize: 12, color: _muted),
           )
         else if (active.isEmpty && budgetsAsync.hasValue)
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 12),
             child: Text(
               'No budgets yet. Add one for each budget you spend from, such '
@@ -142,7 +143,7 @@ class BudgetSettings extends ConsumerWidget {
         ),
         if (archived.isNotEmpty) ...[
           const SizedBox(height: 24),
-          const Text(
+          Text(
             'Archived',
             style: TextStyle(
               fontSize: 12,
@@ -222,13 +223,13 @@ class _ExpenseEmailFieldState extends ConsumerState<_ExpenseEmailField> {
     final changed = _controller.text.trim() != (settings.expenseEmail ?? '');
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 16),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: _border)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
+          Text(
             'Send expenses to',
             style: TextStyle(
               fontSize: 12,
@@ -237,7 +238,7 @@ class _ExpenseEmailFieldState extends ConsumerState<_ExpenseEmailField> {
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Expenses are emailed here with their receipt, from your Gmail, '
             'after you confirm.',
             style: TextStyle(fontSize: 11, color: _muted),
@@ -411,13 +412,13 @@ class _EmailTemplateEditorState extends ConsumerState<_EmailTemplateEditor> {
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 16),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: _border)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
+          Text(
             'Email template',
             style: TextStyle(
               fontSize: 12,
@@ -426,7 +427,7 @@ class _EmailTemplateEditorState extends ConsumerState<_EmailTemplateEditor> {
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Used for every expense email. Placeholders are filled in per '
             'expense; tap one to insert it.',
             style: TextStyle(fontSize: 11, color: _muted),
@@ -480,21 +481,24 @@ class _EmailTemplateEditorState extends ConsumerState<_EmailTemplateEditor> {
               'Unknown placeholder${unknown.length == 1 ? '' : 's'}: '
               '${unknown.join(', ')}. ${unknown.length == 1 ? 'It is' : 'They are'} '
               'sent as typed.',
-              style: const TextStyle(fontSize: 11, color: Color(0xFFC8742A)),
+              style: TextStyle(
+                fontSize: 11,
+                color: themed(const Color(0xFFC8742A)),
+              ),
             ),
           ],
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFFF7F8FC),
+              color: themed(const Color(0xFFF7F8FC)),
               border: Border.all(color: _border),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Preview',
                   style: TextStyle(
                     fontSize: 10,
@@ -505,7 +509,7 @@ class _EmailTemplateEditorState extends ConsumerState<_EmailTemplateEditor> {
                 const SizedBox(height: 6),
                 Text(
                   template.subjectFor(_sample, 'R&D'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: _ink,
@@ -514,7 +518,7 @@ class _EmailTemplateEditorState extends ConsumerState<_EmailTemplateEditor> {
                 const SizedBox(height: 6),
                 Text(
                   template.bodyFor(_sample, 'R&D'),
-                  style: const TextStyle(fontSize: 12, color: _ink),
+                  style: TextStyle(fontSize: 12, color: _ink),
                 ),
               ],
             ),

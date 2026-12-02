@@ -35,13 +35,14 @@ import '../../work/application/work_providers.dart';
 import '../../work/domain/assignment.dart';
 import '../../work/domain/project.dart';
 import '../domain/dashboard_metrics.dart';
+import '../../../core/theme/tempo_palette.dart';
 
-const _ink = Color(0xFF292D3D);
-const _muted = Color(0xFF858A9A);
-const _subtle = Color(0xFFA0A4B1);
-const _purple = Color(0xFF5A4BE5);
-const _border = Color(0xFFE9EAF0);
-const _warning = Color(0xFFC8742A);
+Color get _ink => themed(const Color(0xFF292D3D));
+Color get _muted => themed(const Color(0xFF858A9A));
+Color get _subtle => themed(const Color(0xFFA0A4B1));
+Color get _purple => themed(const Color(0xFF5A4BE5));
+Color get _border => themed(const Color(0xFFE9EAF0));
+Color get _warning => themed(const Color(0xFFC8742A));
 
 String _h(double hours, {int decimals = 1}) =>
     NumberFormat.decimalPatternDigits(decimalDigits: decimals).format(hours);
@@ -149,7 +150,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         .first;
 
     return Container(
-      color: const Color(0xFFF7F8FC),
+      color: themed(const Color(0xFFF7F8FC)),
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Center(
@@ -176,7 +177,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                   _Card(
                     child: Text(
                       'Could not load time entries: ${entriesAsync.error}',
-                      style: const TextStyle(color: _muted),
+                      style: TextStyle(color: _muted),
                     ),
                   )
                 else ...[
@@ -231,7 +232,7 @@ class _Header extends StatelessWidget {
     final title = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'WORKSPACE  /  DASHBOARD',
           style: TextStyle(
             fontSize: 10,
@@ -243,7 +244,7 @@ class _Header extends StatelessWidget {
         const SizedBox(height: 14),
         Text(
           name == null ? greeting : '$greeting, $name',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 28,
             fontWeight: FontWeight.w700,
             letterSpacing: -0.7,
@@ -251,7 +252,7 @@ class _Header extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        const Text(
+        Text(
           'Here’s your work at a glance. Let’s make today count.',
           style: TextStyle(fontSize: 13, color: _muted),
         ),
@@ -261,8 +262,8 @@ class _Header extends StatelessWidget {
       onPressed: exporting ? null : onExport,
       style: OutlinedButton.styleFrom(
         foregroundColor: _ink,
-        backgroundColor: Colors.white,
-        side: const BorderSide(color: _border),
+        backgroundColor: themed(Colors.white),
+        side: BorderSide(color: _border),
         minimumSize: const Size(0, 38),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
@@ -298,7 +299,7 @@ class _Card extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(20),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: themed(Colors.white),
       border: Border.all(color: _border),
       borderRadius: BorderRadius.circular(12),
     ),
@@ -323,14 +324,14 @@ class _CardTitle extends StatelessWidget {
           children: [
             Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: _ink,
               ),
             ),
             const SizedBox(height: 4),
-            Text(subtitle, style: const TextStyle(fontSize: 11, color: _muted)),
+            Text(subtitle, style: TextStyle(fontSize: 11, color: _muted)),
           ],
         ),
       ),
@@ -381,7 +382,7 @@ class _DeltaChip extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
     decoration: BoxDecoration(
-      color: const Color(0xFFF2F3F6),
+      color: themed(const Color(0xFFF2F3F6)),
       borderRadius: BorderRadius.circular(6),
     ),
     child: Row(
@@ -395,7 +396,7 @@ class _DeltaChip extends StatelessWidget {
         const SizedBox(width: 3),
         Text(
           '${(change.abs() * 100).toStringAsFixed(1)}%',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 10,
             fontWeight: FontWeight.w600,
             color: _muted,
@@ -436,7 +437,7 @@ class _StatTiles extends ConsumerWidget {
     final tiles = [
       _StatTile(
         icon: Icons.schedule,
-        tint: const Color(0xFFF0EEFF),
+        tint: themed(const Color(0xFFF0EEFF)),
         iconColor: _purple,
         label: 'Hours this month',
         value: _h(month),
@@ -448,8 +449,8 @@ class _StatTiles extends ConsumerWidget {
       ),
       _StatTile(
         icon: Icons.show_chart,
-        tint: const Color(0xFFEEF3FE),
-        iconColor: const Color(0xFF4C6FD8),
+        tint: themed(const Color(0xFFEEF3FE)),
+        iconColor: themed(const Color(0xFF4C6FD8)),
         label: 'Hours this year',
         value: NumberFormat.decimalPattern().format(year.totalHours.round()),
         unit: 'h',
@@ -460,7 +461,7 @@ class _StatTiles extends ConsumerWidget {
       ),
       _StatTile(
         icon: Icons.bolt_outlined,
-        tint: const Color(0xFFFFF4E8),
+        tint: themed(const Color(0xFFFFF4E8)),
         iconColor: _warning,
         label: 'Overtime balance',
         value: _signed(overtime),
@@ -473,8 +474,8 @@ class _StatTiles extends ConsumerWidget {
       ),
       _StatTile(
         icon: Icons.calendar_month_outlined,
-        tint: const Color(0xFFEAF6EF),
-        iconColor: const Color(0xFF2E8A5A),
+        tint: themed(const Color(0xFFEAF6EF)),
+        iconColor: themed(const Color(0xFF2E8A5A)),
         label: 'Vacation remaining',
         value: balance == null ? '—' : _h(balance.remaining),
         unit: balance == null ? null : 'h',
@@ -531,9 +532,9 @@ class _StatTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white,
+    color: themed(Colors.white),
     shape: RoundedRectangleBorder(
-      side: const BorderSide(color: _border),
+      side: BorderSide(color: _border),
       borderRadius: BorderRadius.circular(12),
     ),
     child: InkWell(
@@ -560,7 +561,7 @@ class _StatTile extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
-            Text(label, style: const TextStyle(fontSize: 11, color: _muted)),
+            Text(label, style: TextStyle(fontSize: 11, color: _muted)),
             const SizedBox(height: 4),
             Text.rich(
               TextSpan(
@@ -569,7 +570,7 @@ class _StatTile extends StatelessWidget {
                   if (unit != null)
                     TextSpan(
                       text: ' $unit',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w400,
                         color: _muted,
@@ -577,7 +578,7 @@ class _StatTile extends StatelessWidget {
                     ),
                 ],
               ),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.6,
@@ -589,7 +590,7 @@ class _StatTile extends StatelessWidget {
               foot,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 10, color: _subtle),
+              style: TextStyle(fontSize: 10, color: _subtle),
             ),
           ],
         ),
@@ -631,7 +632,10 @@ class _TimesheetCard extends ConsumerWidget {
         'Not generated',
         pastMonth ? _warning : _muted,
       ),
-      TimesheetState.upToDate => ('Up to date', const Color(0xFF2E8A5A)),
+      TimesheetState.upToDate => (
+        'Up to date',
+        themed(const Color(0xFF2E8A5A)),
+      ),
       TimesheetState.outOfDate => ('Out of date', _warning),
     };
     final changes = [
@@ -673,7 +677,7 @@ class _TimesheetCard extends ConsumerWidget {
             onPressed: () => context.go(route),
             style: OutlinedButton.styleFrom(
               foregroundColor: _ink,
-              side: const BorderSide(color: _border),
+              side: BorderSide(color: _border),
             ),
             child: const Text('Open timesheets'),
           );
@@ -703,7 +707,7 @@ class _TimesheetCard extends ConsumerWidget {
           children: [
             Text(
               'Timesheet · $monthName',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: _ink,
@@ -713,17 +717,17 @@ class _TimesheetCard extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 4),
-        Text(detail, style: const TextStyle(fontSize: 11, color: _muted)),
+        Text(detail, style: TextStyle(fontSize: 11, color: _muted)),
       ],
     );
     final icon = Container(
       width: 32,
       height: 32,
       decoration: BoxDecoration(
-        color: const Color(0xFFF0EEFF),
+        color: themed(const Color(0xFFF0EEFF)),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: const Icon(Icons.description_outlined, size: 17, color: _purple),
+      child: Icon(Icons.description_outlined, size: 17, color: _purple),
     );
 
     return Padding(
@@ -770,7 +774,7 @@ class _TimesheetCard extends ConsumerWidget {
 class _BudgetsCard extends ConsumerWidget {
   const _BudgetsCard();
 
-  static const _danger = Color(0xFFCE5252);
+  static Color get _danger => themed(const Color(0xFFCE5252));
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -804,7 +808,7 @@ class _BudgetsCard extends ConsumerWidget {
                   child: Text(
                     balance.budget.name,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, color: _ink),
+                    style: TextStyle(fontSize: 12, color: _ink),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -825,15 +829,12 @@ class _BudgetsCard extends ConsumerWidget {
                 child: LinearProgressIndicator(
                   value: balance.spentFraction,
                   minHeight: 5,
-                  backgroundColor: const Color(0xFFEAEAF2),
+                  backgroundColor: themed(const Color(0xFFEAEAF2)),
                   color: over ? _danger : _purple,
                 ),
               )
             else
-              const Text(
-                'No limit',
-                style: TextStyle(fontSize: 10, color: _subtle),
-              ),
+              Text('No limit', style: TextStyle(fontSize: 10, color: _subtle)),
           ],
         ),
       );
@@ -887,8 +888,8 @@ class _MiniDropdown<T> extends StatelessWidget {
       child: DropdownButton<T>(
         value: value,
         isDense: true,
-        icon: const Icon(Icons.expand_more, size: 16, color: _muted),
-        style: const TextStyle(fontSize: 11, color: _ink),
+        icon: Icon(Icons.expand_more, size: 16, color: _muted),
+        style: TextStyle(fontSize: 11, color: _ink),
         items: [
           for (final entry in items.entries)
             DropdownMenuItem(value: entry.key, child: Text(entry.value)),
@@ -964,7 +965,7 @@ class _WeekCardState extends State<_WeekCard> {
                 TextSpan(
                   children: [
                     TextSpan(text: _h(total)),
-                    const TextSpan(
+                    TextSpan(
                       text: ' h',
                       style: TextStyle(
                         fontSize: 12,
@@ -974,7 +975,7 @@ class _WeekCardState extends State<_WeekCard> {
                     ),
                   ],
                 ),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
                   color: _ink,
@@ -983,7 +984,7 @@ class _WeekCardState extends State<_WeekCard> {
               if (previous > 0) _DeltaChip((total - previous) / previous),
               Text(
                 'vs ${_h(previous)}h the week before',
-                style: const TextStyle(fontSize: 10, color: _subtle),
+                style: TextStyle(fontSize: 10, color: _subtle),
               ),
             ],
           ),
@@ -1000,13 +1001,13 @@ class _WeekCardState extends State<_WeekCard> {
                     alignment: BarChartAlignment.spaceAround,
                     borderData: FlBorderData(
                       show: true,
-                      border: const Border(bottom: BorderSide(color: _border)),
+                      border: Border(bottom: BorderSide(color: _border)),
                     ),
                     gridData: FlGridData(
                       drawVerticalLine: false,
                       horizontalInterval: step,
                       getDrawingHorizontalLine: (_) =>
-                          const FlLine(color: ChartColors.grid, strokeWidth: 1),
+                          FlLine(color: ChartColors.grid, strokeWidth: 1),
                     ),
                     titlesData: FlTitlesData(
                       topTitles: const AxisTitles(),
@@ -1020,10 +1021,7 @@ class _WeekCardState extends State<_WeekCard> {
                             meta: meta,
                             child: Text(
                               _h(value, decimals: 0),
-                              style: const TextStyle(
-                                fontSize: 10,
-                                color: _subtle,
-                              ),
+                              style: TextStyle(fontSize: 10, color: _subtle),
                             ),
                           ),
                         ),
@@ -1036,10 +1034,7 @@ class _WeekCardState extends State<_WeekCard> {
                             meta: meta,
                             child: Text(
                               labels[value.toInt()],
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: _muted,
-                              ),
+                              style: TextStyle(fontSize: 11, color: _muted),
                             ),
                           ),
                         ),
@@ -1070,8 +1065,8 @@ class _WeekCardState extends State<_WeekCard> {
                                 text:
                                     '${DateFormat('EEE d MMM').format(day)}'
                                     '${expected[group.x] > 0 ? ' · ${_h(expected[group.x])}h expected' : ''}',
-                                style: const TextStyle(
-                                  color: Color(0xFFC9CCD6),
+                                style: TextStyle(
+                                  color: themed(const Color(0xFFC9CCD6)),
                                   fontSize: 10,
                                 ),
                               ),
@@ -1107,7 +1102,7 @@ class _WeekCardState extends State<_WeekCard> {
             ),
           ),
           const SizedBox(height: 10),
-          const Wrap(
+          Wrap(
             spacing: 16,
             children: [
               _Legend(color: ChartColors.logged, label: 'Logged'),
@@ -1142,7 +1137,7 @@ class _Legend extends StatelessWidget {
         ),
       ),
       const SizedBox(width: 6),
-      Text(label, style: const TextStyle(fontSize: 10, color: _muted)),
+      Text(label, style: TextStyle(fontSize: 10, color: _muted)),
     ],
   );
 }
@@ -1217,7 +1212,7 @@ class _TodayCard extends ConsumerWidget {
             title: 'Today’s overview',
             subtitle: DateFormat('EEEE, MMMM d').format(now),
             action: logged > 0
-                ? chip('On track', const Color(0xFF2E8A5A))
+                ? chip('On track', themed(const Color(0xFF2E8A5A)))
                 : holiday
                 ? chip('Public holiday', _muted)
                 : workday
@@ -1229,7 +1224,7 @@ class _TodayCard extends ConsumerWidget {
             TextSpan(
               children: [
                 TextSpan(text: _h(logged)),
-                const TextSpan(
+                TextSpan(
                   text: '  hours logged',
                   style: TextStyle(
                     fontSize: 11,
@@ -1239,7 +1234,7 @@ class _TodayCard extends ConsumerWidget {
                 ),
               ],
             ),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 26,
               fontWeight: FontWeight.w700,
               color: _ink,
@@ -1249,7 +1244,7 @@ class _TodayCard extends ConsumerWidget {
           if (todays.isEmpty) ...[
             Text(
               workday ? 'No hours registered yet' : 'Nothing logged today',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: _ink,
@@ -1261,7 +1256,7 @@ class _TodayCard extends ConsumerWidget {
                   ? 'Get your day started with a quick entry.'
                   : 'Uses your “${template.name}” template for '
                         '${DateFormat('EEEE').format(now)}.',
-              style: const TextStyle(fontSize: 11, color: _muted),
+              style: TextStyle(fontSize: 11, color: _muted),
             ),
           ] else
             for (final entry in todays.take(3))
@@ -1283,14 +1278,14 @@ class _TodayCard extends ConsumerWidget {
                         data.assignmentById[entry.assignmentId]?.name ??
                             'Unknown assignment',
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12, color: _ink),
+                        style: TextStyle(fontSize: 12, color: _ink),
                       ),
                     ),
                     Text(
                       entry.isRunning
                           ? 'Running'
                           : '${_h(entry.duration.inMinutes / 60)}h',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: _ink,
@@ -1313,7 +1308,7 @@ class _TodayCard extends ConsumerWidget {
                   onPressed: () => context.go('/time-tracking'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: _ink,
-                    side: const BorderSide(color: _border),
+                    side: BorderSide(color: _border),
                   ),
                   icon: const Icon(Icons.add, size: 18),
                   label: const Text('Add more time'),
@@ -1388,7 +1383,7 @@ class _HoursOverviewCardState extends State<_HoursOverviewCard> {
             ),
           ),
           const SizedBox(height: 14),
-          const Wrap(
+          Wrap(
             spacing: 16,
             children: [
               _Legend(
@@ -1414,13 +1409,13 @@ class _HoursOverviewCardState extends State<_HoursOverviewCard> {
                 maxX: (months.length - 1).toDouble(),
                 borderData: FlBorderData(
                   show: true,
-                  border: const Border(bottom: BorderSide(color: _border)),
+                  border: Border(bottom: BorderSide(color: _border)),
                 ),
                 gridData: FlGridData(
                   drawVerticalLine: false,
                   horizontalInterval: step,
                   getDrawingHorizontalLine: (_) =>
-                      const FlLine(color: ChartColors.grid, strokeWidth: 1),
+                      FlLine(color: ChartColors.grid, strokeWidth: 1),
                 ),
                 titlesData: FlTitlesData(
                   topTitles: const AxisTitles(),
@@ -1434,7 +1429,7 @@ class _HoursOverviewCardState extends State<_HoursOverviewCard> {
                         meta: meta,
                         child: Text(
                           _h(value, decimals: 0),
-                          style: const TextStyle(fontSize: 10, color: _subtle),
+                          style: TextStyle(fontSize: 10, color: _subtle),
                         ),
                       ),
                     ),
@@ -1454,7 +1449,7 @@ class _HoursOverviewCardState extends State<_HoursOverviewCard> {
                             DateFormat.MMM().format(
                               months[value.toInt()].month,
                             ),
-                            style: const TextStyle(fontSize: 11, color: _muted),
+                            style: TextStyle(fontSize: 11, color: _muted),
                           ),
                         );
                       },
@@ -1464,7 +1459,7 @@ class _HoursOverviewCardState extends State<_HoursOverviewCard> {
                 lineTouchData: LineTouchData(
                   getTouchedSpotIndicator: (bar, indexes) => [
                     for (final _ in indexes)
-                      const TouchedSpotIndicatorData(
+                      TouchedSpotIndicatorData(
                         FlLine(color: _subtle, strokeWidth: 1),
                         FlDotData(show: true),
                       ),
@@ -1484,7 +1479,7 @@ class _HoursOverviewCardState extends State<_HoursOverviewCard> {
                           TextStyle(
                             color: spot.barIndex == 0
                                 ? Colors.white
-                                : const Color(0xFFC9CCD6),
+                                : themed(const Color(0xFFC9CCD6)),
                             fontSize: 11,
                             fontWeight: spot.barIndex == 0
                                 ? FontWeight.w600
@@ -1588,7 +1583,7 @@ class _DistributionCardState extends State<_DistributionCard> {
           ),
           const SizedBox(height: 16),
           if (slices.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(vertical: 30),
               child: Text(
                 'No work hours logged this month yet.',
@@ -1626,13 +1621,13 @@ class _DistributionCardState extends State<_DistributionCard> {
                         children: [
                           Text(
                             _h(total, decimals: 0),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
                               color: _ink,
                             ),
                           ),
-                          const Text(
+                          Text(
                             'hours',
                             style: TextStyle(fontSize: 10, color: _muted),
                           ),
@@ -1663,16 +1658,13 @@ class _DistributionCardState extends State<_DistributionCard> {
                                 child: Text(
                                   labelOf(key),
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    color: _ink,
-                                  ),
+                                  style: TextStyle(fontSize: 11, color: _ink),
                                 ),
                               ),
                               Text(
                                 '${_h(hours, decimals: 0)}h · '
                                 '${(hours / total * 100).round()}%',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
                                   color: _ink,
@@ -1719,7 +1711,7 @@ class _RecentEntries extends ConsumerWidget {
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
             style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFFCE5252),
+              backgroundColor: themed(const Color(0xFFCE5252)),
             ),
             child: const Text('Delete'),
           ),
@@ -1736,7 +1728,7 @@ class _RecentEntries extends ConsumerWidget {
     final recent = [...data.entries]
       ..sort((a, b) => b.startedAt.compareTo(a.startedAt));
     final rows = recent.take(5).toList();
-    const header = TextStyle(
+    final header = TextStyle(
       fontSize: 9,
       letterSpacing: 1,
       fontWeight: FontWeight.w700,
@@ -1763,7 +1755,7 @@ class _RecentEntries extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           if (rows.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(vertical: 20),
               child: Text(
                 'No time entries yet.',
@@ -1782,7 +1774,7 @@ class _RecentEntries extends ConsumerWidget {
                           horizontal: 8,
                           vertical: 10,
                         ),
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           border: Border(bottom: BorderSide(color: _border)),
                         ),
                         child: Row(
@@ -1815,7 +1807,7 @@ class _RecentEntries extends ConsumerWidget {
                           horizontal: 8,
                           vertical: 2,
                         ),
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           border: Border(bottom: BorderSide(color: _border)),
                         ),
                         child: Row(
@@ -1825,7 +1817,7 @@ class _RecentEntries extends ConsumerWidget {
                                 flex: flex[0],
                                 child: Text(
                                   DateFormat.MMMd().format(entry.startedAt),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
                                     color: _ink,
@@ -1840,7 +1832,7 @@ class _RecentEntries extends ConsumerWidget {
                                           ?.name ??
                                       'Unknown assignment',
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
                                     color: _ink,
@@ -1855,10 +1847,7 @@ class _RecentEntries extends ConsumerWidget {
                                           ?.name ??
                                       '—',
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    color: _muted,
-                                  ),
+                                  style: TextStyle(fontSize: 11, color: _muted),
                                 ),
                               ),
                               Expanded(
@@ -1866,10 +1855,7 @@ class _RecentEntries extends ConsumerWidget {
                                 child: Text(
                                   entry.description ?? '—',
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    color: _muted,
-                                  ),
+                                  style: TextStyle(fontSize: 11, color: _muted),
                                 ),
                               ),
                               Expanded(
@@ -1893,7 +1879,7 @@ class _RecentEntries extends ConsumerWidget {
                                         '${DateFormat.MMMd().format(entry.startedAt)} · '
                                         '${data.assignmentById[entry.assignmentId]?.name ?? 'Unknown assignment'}',
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w700,
                                           color: _ink,
@@ -1912,7 +1898,7 @@ class _RecentEntries extends ConsumerWidget {
                                     ? 'Running'
                                     : '${_h(entry.duration.inMinutes / 60)}h',
                                 textAlign: TextAlign.right,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
                                   color: _ink,
@@ -1934,7 +1920,7 @@ class _RecentEntries extends ConsumerWidget {
                                             ref,
                                             entry: entry,
                                           ),
-                                    icon: const Icon(
+                                    icon: Icon(
                                       Icons.edit_outlined,
                                       size: 16,
                                       color: _subtle,
@@ -1946,7 +1932,7 @@ class _RecentEntries extends ConsumerWidget {
                                     onPressed: entry.isRunning
                                         ? null
                                         : () => _delete(context, ref, entry),
-                                    icon: const Icon(
+                                    icon: Icon(
                                       Icons.close,
                                       size: 16,
                                       color: _subtle,
@@ -1977,12 +1963,12 @@ class _TypeTag extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
     decoration: BoxDecoration(
-      color: const Color(0xFFF2F3F6),
+      color: themed(const Color(0xFFF2F3F6)),
       borderRadius: BorderRadius.circular(5),
     ),
     child: Text(
       type.label,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 10,
         fontWeight: FontWeight.w600,
         color: _muted,
@@ -1998,8 +1984,8 @@ class _TemplatesBanner extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
     decoration: BoxDecoration(
-      color: const Color(0xFFFAF9FF),
-      border: Border.all(color: const Color(0xFFE9E7F5)),
+      color: themed(const Color(0xFFFAF9FF)),
+      border: Border.all(color: themed(const Color(0xFFE9E7F5))),
       borderRadius: BorderRadius.circular(12),
     ),
     child: Row(
@@ -2008,17 +1994,13 @@ class _TemplatesBanner extends StatelessWidget {
           width: 32,
           height: 32,
           decoration: BoxDecoration(
-            color: const Color(0xFFF0EEFF),
+            color: themed(const Color(0xFFF0EEFF)),
             borderRadius: BorderRadius.circular(8),
           ),
-          child: const Icon(
-            Icons.auto_awesome_outlined,
-            size: 17,
-            color: _purple,
-          ),
+          child: Icon(Icons.auto_awesome_outlined, size: 17, color: _purple),
         ),
         const SizedBox(width: 14),
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

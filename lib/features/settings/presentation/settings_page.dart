@@ -13,14 +13,15 @@ import '../../notifications/application/notification_providers.dart';
 import '../../notifications/domain/push_registration.dart';
 import '../application/settings_providers.dart';
 import '../domain/user_settings.dart';
+import '../../../core/theme/tempo_palette.dart';
 
-const _ink = Color(0xFF292D3D);
-const _muted = Color(0xFF858A9A);
-const _subtle = Color(0xFFA0A4B1);
-const _purple = Color(0xFF5A4BE5);
-const _lavender = Color(0xFFF0EEFF);
-const _border = Color(0xFFE9EAF0);
-const _danger = Color(0xFFCE5252);
+Color get _ink => themed(const Color(0xFF292D3D));
+Color get _muted => themed(const Color(0xFF858A9A));
+Color get _subtle => themed(const Color(0xFFA0A4B1));
+Color get _purple => themed(const Color(0xFF5A4BE5));
+Color get _lavender => themed(const Color(0xFFF0EEFF));
+Color get _border => themed(const Color(0xFFE9EAF0));
+Color get _danger => themed(const Color(0xFFCE5252));
 
 enum _Section {
   profile('Profile', 'Your account and sign-in.'),
@@ -34,7 +35,7 @@ enum _Section {
     'Budgets',
     'Yearly budgets you spend from, such as R&D or working from home.',
   ),
-  preferences('Preferences', 'How dates and times appear across Tempo.');
+  preferences('Preferences', 'Theme, and how dates and times appear.');
 
   const _Section(this.title, this.subtitle);
 
@@ -238,7 +239,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final error = settingsAsync.error ?? allowanceAsync.error;
 
     return Container(
-      color: const Color(0xFFF7F8FC),
+      color: themed(const Color(0xFFF7F8FC)),
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Center(
@@ -256,7 +257,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                         ? _Card(
                             child: Text(
                               'Could not load settings: $error',
-                              style: const TextStyle(color: _muted),
+                              style: TextStyle(color: _muted),
                             ),
                           )
                         : loading
@@ -312,7 +313,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         children: [
           Text(
             _section.title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w500,
               color: _ink,
@@ -321,10 +322,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           const SizedBox(height: 6),
           Text(
             _section.subtitle,
-            style: const TextStyle(fontSize: 11, color: _muted),
+            style: TextStyle(fontSize: 11, color: _muted),
           ),
           const SizedBox(height: 16),
-          const Divider(height: 1, color: _border),
+          Divider(height: 1, color: _border),
           ...rows,
           // Profile and Budgets save straight away; the rest is a draft.
           if (_section != _Section.profile && _section != _Section.budgets)
@@ -341,7 +342,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (_error != null) ...[
-            Text(_error!, style: const TextStyle(color: _danger, fontSize: 12)),
+            Text(_error!, style: TextStyle(color: _danger, fontSize: 12)),
             const SizedBox(height: 12),
           ],
           Row(
@@ -442,7 +443,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         ),
         style: OutlinedButton.styleFrom(
           foregroundColor: _ink,
-          side: const BorderSide(color: _border),
+          side: BorderSide(color: _border),
         ),
         child: const Text('Manage holidays'),
       ),
@@ -495,7 +496,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               : null,
           style: OutlinedButton.styleFrom(
             foregroundColor: _ink,
-            side: const BorderSide(color: _border),
+            side: BorderSide(color: _border),
           ),
           icon: const Icon(Icons.schedule, size: 16),
           label: Text(time.format(context)),
@@ -578,6 +579,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final today = DateTime.now();
     return [
       _SettingRow(
+        title: 'Theme',
+        subtitle: 'Light or dark colors',
+        control: _Dropdown<ThemePreference>(
+          value: _draft.theme,
+          items: {
+            for (final theme in ThemePreference.values) theme: theme.label,
+          },
+          onChanged: (value) =>
+              setState(() => _draft = _draft.copyWith(theme: value)),
+        ),
+      ),
+      _SettingRow(
         title: 'Date format',
         subtitle: 'Used for full dates, like the one in the top bar',
         control: _Dropdown<DateDisplayFormat>(
@@ -608,7 +621,7 @@ class _Header extends StatelessWidget {
   const _Header();
 
   @override
-  Widget build(BuildContext context) => const Column(
+  Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(
@@ -706,7 +719,7 @@ class _Card extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(22),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: themed(Colors.white),
       border: Border.all(color: _border),
       borderRadius: BorderRadius.circular(12),
     ),
@@ -762,7 +775,7 @@ class _PushRowState extends ConsumerState<_PushRow> {
         onPressed: _busy ? null : () => _run((push) => push.disable()),
         style: OutlinedButton.styleFrom(
           foregroundColor: _ink,
-          side: const BorderSide(color: _border),
+          side: BorderSide(color: _border),
         ),
         child: const Text('Turn off'),
       ),
@@ -803,19 +816,19 @@ class _SettingRow extends StatelessWidget {
       children: [
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
             color: _ink,
           ),
         ),
         const SizedBox(height: 4),
-        Text(subtitle, style: const TextStyle(fontSize: 11, color: _muted)),
+        Text(subtitle, style: TextStyle(fontSize: 11, color: _muted)),
       ],
     );
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 16),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: _border)),
       ),
       child: LayoutBuilder(
@@ -856,9 +869,11 @@ class _DayToggle extends StatelessWidget {
   Widget build(BuildContext context) => Tooltip(
     message: tooltip,
     child: Material(
-      color: selected ? _lavender : Colors.white,
+      color: selected ? _lavender : themed(Colors.white),
       shape: RoundedRectangleBorder(
-        side: BorderSide(color: selected ? const Color(0xFFD9D4FB) : _border),
+        side: BorderSide(
+          color: selected ? themed(const Color(0xFFD9D4FB)) : _border,
+        ),
         borderRadius: BorderRadius.circular(6),
       ),
       child: InkWell(
@@ -907,7 +922,7 @@ class _NumberField extends StatelessWidget {
         isDense: true,
         hintText: '0',
         suffixText: suffix,
-        suffixStyle: const TextStyle(fontSize: 11, color: _muted),
+        suffixStyle: TextStyle(fontSize: 11, color: _muted),
       ),
     ),
   );
@@ -930,7 +945,7 @@ class _Dropdown<T> extends StatelessWidget {
     child: DropdownButtonFormField<T>(
       initialValue: value,
       isDense: true,
-      style: const TextStyle(fontSize: 12, color: _ink),
+      style: TextStyle(fontSize: 12, color: _ink),
       items: [
         for (final entry in items.entries)
           DropdownMenuItem(value: entry.key, child: Text(entry.value)),
@@ -952,7 +967,7 @@ class _InfoBox extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: const Color(0xFFFAF9FF),
+      color: themed(const Color(0xFFFAF9FF)),
       borderRadius: BorderRadius.circular(8),
     ),
     child: Row(
@@ -961,10 +976,7 @@ class _InfoBox extends StatelessWidget {
         Icon(icon, size: 16, color: _purple),
         const SizedBox(width: 10),
         Expanded(
-          child: Text(
-            text,
-            style: const TextStyle(fontSize: 11, color: _muted),
-          ),
+          child: Text(text, style: TextStyle(fontSize: 11, color: _muted)),
         ),
       ],
     ),
@@ -996,14 +1008,11 @@ class _ProfileRows extends ConsumerWidget {
             children: [
               CircleAvatar(
                 radius: 26,
-                backgroundColor: const Color(0xFFE9EAFE),
+                backgroundColor: themed(const Color(0xFFE9EAFE)),
                 foregroundImage: photo == null ? null : NetworkImage(photo),
                 child: Text(
                   initials,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: _purple,
-                  ),
+                  style: TextStyle(fontWeight: FontWeight.w700, color: _purple),
                 ),
               ),
               const SizedBox(width: 16),
@@ -1013,7 +1022,7 @@ class _ProfileRows extends ConsumerWidget {
                   children: [
                     Text(
                       name == null || name.isEmpty ? 'Personal account' : name,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                         color: _ink,
@@ -1023,7 +1032,7 @@ class _ProfileRows extends ConsumerWidget {
                       const SizedBox(height: 4),
                       Text(
                         email,
-                        style: const TextStyle(fontSize: 12, color: _muted),
+                        style: TextStyle(fontSize: 12, color: _muted),
                       ),
                     ],
                   ],
@@ -1032,7 +1041,7 @@ class _ProfileRows extends ConsumerWidget {
             ],
           ),
         ),
-        const Divider(height: 1, color: _border),
+        Divider(height: 1, color: _border),
         _SettingRow(
           title: 'Sign-in',
           subtitle:
@@ -1042,7 +1051,7 @@ class _ProfileRows extends ConsumerWidget {
             onPressed: () => ref.read(authServiceProvider).signOut(),
             style: OutlinedButton.styleFrom(
               foregroundColor: _ink,
-              side: const BorderSide(color: _border),
+              side: BorderSide(color: _border),
             ),
             icon: const Icon(Icons.logout, size: 16),
             label: const Text('Sign out'),

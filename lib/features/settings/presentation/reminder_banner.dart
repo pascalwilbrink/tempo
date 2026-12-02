@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../holidays/application/public_holiday_providers.dart';
 import '../../time_tracking/application/time_tracking_providers.dart';
 import '../application/settings_providers.dart';
+import '../../../core/theme/tempo_palette.dart';
 
 /// Date (midnight) on which the reminder was dismissed this session.
 final _dismissedOnProvider = StateProvider<DateTime?>((ref) => null);
@@ -44,22 +45,27 @@ class ReminderBanner extends ConsumerWidget {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
-      decoration: const BoxDecoration(
-        color: Color(0xFFF1F0FF),
-        border: Border(bottom: BorderSide(color: Color(0xFFE4E1FB))),
+      decoration: BoxDecoration(
+        color: themed(const Color(0xFFF1F0FF)),
+        border: Border(
+          bottom: BorderSide(color: themed(const Color(0xFFE4E1FB))),
+        ),
       ),
       child: Row(
         children: [
-          const Icon(
+          Icon(
             Icons.notifications_active_outlined,
             size: 18,
-            color: Color(0xFF5A4BE5),
+            color: themed(const Color(0xFF5A4BE5)),
           ),
           const SizedBox(width: 10),
-          const Expanded(
+          Expanded(
             child: Text(
               'You haven’t logged any time today.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF292D3D)),
+              style: TextStyle(
+                fontSize: 12,
+                color: themed(const Color(0xFF292D3D)),
+              ),
             ),
           ),
           TextButton(
@@ -71,7 +77,11 @@ class ReminderBanner extends ConsumerWidget {
             visualDensity: VisualDensity.compact,
             onPressed: () =>
                 ref.read(_dismissedOnProvider.notifier).state = today,
-            icon: const Icon(Icons.close, size: 16, color: Color(0xFF858A9A)),
+            icon: Icon(
+              Icons.close,
+              size: 16,
+              color: themed(const Color(0xFF858A9A)),
+            ),
           ),
         ],
       ),

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../application/budget_providers.dart';
 import '../domain/budget.dart';
 import '../domain/money.dart';
+import '../../../core/theme/tempo_palette.dart';
 
 /// Creates a budget, or edits [budget]: its name, description and the
 /// amount for a year (other years keep theirs).
@@ -204,7 +205,10 @@ class _BudgetDialogState extends ConsumerState<BudgetDialog> {
               ),
             if (_error != null) ...[
               const SizedBox(height: 12),
-              Text(_error!, style: const TextStyle(color: Color(0xFFCE5252))),
+              Text(
+                _error!,
+                style: TextStyle(color: themed(const Color(0xFFCE5252))),
+              ),
             ],
           ],
         ),

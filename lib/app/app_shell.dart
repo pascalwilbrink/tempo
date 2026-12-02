@@ -15,13 +15,14 @@ import '../features/settings/domain/user_settings.dart';
 import '../features/settings/presentation/reminder_banner.dart';
 import '../features/time_tracking/presentation/time_entry_dialog.dart';
 import '../features/time_tracking/presentation/timer_controls.dart';
+import '../core/theme/tempo_palette.dart';
 
-const _ink = Color(0xFF292D3D);
-const _muted = Color(0xFF777D8E);
-const _subtle = Color(0xFF9A9EAC);
-const _purple = Color(0xFF5A4BE5);
-const _border = Color(0xFFE9EAF0);
-const _warning = Color(0xFFC8742A);
+Color get _ink => themed(const Color(0xFF292D3D));
+Color get _muted => themed(const Color(0xFF777D8E));
+Color get _subtle => themed(const Color(0xFF9A9EAC));
+Color get _purple => themed(const Color(0xFF5A4BE5));
+Color get _border => themed(const Color(0xFFE9EAF0));
+Color get _warning => themed(const Color(0xFFC8742A));
 
 /// Whether the desktop sidebar is collapsed (top-bar menu button).
 final sidebarCollapsedProvider = StateProvider<bool>((ref) => false);
@@ -61,16 +62,16 @@ class _UserAvatar extends ConsumerWidget {
     final photo = identity.photoUrl;
     return CircleAvatar(
       radius: radius,
-      backgroundColor: const Color(0xFFE9EAFE),
+      backgroundColor: themed(const Color(0xFFE9EAFE)),
       foregroundImage: photo == null ? null : NetworkImage(photo),
       child: identity.name == null && identity.email == null
-          ? const Icon(Icons.person, size: 18, color: Color(0xFF5548DE))
+          ? Icon(Icons.person, size: 18, color: themed(const Color(0xFF5548DE)))
           : Text(
               identity.initials,
               style: TextStyle(
                 fontSize: radius * 0.62,
                 fontWeight: FontWeight.w700,
-                color: const Color(0xFF5548DE),
+                color: themed(const Color(0xFF5548DE)),
               ),
             ),
     );
@@ -83,7 +84,7 @@ Future<void> _showHelp(BuildContext context) async {
     applicationName: 'Tempo',
     applicationVersion: '0.1.0',
     applicationIcon: const _Logo(size: 36),
-    children: const [
+    children: [
       Text('Personal time tracking: hours, leave, timesheets and reports.'),
       SizedBox(height: 16),
       Text(
@@ -142,7 +143,7 @@ class AppShell extends ConsumerWidget {
                   if (!compact && !collapsed)
                     Container(
                       width: 248,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         border: Border(right: BorderSide(color: _border)),
                       ),
                       child: sidebar,
@@ -178,8 +179,8 @@ class _TopBar extends ConsumerWidget {
     return Container(
       height: 66,
       padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 24),
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: themed(Colors.white),
         border: Border(bottom: BorderSide(color: _border)),
       ),
       child: Row(
@@ -192,7 +193,7 @@ class _TopBar extends ConsumerWidget {
                   : () => ref
                         .read(sidebarCollapsedProvider.notifier)
                         .update((value) => !value),
-              icon: const Icon(Icons.menu, color: _muted),
+              icon: Icon(Icons.menu, color: _muted),
             ),
           ),
           const SizedBox(width: 8),
@@ -203,7 +204,7 @@ class _TopBar extends ConsumerWidget {
                   : dateFormat.format(now),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: _muted, fontSize: 13),
+              style: TextStyle(color: _muted, fontSize: 13),
             ),
           ),
           if (!compact) ...[const _MonthPicker(), const SizedBox(width: 8)],
@@ -261,14 +262,14 @@ class _MonthPicker extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.calendar_today_outlined, size: 15, color: _muted),
+            Icon(Icons.calendar_today_outlined, size: 15, color: _muted),
             const SizedBox(width: 8),
             Text(
               DateFormat.yMMM().format(now),
-              style: const TextStyle(fontSize: 12, color: _ink),
+              style: TextStyle(fontSize: 12, color: _ink),
             ),
             const SizedBox(width: 4),
-            const Icon(Icons.expand_more, size: 16, color: _muted),
+            Icon(Icons.expand_more, size: 16, color: _muted),
           ],
         ),
       ),
@@ -292,7 +293,7 @@ class _NotificationsButton extends ConsumerWidget {
       onSelected: (notification) => context.go(notification.route),
       itemBuilder: (_) => notifications.isEmpty
           ? [
-              const PopupMenuItem(
+              PopupMenuItem(
                 enabled: false,
                 child: Text(
                   'You’re all caught up.',
@@ -331,7 +332,7 @@ class _NotificationsButton extends ConsumerWidget {
                             children: [
                               Text(
                                 notification.title,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                   color: _ink,
@@ -340,10 +341,7 @@ class _NotificationsButton extends ConsumerWidget {
                               const SizedBox(height: 2),
                               Text(
                                 notification.detail,
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: _muted,
-                                ),
+                                style: TextStyle(fontSize: 11, color: _muted),
                               ),
                             ],
                           ),
@@ -361,9 +359,7 @@ class _NotificationsButton extends ConsumerWidget {
           label: Text('${notifications.length}'),
           backgroundColor: attention > 0 ? _warning : _purple,
           offset: const Offset(-4, 4),
-          child: const Center(
-            child: Icon(Icons.notifications_none, color: _muted),
-          ),
+          child: Center(child: Icon(Icons.notifications_none, color: _muted)),
         ),
       ),
     );
@@ -392,7 +388,7 @@ class _AccountMenu extends ConsumerWidget {
             children: [
               Text(
                 identity.displayName,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: _ink,
@@ -401,7 +397,7 @@ class _AccountMenu extends ConsumerWidget {
               if (identity.email != null && identity.name != null)
                 Text(
                   identity.email!,
-                  style: const TextStyle(fontSize: 11, color: _muted),
+                  style: TextStyle(fontSize: 11, color: _muted),
                 ),
             ],
           ),
@@ -411,7 +407,7 @@ class _AccountMenu extends ConsumerWidget {
         const PopupMenuItem(value: 'help', child: Text('Help & feedback')),
         const PopupMenuItem(value: 'sign-out', child: Text('Sign out')),
       ],
-      child: const Padding(
+      child: Padding(
         padding: EdgeInsets.symmetric(horizontal: 4, vertical: 6),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -433,7 +429,7 @@ class _Logo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
+    decoration: BoxDecoration(
       color: _purple,
       borderRadius: BorderRadius.all(Radius.circular(10)),
     ),
@@ -462,7 +458,7 @@ class _Sidebar extends ConsumerWidget {
     }
 
     return Container(
-      color: Colors.white,
+      color: themed(Colors.white),
       child: LayoutBuilder(
         builder: (context, constraints) => SingleChildScrollView(
           child: ConstrainedBox(
@@ -471,7 +467,7 @@ class _Sidebar extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.fromLTRB(24, 22, 16, 20),
                     child: Row(
                       children: [
@@ -504,9 +500,9 @@ class _Sidebar extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                     child: Material(
-                      color: Colors.white,
+                      color: themed(Colors.white),
                       shape: RoundedRectangleBorder(
-                        side: const BorderSide(color: _border),
+                        side: BorderSide(color: _border),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: InkWell(
@@ -521,14 +517,14 @@ class _Sidebar extends ConsumerWidget {
                                 height: 32,
                                 alignment: Alignment.center,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFF0EEFF),
+                                  color: themed(const Color(0xFFF0EEFF)),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
                                   identity.firstName.isEmpty
                                       ? '?'
                                       : identity.firstName[0].toUpperCase(),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontWeight: FontWeight.w700,
                                     color: _purple,
                                   ),
@@ -542,13 +538,13 @@ class _Sidebar extends ConsumerWidget {
                                     Text(
                                       identity.displayName,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w700,
                                         color: _ink,
                                       ),
                                     ),
-                                    const Text(
+                                    Text(
                                       'Personal workspace',
                                       style: TextStyle(
                                         fontSize: 10,
@@ -558,7 +554,7 @@ class _Sidebar extends ConsumerWidget {
                                   ],
                                 ),
                               ),
-                              const Icon(
+                              Icon(
                                 Icons.chevron_right,
                                 size: 18,
                                 color: _subtle,
@@ -640,7 +636,7 @@ class _Sidebar extends ConsumerWidget {
                   const _VacationBalanceCard(),
                   InkWell(
                     onTap: () => _showHelp(context),
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.fromLTRB(20, 8, 20, 14),
                       child: Row(
                         children: [
@@ -657,7 +653,7 @@ class _Sidebar extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  const Divider(height: 1, color: _border),
+                  Divider(height: 1, color: _border),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(18, 12, 6, 12),
                     child: Row(
@@ -671,7 +667,7 @@ class _Sidebar extends ConsumerWidget {
                               Text(
                                 identity.displayName,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                   color: _ink,
@@ -680,21 +676,14 @@ class _Sidebar extends ConsumerWidget {
                               Text(
                                 identity.email ?? 'Personal plan',
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  color: _subtle,
-                                ),
+                                style: TextStyle(fontSize: 10, color: _subtle),
                               ),
                             ],
                           ),
                         ),
                         PopupMenuButton<String>(
                           tooltip: 'More',
-                          icon: const Icon(
-                            Icons.more_horiz,
-                            size: 18,
-                            color: _muted,
-                          ),
+                          icon: Icon(Icons.more_horiz, size: 18, color: _muted),
                           onSelected: (value) => value == 'settings'
                               ? go('/settings')
                               : ref.read(authServiceProvider).signOut(),
@@ -734,9 +723,9 @@ class _VacationBalanceCard extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.all(14),
       child: Material(
-        color: const Color(0xFFFAF9FF),
+        color: themed(const Color(0xFFFAF9FF)),
         shape: RoundedRectangleBorder(
-          side: const BorderSide(color: Color(0xFFE9E7F5)),
+          side: BorderSide(color: themed(const Color(0xFFE9E7F5))),
           borderRadius: BorderRadius.circular(12),
         ),
         child: InkWell(
@@ -749,21 +738,21 @@ class _VacationBalanceCard extends ConsumerWidget {
               children: [
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Vacation balance',
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 11,
-                          color: Color(0xFF85899A),
+                          color: themed(const Color(0xFF85899A)),
                         ),
                       ),
                     ),
                     Text(
                       balance == null ? '— h' : '${hours(balance.remaining)}h',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
-                        color: Color(0xFF5A4BE5),
+                        color: themed(const Color(0xFF5A4BE5)),
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -773,8 +762,8 @@ class _VacationBalanceCard extends ConsumerWidget {
                 LinearProgressIndicator(
                   value: balance?.bookedFraction ?? 0,
                   minHeight: 5,
-                  backgroundColor: const Color(0xFFEAEAF2),
-                  color: const Color(0xFF6254E8),
+                  backgroundColor: themed(const Color(0xFFEAEAF2)),
+                  color: themed(const Color(0xFF6254E8)),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -782,9 +771,9 @@ class _VacationBalanceCard extends ConsumerWidget {
                       ? 'Set up your leave allowance'
                       : '${hours(balance.booked)}h of '
                             '${hours(balance.allowance)}h booked this year',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 10,
-                    color: Color(0xFF9A9EAC),
+                    color: themed(const Color(0xFF9A9EAC)),
                   ),
                 ),
               ],
@@ -804,11 +793,11 @@ class _SectionLabel extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(24, 0, 12, 10),
     child: Text(
       label,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 9,
         letterSpacing: 1.2,
         fontWeight: FontWeight.w700,
-        color: Color(0xFFA0A4B1),
+        color: themed(const Color(0xFFA0A4B1)),
       ),
     ),
   );
@@ -833,7 +822,7 @@ class _NavItem extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
     child: Material(
-      color: selected ? const Color(0xFFF0EEFF) : Colors.transparent,
+      color: selected ? themed(const Color(0xFFF0EEFF)) : Colors.transparent,
       borderRadius: BorderRadius.circular(9),
       child: InkWell(
         onTap: onTap,
@@ -847,8 +836,8 @@ class _NavItem extends StatelessWidget {
                 icon,
                 size: 19,
                 color: selected
-                    ? const Color(0xFF594CE4)
-                    : const Color(0xFF9297A7),
+                    ? themed(const Color(0xFF594CE4))
+                    : themed(const Color(0xFF9297A7)),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -859,8 +848,8 @@ class _NavItem extends StatelessWidget {
                     fontSize: 12,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     color: selected
-                        ? const Color(0xFF594CE4)
-                        : const Color(0xFF74798A),
+                        ? themed(const Color(0xFF594CE4))
+                        : themed(const Color(0xFF74798A)),
                   ),
                 ),
               ),
@@ -871,8 +860,8 @@ class _NavItem extends StatelessWidget {
                     width: 7,
                     height: 7,
                     margin: const EdgeInsets.only(right: 12),
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF34A36B),
+                    decoration: BoxDecoration(
+                      color: themed(const Color(0xFF34A36B)),
                       shape: BoxShape.circle,
                     ),
                   ),

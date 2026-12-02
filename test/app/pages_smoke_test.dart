@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tempo/core/theme/app_theme.dart';
+import 'package:tempo/core/theme/tempo_palette.dart';
 import 'package:tempo/features/auth/data/firebase_auth_service.dart';
 import 'package:tempo/features/budgets/application/budget_providers.dart';
 import 'package:tempo/features/budgets/domain/budget.dart';
@@ -57,7 +59,7 @@ List<TimeEntry> _entries() => [
     }(),
 ];
 
-Widget _app(Widget page) => ProviderScope(
+Widget _app(Widget page, {bool dark = false}) => ProviderScope(
   overrides: [
     pushRegistrationProvider.overrideWithValue(FakePushRegistration()),
     timesheetGenerationAvailableProvider.overrideWithValue(true),
@@ -240,7 +242,10 @@ Widget _app(Widget page) => ProviderScope(
       (ref) => Stream.value(const {1: 't1', 5: 't2'}),
     ),
   ],
-  child: MaterialApp(home: Scaffold(body: page)),
+  child: MaterialApp(
+    theme: dark ? AppTheme.dark : AppTheme.light,
+    home: Scaffold(body: page),
+  ),
 );
 
 void main() {
@@ -268,6 +273,28 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+  }
+
+  for (final MapEntry(key: name, value: page) in pages.entries) {
+    testWidgets('$name renders in the dark theme', (tester) async {
+      tester.view.physicalSize = const Size(1280, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      TempoPalette.isDark = true;
+      addTearDown(() => TempoPalette.isDark = false);
+
+      await tester.pumpWidget(_app(page, dark: true));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      // The page background follows the theme.
+      expect(
+        tester
+            .widgetList<Container>(find.byType(Container))
+            .any((c) => c.color == const Color(0xFF121318)),
+        isTrue,
+      );
+    });
   }
 
   testWidgets('the dashboard shows whether the timesheet is up to date', (

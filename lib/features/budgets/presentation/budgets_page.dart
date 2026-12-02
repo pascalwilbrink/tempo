@@ -11,16 +11,17 @@ import '../domain/expense.dart';
 import '../domain/money.dart';
 import 'expense_dialog.dart';
 import 'send_expense_dialog.dart';
+import '../../../core/theme/tempo_palette.dart';
 
-const _ink = Color(0xFF292D3D);
-const _muted = Color(0xFF858A9A);
-const _border = Color(0xFFE9EAF0);
-const _purple = Color(0xFF5A4BE5);
-const _danger = Color(0xFFCE5252);
-const _dangerTint = Color(0xFFFCEDED);
-const _warning = Color(0xFFC8742A);
-const _track = Color(0xFFEAEAF2);
-const _sent = Color(0xFF2E8A5A);
+Color get _ink => themed(const Color(0xFF292D3D));
+Color get _muted => themed(const Color(0xFF858A9A));
+Color get _border => themed(const Color(0xFFE9EAF0));
+Color get _purple => themed(const Color(0xFF5A4BE5));
+Color get _danger => themed(const Color(0xFFCE5252));
+Color get _dangerTint => themed(const Color(0xFFFCEDED));
+Color get _warning => themed(const Color(0xFFC8742A));
+Color get _track => themed(const Color(0xFFEAEAF2));
+Color get _sent => themed(const Color(0xFF2E8A5A));
 
 /// `/budgets`: what's left in each yearly budget, and the year's expenses.
 class BudgetsPage extends ConsumerStatefulWidget {
@@ -107,7 +108,7 @@ class _BudgetsPageState extends ConsumerState<BudgetsPage> {
         : expenses.where((e) => e.budgetId == _budgetFilter).toList();
 
     return Container(
-      color: const Color(0xFFF7F8FC),
+      color: themed(const Color(0xFFF7F8FC)),
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Center(
@@ -129,7 +130,7 @@ class _BudgetsPageState extends ConsumerState<BudgetsPage> {
                   _Card(
                     child: Text(
                       'Could not load budgets: $error',
-                      style: const TextStyle(color: _muted),
+                      style: TextStyle(color: _muted),
                     ),
                   )
                 else if (loading)
@@ -188,7 +189,7 @@ class _BudgetsPageState extends ConsumerState<BudgetsPage> {
                                     ? 'Expenses in $_year'
                                     : '${budgetById[_budgetFilter]?.name} '
                                           'expenses in $_year',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
                                   color: _ink,
@@ -205,7 +206,7 @@ class _BudgetsPageState extends ConsumerState<BudgetsPage> {
                         ),
                         const SizedBox(height: 8),
                         if (listed.isEmpty)
-                          const Padding(
+                          Padding(
                             padding: EdgeInsets.symmetric(vertical: 24),
                             child: Text(
                               'No expenses yet.',
@@ -258,7 +259,7 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = const Column(
+    final title = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
@@ -288,11 +289,11 @@ class _Header extends StatelessWidget {
             IconButton(
               tooltip: 'Previous year',
               onPressed: () => onYear(year - 1),
-              icon: const Icon(Icons.chevron_left, color: _muted),
+              icon: Icon(Icons.chevron_left, color: _muted),
             ),
             Text(
               '$year',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: _ink,
@@ -301,7 +302,7 @@ class _Header extends StatelessWidget {
             IconButton(
               tooltip: 'Next year',
               onPressed: () => onYear(year + 1),
-              icon: const Icon(Icons.chevron_right, color: _muted),
+              icon: Icon(Icons.chevron_right, color: _muted),
             ),
           ],
         ),
@@ -337,7 +338,7 @@ class _Card extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(20),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: themed(Colors.white),
       border: Border.all(color: _border),
       borderRadius: BorderRadius.circular(12),
     ),
@@ -352,13 +353,9 @@ class _NoBudgets extends StatelessWidget {
   Widget build(BuildContext context) => _Card(
     child: Column(
       children: [
-        const Icon(
-          Icons.account_balance_wallet_outlined,
-          size: 32,
-          color: _purple,
-        ),
+        Icon(Icons.account_balance_wallet_outlined, size: 32, color: _purple),
         const SizedBox(height: 12),
-        const Text(
+        Text(
           'No budgets yet',
           style: TextStyle(
             fontSize: 14,
@@ -367,7 +364,7 @@ class _NoBudgets extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           'Add your budgets, such as R&D or working from home, in Settings.',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 12, color: _muted),
@@ -402,7 +399,7 @@ class _BudgetCard extends StatelessWidget {
     final missing = balance.missingReceipts;
     final notSent = balance.notSent;
     return Material(
-      color: over ? _dangerTint : Colors.white,
+      color: over ? _dangerTint : themed(Colors.white),
       shape: RoundedRectangleBorder(
         side: BorderSide(
           color: over
@@ -434,7 +431,7 @@ class _BudgetCard extends StatelessWidget {
                               ? '${budget.name} (archived)'
                               : budget.name,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                             color: _ink,
@@ -446,7 +443,7 @@ class _BudgetCard extends StatelessWidget {
                             budget.description!,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 11, color: _muted),
+                            style: TextStyle(fontSize: 11, color: _muted),
                           ),
                         ],
                       ],
@@ -457,7 +454,7 @@ class _BudgetCard extends StatelessWidget {
                       tooltip: 'Add ${budget.name} expense',
                       visualDensity: VisualDensity.compact,
                       onPressed: onAdd,
-                      icon: const Icon(Icons.add, size: 18, color: _muted),
+                      icon: Icon(Icons.add, size: 18, color: _muted),
                     ),
                 ],
               ),
@@ -520,12 +517,12 @@ class _BudgetCard extends StatelessWidget {
                         : 'No limit · ${balance.expenses.length} '
                               'expense${balance.expenses.length == 1 ? '' : 's'} '
                               'in ${balance.year}',
-                    style: const TextStyle(fontSize: 11, color: _muted),
+                    style: TextStyle(fontSize: 11, color: _muted),
                   ),
                   if (missing > 0)
                     Text(
                       '$missing receipt${missing == 1 ? '' : 's'} missing',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         color: _warning,
@@ -534,7 +531,7 @@ class _BudgetCard extends StatelessWidget {
                   if (notSent > 0)
                     Text(
                       '$notSent not sent',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         color: _purple,
@@ -576,7 +573,7 @@ class _ExpenseRow extends StatelessWidget {
       onTap: onEdit,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: _border)),
         ),
         child: Row(
@@ -588,7 +585,7 @@ class _ExpenseRow extends StatelessWidget {
                   Text(
                     expense.description,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: _ink,
@@ -604,7 +601,7 @@ class _ExpenseRow extends StatelessWidget {
                               '$budgetName',
                         ),
                         if (receipt == null)
-                          const TextSpan(
+                          TextSpan(
                             text: ' · Receipt missing',
                             style: TextStyle(
                               color: _warning,
@@ -616,10 +613,10 @@ class _ExpenseRow extends StatelessWidget {
                             text:
                                 ' · Emailed '
                                 '${DateFormat('d MMM').format(expense.emailedAt!)}',
-                            style: const TextStyle(color: _sent),
+                            style: TextStyle(color: _sent),
                           )
                         else
-                          const TextSpan(
+                          TextSpan(
                             text: ' · Not sent',
                             style: TextStyle(
                               color: _purple,
@@ -629,7 +626,7 @@ class _ExpenseRow extends StatelessWidget {
                       ],
                     ),
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 10, color: _muted),
+                    style: TextStyle(fontSize: 10, color: _muted),
                   ),
                 ],
               ),
@@ -637,7 +634,7 @@ class _ExpenseRow extends StatelessWidget {
             const SizedBox(width: 8),
             Text(
               formatEuros(expense.amountCents, forceDecimals: true),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 color: _ink,
@@ -655,7 +652,7 @@ class _ExpenseRow extends StatelessWidget {
               const SizedBox(width: 40),
             PopupMenuButton<String>(
               tooltip: 'More',
-              icon: const Icon(Icons.more_horiz, size: 18, color: _muted),
+              icon: Icon(Icons.more_horiz, size: 18, color: _muted),
               onSelected: (value) => switch (value) {
                 'send' => onSend?.call(),
                 'edit' => onEdit(),

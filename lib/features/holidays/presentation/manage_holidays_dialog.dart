@@ -4,11 +4,12 @@ import 'package:intl/intl.dart';
 
 import '../application/public_holiday_providers.dart';
 import '../domain/public_holiday.dart';
+import '../../../core/theme/tempo_palette.dart';
 
-const _ink = Color(0xFF292D3D);
-const _muted = Color(0xFF858A9A);
-const _border = Color(0xFFE9EAF0);
-const _danger = Color(0xFFCE5252);
+Color get _ink => themed(const Color(0xFF292D3D));
+Color get _muted => themed(const Color(0xFF858A9A));
+Color get _border => themed(const Color(0xFFE9EAF0));
+Color get _danger => themed(const Color(0xFFCE5252));
 
 /// Lists, adds and removes public holidays for a year. Changes are saved
 /// immediately.
@@ -94,7 +95,7 @@ class _ManageHolidaysDialogState extends ConsumerState<ManageHolidaysDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
+            Text(
               'Holidays are left out of expected hours, skipped when you '
               'book leave, and never trigger the daily reminder.',
               style: TextStyle(fontSize: 12, color: _muted),
@@ -108,19 +109,19 @@ class _ManageHolidaysDialogState extends ConsumerState<ManageHolidaysDialog> {
             else if (holidaysAsync.hasError)
               Text(
                 'Could not load holidays: ${holidaysAsync.error}',
-                style: const TextStyle(color: _danger),
+                style: TextStyle(color: _danger),
               )
             else if (holidays.isEmpty)
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFAF9FF),
+                  color: themed(const Color(0xFFFAF9FF)),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   'No public holidays for $_year yet.',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 12, color: _muted),
+                  style: TextStyle(fontSize: 12, color: _muted),
                 ),
               )
             else
@@ -134,7 +135,7 @@ class _ManageHolidaysDialogState extends ConsumerState<ManageHolidaysDialog> {
                   shrinkWrap: true,
                   itemCount: holidays.length,
                   separatorBuilder: (_, _) =>
-                      const Divider(height: 1, color: _border),
+                      Divider(height: 1, color: _border),
                   itemBuilder: (context, index) {
                     final holiday = holidays[index];
                     final weekend = holiday.date.weekday >= DateTime.saturday;
@@ -146,7 +147,7 @@ class _ManageHolidaysDialogState extends ConsumerState<ManageHolidaysDialog> {
                             width: 96,
                             child: Text(
                               DateFormat('EEE d MMM').format(holiday.date),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: _ink,
@@ -158,10 +159,7 @@ class _ManageHolidaysDialogState extends ConsumerState<ManageHolidaysDialog> {
                               weekend
                                   ? '${holiday.name} (weekend)'
                                   : holiday.name,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: _muted,
-                              ),
+                              style: TextStyle(fontSize: 12, color: _muted),
                             ),
                           ),
                           IconButton(
@@ -172,11 +170,7 @@ class _ManageHolidaysDialogState extends ConsumerState<ManageHolidaysDialog> {
                                   .read(publicHolidayRepositoryProvider)
                                   .removeHoliday(holiday.date),
                             ),
-                            icon: const Icon(
-                              Icons.close,
-                              size: 16,
-                              color: _muted,
-                            ),
+                            icon: Icon(Icons.close, size: 16, color: _muted),
                           ),
                         ],
                       ),
@@ -205,7 +199,7 @@ class _ManageHolidaysDialogState extends ConsumerState<ManageHolidaysDialog> {
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),
-              Text(_error!, style: const TextStyle(color: _danger)),
+              Text(_error!, style: TextStyle(color: _danger)),
             ],
           ],
         ),
