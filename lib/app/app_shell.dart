@@ -7,6 +7,7 @@ import '../features/leave/application/leave_providers.dart';
 import '../features/settings/application/settings_providers.dart';
 import '../features/settings/domain/user_settings.dart';
 import '../features/settings/presentation/reminder_banner.dart';
+import '../features/time_tracking/presentation/time_entry_dialog.dart';
 
 class AppShell extends ConsumerWidget {
   const AppShell({required this.child, super.key});
@@ -88,15 +89,18 @@ class _TopBar extends ConsumerWidget {
                 icon: const Icon(Icons.menu),
               ),
             ),
-          Text(
-            dateFormat == DateDisplayFormat.medium
-                ? MaterialLocalizations.of(
-                    context,
-                  ).formatFullDate(DateTime.now())
-                : dateFormat.format(DateTime.now()),
-            style: const TextStyle(color: Color(0xFF777D8E), fontSize: 13),
+          Expanded(
+            child: Text(
+              dateFormat == DateDisplayFormat.medium
+                  ? MaterialLocalizations.of(
+                      context,
+                    ).formatFullDate(DateTime.now())
+                  : dateFormat.format(DateTime.now()),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Color(0xFF777D8E), fontSize: 13),
+            ),
           ),
-          const Spacer(),
           const Icon(Icons.notifications_none, color: Color(0xFF777D8E)),
           const SizedBox(width: 18),
           const CircleAvatar(
@@ -113,6 +117,18 @@ class _TopBar extends ConsumerWidget {
             onPressed: onSignOut,
             icon: const Icon(Icons.logout, size: 19),
           ),
+          const SizedBox(width: 8),
+          compact
+              ? IconButton.filled(
+                  tooltip: 'Add time',
+                  onPressed: () => showTimeEntryDialog(context, ref),
+                  icon: const Icon(Icons.add, size: 20),
+                )
+              : FilledButton.icon(
+                  onPressed: () => showTimeEntryDialog(context, ref),
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('Add time'),
+                ),
         ],
       ),
     );

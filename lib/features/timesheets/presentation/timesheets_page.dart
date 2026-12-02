@@ -11,6 +11,7 @@ import '../../time_tracking/domain/time_entry.dart';
 import '../../work/application/work_providers.dart';
 import '../../work/domain/assignment.dart';
 import '../../work/domain/project.dart';
+import '../../time_tracking/presentation/time_entry_dialog.dart';
 import 'timesheet_import_dialog.dart';
 import 'timesheet_styles.dart';
 
@@ -124,6 +125,17 @@ class _TimesheetsPageState extends ConsumerState<TimesheetsPage> {
                         onPrevious: () => _shiftMonth(-1),
                         onNext: () => _shiftMonth(1),
                         onImport: _import,
+                        onAdd: () {
+                          final now = DateTime.now();
+                          final current =
+                              _month.year == now.year &&
+                              _month.month == now.month;
+                          showTimeEntryDialog(
+                            context,
+                            ref,
+                            date: current ? now : _month,
+                          );
+                        },
                       ),
                       const SizedBox(height: 16),
                       entriesAsync.when(
@@ -144,6 +156,11 @@ class _TimesheetsPageState extends ConsumerState<TimesheetsPage> {
                                 entries: monthEntries,
                                 lookup: lookup,
                                 onDelete: _delete,
+                                onEdit: (entry) => showTimeEntryDialog(
+                                  context,
+                                  ref,
+                                  entry: entry,
+                                ),
                               ),
                       ),
                     ],
@@ -449,6 +466,7 @@ class _Label extends StatelessWidget {
 
 class _TableHeader extends StatelessWidget {
   const _TableHeader({
+    required this.onAdd,
     required this.month,
     required this.onPrevious,
     required this.onNext,
@@ -459,6 +477,7 @@ class _TableHeader extends StatelessWidget {
   final VoidCallback onPrevious;
   final VoidCallback onNext;
   final VoidCallback onImport;
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
@@ -528,7 +547,19 @@ class _TableHeader extends StatelessWidget {
           children: [
             const Expanded(child: title),
             const SizedBox(width: 12),
-            importButton,
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.end,
+              children: [
+                importButton,
+                FilledButton.icon(
+                  onPressed: onAdd,
+                  icon: const Icon(Icons.add, size: 17),
+                  label: const Text('Add entry'),
+                ),
+              ],
+            ),
           ],
         ),
         const SizedBox(height: 18),
@@ -571,11 +602,13 @@ class _EntriesTable extends StatelessWidget {
     required this.entries,
     required this.lookup,
     required this.onDelete,
+    required this.onEdit,
   });
 
   final List<TimeEntry> entries;
   final _Lookup lookup;
   final ValueChanged<TimeEntry> onDelete;
+  final ValueChanged<TimeEntry> onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -592,11 +625,17 @@ class _EntriesTable extends StatelessWidget {
             if (wide) const _HeaderRow(),
             for (final entry in entries)
               wide
-                  ? _EntryRow(entry: entry, lookup: lookup, onDelete: onDelete)
+                  ? _EntryRow(
+                      entry: entry,
+                      lookup: lookup,
+                      onDelete: onDelete,
+                      onEdit: onEdit,
+                    )
                   : _EntryTile(
                       entry: entry,
                       lookup: lookup,
                       onDelete: onDelete,
+                      onEdit: onEdit,
                     ),
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 16, 8, 0),
@@ -668,7 +707,7 @@ class _HeaderRow extends StatelessWidget {
                 ),
               ),
             ),
-          const SizedBox(width: 48),
+          const SizedBox(width: 84),
         ],
       ),
     );
@@ -680,11 +719,13 @@ class _EntryRow extends StatelessWidget {
     required this.entry,
     required this.lookup,
     required this.onDelete,
+    required this.onEdit,
   });
 
   final TimeEntry entry;
   final _Lookup lookup;
   final ValueChanged<TimeEntry> onDelete;
+  final ValueChanged<TimeEntry> onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -772,12 +813,27 @@ class _EntryRow extends StatelessWidget {
             ),
           ),
           SizedBox(
-            width: 48,
-            child: IconButton(
-              tooltip: 'Delete entry',
-              visualDensity: VisualDensity.compact,
-              onPressed: entry.isRunning ? null : () => onDelete(entry),
-              icon: const Icon(Icons.close, size: 16, color: tsSubtle),
+            width: 84,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                IconButton(
+                  tooltip: 'Edit entry',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: entry.isRunning ? null : () => onEdit(entry),
+                  icon: const Icon(
+                    Icons.edit_outlined,
+                    size: 16,
+                    color: tsSubtle,
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Delete entry',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: entry.isRunning ? null : () => onDelete(entry),
+                  icon: const Icon(Icons.close, size: 16, color: tsSubtle),
+                ),
+              ],
             ),
           ),
         ],
@@ -791,11 +847,13 @@ class _EntryTile extends StatelessWidget {
     required this.entry,
     required this.lookup,
     required this.onDelete,
+    required this.onEdit,
   });
 
   final TimeEntry entry;
   final _Lookup lookup;
   final ValueChanged<TimeEntry> onDelete;
+  final ValueChanged<TimeEntry> onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -843,7 +901,14 @@ class _EntryTile extends StatelessWidget {
             ),
           ),
           IconButton(
+            tooltip: 'Edit entry',
+            visualDensity: VisualDensity.compact,
+            onPressed: entry.isRunning ? null : () => onEdit(entry),
+            icon: const Icon(Icons.edit_outlined, size: 16, color: tsSubtle),
+          ),
+          IconButton(
             tooltip: 'Delete entry',
+            visualDensity: VisualDensity.compact,
             onPressed: entry.isRunning ? null : () => onDelete(entry),
             icon: const Icon(Icons.close, size: 16, color: tsSubtle),
           ),

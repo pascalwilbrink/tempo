@@ -6,6 +6,7 @@ import '../../work/application/work_providers.dart';
 import '../../work/domain/assignment.dart';
 import '../../work/domain/project.dart';
 import '../application/time_tracking_providers.dart';
+import 'time_entry_dialog.dart';
 import '../domain/time_entry.dart';
 
 const _purple = Color(0xFF5A4BE5);
@@ -127,188 +128,6 @@ class _TimeTrackingPageState extends ConsumerState<TimeTrackingPage> {
     }
   }
 
-  Future<void> _addManualEntry(List<Assignment> assignments) async {
-    final active = assignments.where((item) => !item.isArchived).toList();
-    if (active.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Create an active assignment before adding time.'),
-        ),
-      );
-      return;
-    }
-    var selectedId = active.first.id;
-    var selectedType = TimeEntryType.worked;
-    var date = DateTime.now();
-    var start = const TimeOfDay(hour: 9, minute: 0);
-    var end = const TimeOfDay(hour: 17, minute: 0);
-    final description = TextEditingController();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Add time entry'),
-          content: SizedBox(
-            width: 440,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  DropdownButtonFormField<String>(
-                    initialValue: selectedId,
-                    decoration: const InputDecoration(labelText: 'Assignment'),
-                    items: [
-                      for (final item in active)
-                        DropdownMenuItem(
-                          value: item.id,
-                          child: Text(item.name),
-                        ),
-                    ],
-                    onChanged: (value) {
-                      if (value != null) {
-                        setDialogState(() => selectedId = value);
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 14),
-                  DropdownButtonFormField<TimeEntryType>(
-                    initialValue: selectedType,
-                    decoration: const InputDecoration(labelText: 'Type'),
-                    items: [
-                      for (final type in TimeEntryType.values)
-                        DropdownMenuItem(value: type, child: Text(type.label)),
-                    ],
-                    onChanged: (value) {
-                      if (value != null) {
-                        setDialogState(() => selectedType = value);
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 14),
-                  TextField(
-                    controller: description,
-                    decoration: const InputDecoration(
-                      labelText: 'Description (optional)',
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  _DialogChoice(
-                    label: 'Date',
-                    value: DateFormat.yMMMd().format(date),
-                    icon: Icons.calendar_today_outlined,
-                    onTap: () async {
-                      final value = await showDatePicker(
-                        context: dialogContext,
-                        initialDate: date,
-                        firstDate: DateTime(2020),
-                        lastDate: DateTime.now().add(const Duration(days: 365)),
-                      );
-                      if (value != null) {
-                        setDialogState(() => date = value);
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _DialogChoice(
-                          label: 'Start',
-                          value: start.format(context),
-                          icon: Icons.play_arrow_rounded,
-                          onTap: () async {
-                            final value = await showTimePicker(
-                              context: dialogContext,
-                              initialTime: start,
-                            );
-                            if (value != null) {
-                              setDialogState(() => start = value);
-                            }
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _DialogChoice(
-                          label: 'End',
-                          value: end.format(context),
-                          icon: Icons.stop_rounded,
-                          onTap: () async {
-                            final value = await showTimePicker(
-                              context: dialogContext,
-                              initialTime: end,
-                            );
-                            if (value != null) {
-                              setDialogState(() => end = value);
-                            }
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Add entry'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (confirmed == true) {
-      final startedAt = DateTime(
-        date.year,
-        date.month,
-        date.day,
-        start.hour,
-        start.minute,
-      );
-      final endedAt = DateTime(
-        date.year,
-        date.month,
-        date.day,
-        end.hour,
-        end.minute,
-      );
-      if (!endedAt.isAfter(startedAt)) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('The end time must be after the start time.'),
-            ),
-          );
-        }
-      } else {
-        try {
-          await ref
-              .read(timeEntryRepositoryProvider)
-              .createTimeEntry(
-                assignmentId: selectedId,
-                startedAt: startedAt,
-                endedAt: endedAt,
-                description: description.text,
-                type: selectedType,
-              );
-        } catch (error) {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Could not add time entry: $error')),
-            );
-          }
-        }
-      }
-    }
-    description.dispose();
-  }
-
   Future<void> _deleteEntry(TimeEntry entry) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -428,7 +247,7 @@ class _TimeTrackingPageState extends ConsumerState<TimeTrackingPage> {
                 runSpacing: 8,
                 children: [
                   OutlinedButton.icon(
-                    onPressed: () => _addManualEntry(assignments),
+                    onPressed: () => showTimeEntryDialog(context, ref),
                     icon: const Icon(Icons.add, size: 18),
                     label: const Text('Add time'),
                   ),
@@ -602,6 +421,13 @@ class _TimeTrackingPageState extends ConsumerState<TimeTrackingPage> {
                             onDelete: entry.isRunning
                                 ? null
                                 : () => _deleteEntry(entry),
+                            onEdit: entry.isRunning
+                                ? null
+                                : () => showTimeEntryDialog(
+                                    context,
+                                    ref,
+                                    entry: entry,
+                                  ),
                           ),
                         const SizedBox(height: 10),
                       ],
@@ -830,12 +656,14 @@ class _TimeEntryTile extends StatelessWidget {
     required this.project,
     required this.durationLabel,
     required this.onDelete,
+    required this.onEdit,
   });
   final TimeEntry entry;
   final Assignment? assignment;
   final Project? project;
   final String durationLabel;
   final VoidCallback? onDelete;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -911,6 +739,12 @@ class _TimeEntryTile extends StatelessWidget {
             ),
           ],
         ),
+        if (onEdit != null)
+          IconButton(
+            tooltip: 'Edit time entry',
+            onPressed: onEdit,
+            icon: const Icon(Icons.edit_outlined, size: 18, color: _muted),
+          ),
         if (onDelete != null)
           IconButton(
             tooltip: 'Delete time entry',
@@ -947,58 +781,6 @@ class _TimeEmptyState extends StatelessWidget {
           style: TextStyle(fontSize: 12, color: _muted),
         ),
       ],
-    ),
-  );
-}
-
-class _DialogChoice extends StatelessWidget {
-  const _DialogChoice({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.onTap,
-  });
-  final String label;
-  final String value;
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(9),
-    child: Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        border: Border.all(color: _border),
-        borderRadius: BorderRadius.circular(9),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 17, color: _muted),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: const TextStyle(fontSize: 10, color: _muted),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  value,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: _ink,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     ),
   );
 }

@@ -59,6 +59,14 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   billable flag, optional hourly rate, optional `budgetHours`, archived
   flag) → `TimeEntry` (has
   `assignmentId`, `startedAt`, nullable `endedAt` = running, `TimeEntryType`).
+- Time entries are added and edited through one dialog,
+  `showTimeEntryDialog` (`time_tracking/presentation/time_entry_dialog.dart`):
+  date + hours as in the design. New entries start after the last entry
+  that day (or the weekday template's start, else 09:00); edits keep their
+  start time. Helpers in `time_tracking/domain/entry_draft.dart`. It is
+  opened from the top bar "Add time", Timesheets ("Add entry" and row
+  edit), the dashboard's recent entries and the Time tracking page.
+  Running entries can't be edited; stop them first.
 - `TimeEntryTemplate` (times, type, description, optional `assignmentId`)
   plus per-weekday default templates. `applyTemplateToday`
   (`templates/presentation/apply_template.dart`) logs a template for today

@@ -125,6 +125,29 @@ class FirestoreTimeEntryRepository implements TimeEntryRepository {
   }
 
   @override
+  Future<void> updateTimeEntry(TimeEntry entry) async {
+    final endedAt = entry.endedAt;
+    if (endedAt == null) {
+      throw ArgumentError.value(
+        entry.endedAt,
+        'endedAt',
+        'Only completed entries can be edited.',
+      );
+    }
+    if (!endedAt.isAfter(entry.startedAt)) {
+      throw ArgumentError.value(endedAt, 'endedAt', 'End must be after start.');
+    }
+    await _entries.doc(entry.id).update({
+      'assignmentId': entry.assignmentId,
+      'startedAt': Timestamp.fromDate(entry.startedAt),
+      'endedAt': Timestamp.fromDate(endedAt),
+      'description': _normalize(entry.description),
+      'type': entry.type.storageValue,
+      'updatedAt': Timestamp.fromDate(DateTime.now()),
+    });
+  }
+
+  @override
   Future<void> createTimeEntries(List<NewTimeEntry> entries) async {
     if (entries.isEmpty) return;
     if (entries.length > 450) {
