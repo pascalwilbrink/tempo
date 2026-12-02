@@ -40,26 +40,21 @@ class FirestoreLeaveRepository implements LeaveRepository {
           year: year,
           vacationDays: (data['vacationDays'] as num?)?.toDouble() ?? 0,
           rndDays: (data['rndDays'] as num?)?.toDouble() ?? 0,
-          hoursPerDay: (data['hoursPerDay'] as num?)?.toDouble() ?? 8,
+          carryOverDays: (data['carryOverDays'] as num?)?.toDouble() ?? 0,
         );
       });
 
   @override
   Future<void> saveAllowance(LeaveAllowance allowance) async {
-    if (allowance.vacationDays < 0 || allowance.rndDays < 0) {
+    if (allowance.vacationDays < 0 ||
+        allowance.rndDays < 0 ||
+        allowance.carryOverDays < 0) {
       throw ArgumentError('Allowances cannot be negative.');
-    }
-    if (allowance.hoursPerDay <= 0 || allowance.hoursPerDay > 24) {
-      throw ArgumentError.value(
-        allowance.hoursPerDay,
-        'hoursPerDay',
-        'Must be between 0 and 24.',
-      );
     }
     await _allowances.doc('${allowance.year}').set({
       'vacationDays': allowance.vacationDays,
       'rndDays': allowance.rndDays,
-      'hoursPerDay': allowance.hoursPerDay,
+      'carryOverDays': allowance.carryOverDays,
       'updatedAt': Timestamp.fromDate(DateTime.now()),
     }, SetOptions(merge: true));
   }

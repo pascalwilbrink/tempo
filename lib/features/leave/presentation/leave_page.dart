@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../settings/application/settings_providers.dart';
 import '../application/leave_providers.dart';
 import '../domain/leave_allowance.dart';
 import '../domain/leave_balance.dart';
@@ -111,7 +112,7 @@ class _LeavePageState extends ConsumerState<LeavePage> {
       builder: (dialogContext) => AlertDialog(
         title: Text('Remove ${day.type.shortLabel} day?'),
         content: Text(
-          '${DateFormat.yMMMMEEEEd().format(day.date)}'
+          '${ref.read(settingsProvider).dateFormat.format(day.date)}'
           '${day.note == null ? '' : '\n${day.note}'}',
         ),
         actions: [
@@ -151,7 +152,7 @@ class _LeavePageState extends ConsumerState<LeavePage> {
       allowance: allowance?.daysFor(type) ?? 0,
       days: days,
       today: now,
-      hoursPerDay: allowance?.hoursPerDay ?? 8,
+      hoursPerDay: ref.watch(settingsProvider).hoursPerDay,
     );
 
     return Container(
@@ -913,8 +914,8 @@ class _AllowanceDialogState extends State<_AllowanceDialog> {
   late final _rnd = TextEditingController(
     text: _formatDays(widget.initial?.rndDays ?? 0),
   );
-  late final _hours = TextEditingController(
-    text: _formatDays(widget.initial?.hoursPerDay ?? 8),
+  late final _carryOver = TextEditingController(
+    text: _formatDays(widget.initial?.carryOverDays ?? 0),
   );
   String? _error;
 
@@ -922,7 +923,7 @@ class _AllowanceDialogState extends State<_AllowanceDialog> {
   void dispose() {
     _vacation.dispose();
     _rnd.dispose();
-    _hours.dispose();
+    _carryOver.dispose();
     super.dispose();
   }
 
@@ -932,17 +933,13 @@ class _AllowanceDialogState extends State<_AllowanceDialog> {
   void _submit() {
     final vacation = _parse(_vacation);
     final rnd = _parse(_rnd);
-    final hours = _parse(_hours);
-    if (vacation == null || rnd == null || hours == null) {
+    final carryOver = _parse(_carryOver);
+    if (vacation == null || rnd == null || carryOver == null) {
       setState(() => _error = 'Enter a number in every field.');
       return;
     }
-    if (vacation < 0 || rnd < 0) {
+    if (vacation < 0 || rnd < 0 || carryOver < 0) {
       setState(() => _error = 'Allowances cannot be negative.');
-      return;
-    }
-    if (hours <= 0 || hours > 24) {
-      setState(() => _error = 'Hours per day must be between 0 and 24.');
       return;
     }
     Navigator.pop(
@@ -951,7 +948,7 @@ class _AllowanceDialogState extends State<_AllowanceDialog> {
         year: widget.year,
         vacationDays: vacation,
         rndDays: rnd,
-        hoursPerDay: hours,
+        carryOverDays: carryOver,
       ),
     );
   }
@@ -979,7 +976,11 @@ class _AllowanceDialogState extends State<_AllowanceDialog> {
           const SizedBox(height: 12),
           _field(_rnd, 'R&D days', 'Learning and exploration days per year'),
           const SizedBox(height: 12),
-          _field(_hours, 'Hours per day', 'Used to show remaining hours'),
+          _field(
+            _carryOver,
+            'Carry-over from ${widget.year - 1}',
+            "Added to this year's vacation allowance",
+          ),
           if (_error != null) ...[
             const SizedBox(height: 12),
             Text(_error!, style: const TextStyle(color: Color(0xFFCE5252))),

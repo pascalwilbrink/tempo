@@ -50,7 +50,7 @@ lib/
 
 Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
 `clients`, `templates`, `leave` (vacation + R&D allowances), `timesheets`
-(importing external timesheet files).
+(importing external timesheet files), `settings`.
 
 ### Domain model
 
@@ -58,11 +58,15 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   billable flag, optional hourly rate, archived flag) → `TimeEntry` (has
   `assignmentId`, `startedAt`, nullable `endedAt` = running, `TimeEntryType`).
 - `TimeEntryTemplate` plus per-weekday default templates.
-- `LeaveAllowance` (per year: vacation days, R&D days, hours per day) and
+- `UserSettings` (`features/settings/domain/user_settings.dart`): working
+  days, hours per day, weekly hours, daily reminder, date format, 12/24-hour
+  clock. Read it through `settingsProvider` (defaults while loading); it is
+  the single source for hours per day (leave hours, expected hours).
+- `LeaveAllowance` (per year: vacation days, R&D days, carry-over days) and
   `LeaveDay` (one booked date, `LeaveType.vacation` or `rnd`). Balance math
   lives in `LeaveBalance.compute` (`features/leave/domain/leave_balance.dart`):
   days up to today are *used*, later days are *planned*; both reduce
-  *remaining*.
+  *remaining*. `daysFor(vacation)` includes the carry-over.
 - `TimeEntryType` enum stores snake_case values in Firestore via
   `storageValue` / `fromStorageValue` (unknown values fall back to `worked`).
   Keep these mappings in sync when adding types.
@@ -98,7 +102,8 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
 
 - All data is scoped per user: `users/{uid}/<collection>`. Collections:
   `clients`, `projects`, `assignments`, `timeEntries`, `timeEntryTemplates`,
-  `preferences/weekdayDefaults`, `leaveAllowances/{year}` and
+  `preferences/weekdayDefaults`, `preferences/settings`,
+  `leaveAllowances/{year}` and
   `leaveDays/{yyyy-MM-dd}` (date as doc id, so one booking per day; queried
   by an int `year` field).
 - Repositories throw `StateError` when no user is signed in and
@@ -122,9 +127,9 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
 - Web uses `signInWithPopup`; Android uses `signInWithProvider`.
 - New pages: add a `GoRoute` inside the `ShellRoute` in `router.dart` and a
   `_NavItem` in `app_shell.dart` (update the `selected` index logic too).
-  Sidebar items without routes (Reports, Settings) are
-  placeholders. The sidebar's vacation balance card reads
-  `currentVacationBalanceProvider`.
+  "Reports & analytics" is still a placeholder. The sidebar's vacation
+  balance card reads `currentVacationBalanceProvider`; the daily reminder
+  banner (`ReminderBanner`) sits under the top bar.
 
 ## Code style
 
@@ -137,8 +142,8 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
 
 ## Testing
 
-Tests live in `test/` mirroring `lib/features/...`, currently covering
-domain models only. Firestore repositories are not unit-tested; if adding
+Tests live in `test/` mirroring `lib/features/...`, mostly domain logic plus
+a few widget tests that override Riverpod providers with fakes. Firestore repositories are not unit-tested; if adding
 tests for them, inject fakes via the constructor (`firestore:`, `auth:`).
 
 ## Release & secrets
