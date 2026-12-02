@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../settings/application/settings_providers.dart';
 import '../application/budget_providers.dart';
 import '../domain/expense.dart';
+import '../domain/expense_email_template.dart';
 import '../domain/money.dart';
 
 const _muted = Color(0xFF858A9A);
@@ -50,6 +51,7 @@ class _SendExpenseDialogState extends ConsumerState<SendExpenseDialog> {
   // Runs straight from the click: on web, Google's permission popup is only
   // allowed then.
   Future<void> _send(String to) async {
+    final settings = ref.read(settingsProvider);
     setState(() {
       _sending = true;
       _error = null;
@@ -57,7 +59,18 @@ class _SendExpenseDialogState extends ConsumerState<SendExpenseDialog> {
     try {
       await ref
           .read(expenseMailerProvider)
-          .send(widget.expense, to: to, budgetName: widget.budgetName);
+          .send(
+            widget.expense,
+            to: to,
+            budgetName: widget.budgetName,
+            template: ExpenseEmailTemplate(
+              subject:
+                  settings.expenseEmailSubject ??
+                  ExpenseEmailTemplate.defaultSubject,
+              body:
+                  settings.expenseEmailBody ?? ExpenseEmailTemplate.defaultBody,
+            ),
+          );
       if (mounted) Navigator.of(context).pop(to);
     } catch (error) {
       if (mounted) {

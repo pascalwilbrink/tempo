@@ -1,6 +1,7 @@
 import '../data/gmail_sender.dart';
 import '../domain/budget_repository.dart';
 import '../domain/expense.dart';
+import '../domain/expense_email_template.dart';
 import '../domain/expense_mail.dart';
 
 /// Emails an expense with its receipt from the user's Gmail and records
@@ -21,6 +22,7 @@ class ExpenseMailer {
     Expense expense, {
     required String to,
     required String budgetName,
+    ExpenseEmailTemplate template = ExpenseEmailTemplate.defaults,
   }) async {
     final receipt = expense.receipt;
     if (receipt == null) {
@@ -33,6 +35,7 @@ class ExpenseMailer {
       expense: expense,
       budgetName: budgetName,
       receiptBytes: bytes,
+      template: template,
     );
     final id = await _gmail.send(mail.toGmailRaw());
     await _repository.markEmailed(expense, to: to, messageId: id);
