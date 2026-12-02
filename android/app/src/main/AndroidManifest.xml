@@ -26,6 +26,18 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Notifications FCM shows itself use the logo silhouette in the
+             brand blue (Tempo builds its reminder notifications itself, see
+             AndroidNotifications). -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_tempo" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/tempo_blue" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="reminders" />
         <!-- Push notifications register devices by their Firebase
              Installation ID (FirebaseMessaging.register), which the
              Android SDK only allows when this is on. -->

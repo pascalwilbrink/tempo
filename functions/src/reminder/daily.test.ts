@@ -70,6 +70,8 @@ describe('buildDailyReminder', () => {
       title: 'Log today’s hours',
       body: 'Nothing is logged for today yet.',
       route: '/time-tracking',
+      // Android shows a "Default hours" button for this one.
+      defaultHours: true,
     });
   });
 

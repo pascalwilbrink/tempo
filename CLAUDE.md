@@ -276,6 +276,24 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   generated `web/` (copy it yourself for local runs).
   Android needs `firebase_messaging_installation_id_enabled` set to true in
   `AndroidManifest.xml` for this registration ("API disabled" otherwise).
+- Android reminder notifications are built by the app
+  (`notifications/data/android_notifications.dart`,
+  `flutter_local_notifications`): `sendReminders` sends Android devices
+  data-only messages (`title`, `body`, `route`, `kind`, `defaultHours`; see
+  `functions/src/reminder/push.ts`), and `AndroidNotifications` shows them
+  with the logo (small icon `drawable-*/ic_stat_tempo`, a white silhouette;
+  large icon `drawable-nodpi/ic_notification_large`; both kept from resource
+  shrinking by `res/raw/keep.xml`) and actions: "Open Tempo", and on the
+  log-hours reminder "Default hours", which logs the weekday's default
+  template without opening the app (`DefaultHoursService`,
+  `templates/domain/default_hours.dart`: needs a default template with an
+  active assignment and nothing logged today) and updates the notification.
+  The background handlers (`firebaseMessagingBackgroundHandler`,
+  `notificationActionBackgroundHandler`) run in their own isolate and
+  initialize Firebase themselves. Needs core library desugaring in
+  `android/app/build.gradle.kts`. Web keeps FCM notification messages.
+  `android-build.yml` builds the APK on PRs touching `android/` or
+  dependencies.
 
 ## Firebase backend (rules, functions, storage)
 

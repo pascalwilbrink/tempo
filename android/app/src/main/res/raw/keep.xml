@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Release builds strip resources only Dart code refers to; keep the
+     notification icons (used by AndroidNotifications by name). -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_stat_tempo,@drawable/ic_notification_large" />

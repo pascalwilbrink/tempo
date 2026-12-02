@@ -7,6 +7,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 
 import '../domain/push_registration.dart';
+import 'android_notifications.dart';
 
 /// Web push key (Firebase console → Project settings → Cloud Messaging →
 /// Web Push certificates). Public; passed at build time with
@@ -126,13 +127,30 @@ class FirebasePushRegistration implements PushRegistration {
   }
 
   @override
-  Stream<String> get openedRoutes async* {
-    final initial = await _messaging.getInitialMessage();
-    final route = initial?.data['route'];
-    if (route is String) yield route;
-    yield* FirebaseMessaging.onMessageOpenedApp
-        .map((message) => message.data['route'])
-        .where((route) => route is String)
-        .cast<String>();
+  Stream<String> get openedRoutes {
+    // FCM-shown notifications (web), and on Android the ones Tempo shows
+    // itself (`AndroidNotifications`).
+    final controller = StreamController<String>();
+    final subscriptions = <StreamSubscription<String>>[];
+    controller.onListen = () async {
+      final initial = await _messaging.getInitialMessage();
+      final route = initial?.data['route'];
+      if (route is String) controller.add(route);
+      subscriptions
+        ..add(
+          FirebaseMessaging.onMessageOpenedApp
+              .map((message) => message.data['route'])
+              .where((route) => route is String)
+              .cast<String>()
+              .listen(controller.add),
+        )
+        ..add(AndroidNotifications.openedRoutes.listen(controller.add));
+    };
+    controller.onCancel = () async {
+      for (final subscription in subscriptions) {
+        await subscription.cancel();
+      }
+    };
+    return controller.stream;
   }
 }

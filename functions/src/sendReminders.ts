@@ -16,6 +16,7 @@ import {
   type ReminderMessage,
 } from './reminder/daily';
 import { decideExpenseReminder, isoWeekKey } from './reminder/expenses';
+import { pushMessage } from './reminder/push';
 import { localDateKey } from './timesheet/days';
 
 /** FCM errors meaning the device is gone; its record is removed. */
@@ -119,7 +120,7 @@ export const sendReminders = onSchedule(
       });
       if ('skip' in decision) {
         logger.info(`Daily reminder skipped: ${decision.skip}`, at);
-      } else if (await push('Daily', decision.send, 'tempo-daily-reminder', at)) {
+      } else if (await push('Daily', decision.send, 'daily', at)) {
         await stateRef.set(
           { lastSentDate: today.dateKey, updatedAt: Timestamp.fromDate(now) },
           { merge: true },
@@ -147,7 +148,7 @@ export const sendReminders = onSchedule(
     if ('skip' in expenseDecision) {
       logger.info(`Expense reminder skipped: ${expenseDecision.skip}`, at);
     } else if (
-      await push('Expense', expenseDecision.send, 'tempo-expense-reminder', at)
+      await push('Expense', expenseDecision.send, 'expense', at)
     ) {
       await stateRef.set(
         {
@@ -175,20 +176,22 @@ function pusher(
 ) {
   const fids = devices.docs.map((doc) => doc.id);
   return async (
-    kind: string,
+    label: string,
     message: ReminderMessage,
-    tag: string,
+    kind: 'daily' | 'expense',
     at: Record<string, string>,
   ): Promise<boolean> => {
     const link = `${appUrl.value().replace(/\/?$/, '/')}#${message.route}`;
     const result = await getMessaging().sendEach(
-      fids.map((fid) => ({
-        fid,
-        notification: { title: message.title, body: message.body },
-        data: { route: message.route },
-        android: { notification: { tag } },
-        webpush: { fcmOptions: { link }, notification: { tag } },
-      })),
+      devices.docs.map((doc) =>
+        pushMessage({
+          fid: doc.id,
+          platform: doc.get('platform'),
+          message,
+          kind,
+          link,
+        }),
+      ),
     );
     const gone = result.responses.flatMap((response, index) =>
       !response.success && GONE.has(response.error?.code ?? '')
@@ -200,7 +203,7 @@ function pusher(
     );
     for (const [index, response] of result.responses.entries()) {
       if (!response.success && !GONE.has(response.error?.code ?? '')) {
-        logger.warn(`${kind} reminder push failed`, {
+        logger.warn(`${label} reminder push failed`, {
           device: index,
           error: response.error,
         });
@@ -215,10 +218,10 @@ function pusher(
       sentAt: now.toISOString(),
     };
     if (result.successCount > 0) {
-      logger.info(`${kind} reminder sent`, summary);
+      logger.info(`${label} reminder sent`, summary);
       return true;
     }
-    logger.warn(`${kind} reminder reached no device`, summary);
+    logger.warn(`${label} reminder reached no device`, summary);
     return false;
   };
 }
