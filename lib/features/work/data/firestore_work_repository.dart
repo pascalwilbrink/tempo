@@ -94,7 +94,9 @@ class FirestoreWorkRepository implements WorkRepository {
     String? description,
     required bool isBillable,
     double? hourlyRate,
+    double? budgetHours,
   }) async {
+    _checkBudget(budgetHours);
     if (hourlyRate != null && hourlyRate < 0) {
       throw ArgumentError.value(
         hourlyRate,
@@ -112,6 +114,7 @@ class FirestoreWorkRepository implements WorkRepository {
       'description': normalizedDescription,
       'isBillable': isBillable,
       'hourlyRate': hourlyRate,
+      'budgetHours': budgetHours,
       'isArchived': false,
       'createdAt': Timestamp.fromDate(now),
       'updatedAt': Timestamp.fromDate(now),
@@ -123,6 +126,7 @@ class FirestoreWorkRepository implements WorkRepository {
       description: normalizedDescription,
       isBillable: isBillable,
       hourlyRate: hourlyRate,
+      budgetHours: budgetHours,
       isArchived: false,
       createdAt: now,
       updatedAt: now,
@@ -138,12 +142,14 @@ class FirestoreWorkRepository implements WorkRepository {
         'Rate cannot be negative.',
       );
     }
+    _checkBudget(assignment.budgetHours);
     await _assignments.doc(assignment.id).update({
       'projectId': assignment.projectId,
       'name': _requiredName(assignment.name),
       'description': _normalize(assignment.description),
       'isBillable': assignment.isBillable,
       'hourlyRate': assignment.hourlyRate,
+      'budgetHours': assignment.budgetHours,
       'updatedAt': Timestamp.fromDate(DateTime.now()),
     });
   }
@@ -181,10 +187,21 @@ class FirestoreWorkRepository implements WorkRepository {
       description: data['description'] as String?,
       isBillable: data['isBillable'] as bool? ?? true,
       hourlyRate: (data['hourlyRate'] as num?)?.toDouble(),
+      budgetHours: (data['budgetHours'] as num?)?.toDouble(),
       isArchived: data['isArchived'] as bool? ?? false,
       createdAt: (data['createdAt'] as Timestamp).toDate(),
       updatedAt: (data['updatedAt'] as Timestamp).toDate(),
     );
+  }
+
+  void _checkBudget(double? budgetHours) {
+    if (budgetHours != null && budgetHours <= 0) {
+      throw ArgumentError.value(
+        budgetHours,
+        'budgetHours',
+        'Budget must be more than zero hours.',
+      );
+    }
   }
 
   String _requiredName(String name) {
