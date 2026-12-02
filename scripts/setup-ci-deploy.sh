@@ -35,12 +35,22 @@ for role in \
 done
 
 # 2. Deploying functions that run as the functions' own service account.
-echo "Letting ${CI_SA} deploy functions that run as ${FUNCTIONS_SA}..."
-gcloud iam service-accounts add-iam-policy-binding "${FUNCTIONS_SA}" \
-  --project="${PROJECT_ID}" \
-  --member="serviceAccount:${CI_SA}" \
-  --role="roles/iam.serviceAccountUser" \
-  --quiet >/dev/null
+#    The Firebase CLI also checks for this on the App Engine default
+#    account before every functions deploy, although no function runs as
+#    it, so that one is granted too when it exists.
+APPSPOT_SA="${PROJECT_ID}@appspot.gserviceaccount.com"
+for sa in "${FUNCTIONS_SA}" "${APPSPOT_SA}"; do
+  if ! gcloud iam service-accounts describe "${sa}" --project="${PROJECT_ID}" >/dev/null 2>&1; then
+    echo "No ${sa}; skipping."
+    continue
+  fi
+  echo "Letting ${CI_SA} act as ${sa} for deploys..."
+  gcloud iam service-accounts add-iam-policy-binding "${sa}" \
+    --project="${PROJECT_ID}" \
+    --member="serviceAccount:${CI_SA}" \
+    --role="roles/iam.serviceAccountUser" \
+    --quiet >/dev/null
+done
 
 # 3. The cleanup policy for old function images, which the Firebase CLI
 #    otherwise sets up itself (and that needs more access than CI has).
