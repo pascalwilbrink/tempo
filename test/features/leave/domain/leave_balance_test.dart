@@ -124,6 +124,16 @@ void main() {
       expect(dates.last, DateTime(2026, 12, 20));
     });
 
+    test('skips excluded dates such as public holidays', () {
+      final dates = datesInRange(
+        DateTime(2026, 12, 24),
+        DateTime(2026, 12, 28),
+        excluded: {DateTime(2026, 12, 25)},
+      );
+
+      expect(dates, [DateTime(2026, 12, 24), DateTime(2026, 12, 28)]);
+    });
+
     test('returns nothing for a reversed range', () {
       expect(datesInRange(DateTime(2026, 1, 2), DateTime(2026, 1, 1)), isEmpty);
     });

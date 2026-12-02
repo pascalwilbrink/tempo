@@ -4,6 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../features/auth/data/firebase_auth_service.dart';
 import '../features/leave/application/leave_providers.dart';
+import '../features/settings/application/settings_providers.dart';
+import '../features/settings/domain/user_settings.dart';
+import '../features/settings/presentation/reminder_banner.dart';
 
 class AppShell extends ConsumerWidget {
   const AppShell({required this.child, super.key});
@@ -23,6 +26,8 @@ class AppShell extends ConsumerWidget {
         ? 5
         : location.startsWith('/templates')
         ? 6
+        : location.startsWith('/settings')
+        ? 8
         : (location.startsWith('/projects') ||
               location.startsWith('/assignments'))
         ? 3
@@ -43,6 +48,7 @@ class AppShell extends ConsumerWidget {
                   child: Column(
                     children: [
                       _TopBar(compact: compact, onSignOut: signOut),
+                      const ReminderBanner(),
                       Expanded(child: child),
                     ],
                   ),
@@ -56,13 +62,14 @@ class AppShell extends ConsumerWidget {
   }
 }
 
-class _TopBar extends StatelessWidget {
+class _TopBar extends ConsumerWidget {
   const _TopBar({required this.compact, required this.onSignOut});
   final bool compact;
   final VoidCallback onSignOut;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final dateFormat = ref.watch(settingsProvider).dateFormat;
     return Container(
       height: 66,
       padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -80,7 +87,11 @@ class _TopBar extends StatelessWidget {
               ),
             ),
           Text(
-            MaterialLocalizations.of(context).formatFullDate(DateTime.now()),
+            dateFormat == DateDisplayFormat.medium
+                ? MaterialLocalizations.of(
+                    context,
+                  ).formatFullDate(DateTime.now())
+                : dateFormat.format(DateTime.now()),
             style: const TextStyle(color: Color(0xFF777D8E), fontSize: 13),
           ),
           const Spacer(),
@@ -205,7 +216,12 @@ class _Sidebar extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           const _SectionLabel('PREFERENCES'),
-          _NavItem(icon: Icons.tune, label: 'Settings', onTap: () {}),
+          _NavItem(
+            icon: Icons.tune,
+            label: 'Settings',
+            selected: selectedIndex == 8,
+            onTap: () => context.go('/settings'),
+          ),
           const Spacer(),
           const _VacationBalanceCard(),
           const Padding(

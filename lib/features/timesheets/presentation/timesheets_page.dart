@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../clients/domain/client.dart';
+import '../../holidays/application/public_holiday_providers.dart';
+import '../../settings/application/settings_providers.dart';
+import '../../settings/domain/user_settings.dart';
 import '../../time_tracking/application/time_tracking_providers.dart';
 import '../../time_tracking/domain/time_entry.dart';
 import '../../work/application/work_providers.dart';
@@ -10,8 +13,6 @@ import '../../work/domain/assignment.dart';
 import '../../work/domain/project.dart';
 import 'timesheet_import_dialog.dart';
 import 'timesheet_styles.dart';
-
-const _hoursPerWorkday = 8.0;
 
 class TimesheetsPage extends ConsumerStatefulWidget {
   const TimesheetsPage({super.key});
@@ -53,7 +54,7 @@ class _TimesheetsPageState extends ConsumerState<TimesheetsPage> {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Delete entry?'),
         content: Text(
-          '${DateFormat.yMMMEd().format(entry.startedAt)} · '
+          '${ref.read(settingsProvider).dateFormat.format(entry.startedAt)} · '
           '${formatHours(entry.duration.inMinutes / 60)} '
           '${entry.type.label.toLowerCase()}',
         ),
@@ -107,7 +108,12 @@ class _TimesheetsPageState extends ConsumerState<TimesheetsPage> {
               children: [
                 const _Header(),
                 const SizedBox(height: 24),
-                _Stats(month: _month, entries: monthEntries),
+                _Stats(
+                  month: _month,
+                  entries: monthEntries,
+                  settings: ref.watch(settingsProvider),
+                  holidays: ref.watch(publicHolidayDatesProvider(_month.year)),
+                ),
                 const SizedBox(height: 16),
                 SectionCard(
                   child: Column(
@@ -210,23 +216,23 @@ class _Header extends StatelessWidget {
 }
 
 class _Stats extends StatelessWidget {
-  const _Stats({required this.month, required this.entries});
+  const _Stats({
+    required this.month,
+    required this.entries,
+    required this.settings,
+    required this.holidays,
+  });
 
   final DateTime month;
   final List<TimeEntry> entries;
+  final UserSettings settings;
+  final Set<DateTime> holidays;
 
   @override
   Widget build(BuildContext context) {
     final today = DateTime.now();
     final todayDate = DateTime(today.year, today.month, today.day);
-    final workdays = [
-      for (
-        var day = month;
-        day.month == month.month;
-        day = DateTime(day.year, day.month, day.day + 1)
-      )
-        if (day.weekday < DateTime.saturday) day,
-    ];
+    final workdays = settings.workingDaysInMonth(month, holidays: holidays);
     final loggedDates = {
       for (final entry in entries)
         DateTime(
@@ -239,7 +245,7 @@ class _Stats extends StatelessWidget {
       0,
       (sum, entry) => sum + entry.duration.inMinutes / 60,
     );
-    final expected = workdays.length * _hoursPerWorkday;
+    final expected = settings.expectedHoursInMonth(month, holidays: holidays);
     final elapsed = workdays.where((day) => !day.isAfter(todayDate)).toList();
     final missing = elapsed.where((day) => !loggedDates.contains(day)).length;
     final registered = workdays.where(loggedDates.contains).length;

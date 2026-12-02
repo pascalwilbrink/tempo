@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/data/firebase_auth_service.dart';
 import '../../clients/application/client_providers.dart';
+import '../../settings/application/settings_providers.dart';
 import '../data/firestore_leave_repository.dart';
 import '../domain/leave_allowance.dart';
 import '../domain/leave_balance.dart';
@@ -36,9 +37,9 @@ final currentVacationBalanceProvider = Provider.autoDispose<LeaveBalance?>((
   if (allowance == null || days == null) return null;
   return LeaveBalance.compute(
     type: LeaveType.vacation,
-    allowance: allowance.vacationDays,
+    allowance: allowance.daysFor(LeaveType.vacation),
     days: days,
     today: now,
-    hoursPerDay: allowance.hoursPerDay,
+    hoursPerDay: ref.watch(settingsProvider).hoursPerDay,
   );
 });

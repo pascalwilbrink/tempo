@@ -6,16 +6,30 @@ class LeaveAllowance {
     required this.year,
     required this.vacationDays,
     required this.rndDays,
-    this.hoursPerDay = 8,
+    this.carryOverDays = 0,
   });
 
   final int year;
   final double vacationDays;
   final double rndDays;
-  final double hoursPerDay;
+
+  /// Vacation days carried over from the previous year. Added to
+  /// [vacationDays] when computing the balance.
+  final double carryOverDays;
 
   double daysFor(LeaveType type) => switch (type) {
-    LeaveType.vacation => vacationDays,
+    LeaveType.vacation => vacationDays + carryOverDays,
     LeaveType.rnd => rndDays,
   };
+
+  LeaveAllowance copyWith({
+    double? vacationDays,
+    double? rndDays,
+    double? carryOverDays,
+  }) => LeaveAllowance(
+    year: year,
+    vacationDays: vacationDays ?? this.vacationDays,
+    rndDays: rndDays ?? this.rndDays,
+    carryOverDays: carryOverDays ?? this.carryOverDays,
+  );
 }
