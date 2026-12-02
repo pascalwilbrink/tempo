@@ -14,6 +14,8 @@ import 'package:tempo/features/settings/domain/user_settings.dart';
 import 'package:tempo/features/time_tracking/application/time_tracking_providers.dart';
 import 'package:tempo/features/time_tracking/domain/time_entry.dart';
 
+import '../helpers/fake_push_registration.dart';
+
 GoRouter _router() => GoRouter(
   routes: [
     ShellRoute(
@@ -43,6 +45,7 @@ Future<void> _pump(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        pushRegistrationProvider.overrideWithValue(FakePushRegistration()),
         authStateProvider.overrideWith((ref) => Stream.value(null)),
         notificationsProvider.overrideWithValue(notifications),
         timeEntriesProvider.overrideWith(

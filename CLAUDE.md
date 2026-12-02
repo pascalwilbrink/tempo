@@ -209,9 +209,19 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   month picker (opens `/timesheets?month=yyyy-MM`), notifications bell,
   account menu, "Add time". Notifications are derived from the user's data
   by `buildNotifications` (`features/notifications/`): forgotten timer,
-  nothing logged today, missing workdays, assignments near/over budget,
-  no leave allowance. Shell behaviour is tested in
-  `test/app/app_shell_test.dart`.
+  nothing logged today, missing workdays, last month's timesheet not
+  generated yet, assignments near/over budget, no leave allowance. Shell
+  behaviour is tested in `test/app/app_shell_test.dart`.
+- Push notifications: devices register in `users/{uid}/devices/{fid}`
+  (Firebase Installation ID) through `PushRegistration`
+  (`notifications/data/firebase_push_registration.dart`); Settings →
+  Reminders has the "Turn on" button (browsers only prompt after a click),
+  and `PushListener` in the shell re-registers silently and opens the route
+  of a tapped notification. Widget tests override `pushRegistrationProvider`
+  with `test/helpers/fake_push_registration.dart`. Web needs the
+  `FCM_VAPID_KEY` dart-define (repository variable in `deploy-web.yml`) and
+  `web_static/firebase-messaging-sw.js`, which the deploy copies into the
+  generated `web/` (copy it yourself for local runs).
 
 ## Firebase backend (rules, functions, storage)
 
@@ -252,6 +262,15 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   fixture as the template. In the app: `TimesheetGenerator`
   (`CloudTimesheetGenerator`, `timesheetGeneratorProvider`) and the
   "Generate" button on `/timesheets` (`generate_timesheet_dialog.dart`).
+- `sendReminders` (scheduled, every 15 minutes): once past the reminder
+  time (settings `reminderMinute`, only when `reminderEnabled`), on a
+  working day that isn't a public holiday, pushes to all devices when
+  nothing is logged and the day isn't booked leave, and on the month's last
+  workday when no timesheet was generated. Decisions live in
+  `reminder/daily.ts`; `preferences/reminderState.lastSentDate` keeps it to
+  once a day; devices FCM reports as gone are removed. Needs
+  `roles/firebasecloudmessaging.admin` on the functions' service account
+  (in `scripts/setup-private-bucket.sh`). Param `APP_URL` is the link target.
 - The OpenValue template (with the logo and signature embedded as images)
   lives **only** in the private bucket `gs://tempo-76169-private`
   (functions-only read; created by `scripts/setup-private-bucket.sh`).

@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../features/auth/data/firebase_auth_service.dart';
 import '../features/clients/domain/client_stats.dart';
 import '../features/leave/application/leave_providers.dart';
+import '../features/notifications/presentation/push_listener.dart';
 import '../features/notifications/application/notification_providers.dart';
 import '../features/notifications/domain/app_notification.dart';
 import '../features/settings/application/settings_providers.dart';
@@ -126,36 +127,38 @@ class AppShell extends ConsumerWidget {
         : 0;
     final collapsed = ref.watch(sidebarCollapsedProvider);
 
-    return SafeArea(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final compact = constraints.maxWidth < 850;
-          final sidebar = _Sidebar(selectedIndex: selected);
-          return Scaffold(
-            drawer: compact ? Drawer(child: sidebar) : null,
-            body: Row(
-              children: [
-                if (!compact && !collapsed)
-                  Container(
-                    width: 248,
-                    decoration: const BoxDecoration(
-                      border: Border(right: BorderSide(color: _border)),
+    return PushListener(
+      child: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxWidth < 850;
+            final sidebar = _Sidebar(selectedIndex: selected);
+            return Scaffold(
+              drawer: compact ? Drawer(child: sidebar) : null,
+              body: Row(
+                children: [
+                  if (!compact && !collapsed)
+                    Container(
+                      width: 248,
+                      decoration: const BoxDecoration(
+                        border: Border(right: BorderSide(color: _border)),
+                      ),
+                      child: sidebar,
                     ),
-                    child: sidebar,
+                  Expanded(
+                    child: Column(
+                      children: [
+                        _TopBar(compact: compact),
+                        const ReminderBanner(),
+                        Expanded(child: child),
+                      ],
+                    ),
                   ),
-                Expanded(
-                  child: Column(
-                    children: [
-                      _TopBar(compact: compact),
-                      const ReminderBanner(),
-                      Expanded(child: child),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }

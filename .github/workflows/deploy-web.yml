@@ -23,9 +23,16 @@ jobs:
         with:
           channel: stable
       - name: Generate web platform
-        run: flutter create . --platforms web
+        run: |
+          flutter create . --platforms web
+          cp web_static/firebase-messaging-sw.js web/
       - run: flutter pub get
-      - run: flutter build web --release --base-href /tempo/
+      # FCM_VAPID_KEY (repository variable): the public web push key from
+      # Firebase console > Project settings > Cloud Messaging. Without it the
+      # app builds fine but can't receive push notifications in the browser.
+      - run: flutter build web --release --base-href /tempo/ --dart-define=FCM_VAPID_KEY="$FCM_VAPID_KEY"
+        env:
+          FCM_VAPID_KEY: ${{ vars.FCM_VAPID_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web

@@ -51,3 +51,9 @@ export const timeZone = defineString('TIME_ZONE', {
   default: 'Europe/Amsterdam',
   description: 'IANA time zone used to put entries on a day.',
 });
+
+/** The web app's address; push notifications link into it. */
+export const appUrl = defineString('APP_URL', {
+  default: 'https://pascalwilbrink.github.io/tempo/',
+  description: 'Public URL of the Tempo web app.',
+});

@@ -8,6 +8,8 @@ import '../../holidays/application/public_holiday_providers.dart';
 import '../../holidays/presentation/manage_holidays_dialog.dart';
 import '../../leave/application/leave_providers.dart';
 import '../../leave/domain/leave_allowance.dart';
+import '../../notifications/application/notification_providers.dart';
+import '../../notifications/domain/push_registration.dart';
 import '../application/settings_providers.dart';
 import '../domain/user_settings.dart';
 
@@ -466,7 +468,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       ),
       _SettingRow(
         title: 'Reminder time',
-        subtitle: 'We’ll show an in-app reminder from this time',
+        subtitle: 'From this time: a banner in the app and a push notification',
         control: OutlinedButton.icon(
           onPressed: _draft.reminderEnabled
               ? () async {
@@ -506,14 +508,17 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               : null,
         ),
       ),
+      const _PushRow(),
       const Padding(
         padding: EdgeInsets.only(top: 16),
         child: _InfoBox(
           icon: Icons.notifications_none,
           text:
-              'Reminders appear in the app when you visit and nothing is '
-              'logged yet that day. Background notifications can be '
-              'connected later.',
+              'Push notifications come at the end of working days that '
+              'aren’t public holidays or leave, when nothing is logged yet. '
+              'On the last workday of the month they also remind you to '
+              'generate your timesheet. Turn on the daily reminder and save '
+              'for them to be sent.',
         ),
       ),
     ];
@@ -698,6 +703,73 @@ class _Card extends StatelessWidget {
     ),
     child: child,
   );
+}
+
+/// Push notifications on this device: status, and a button to turn them
+/// on (browsers only show the permission prompt after a click).
+class _PushRow extends ConsumerStatefulWidget {
+  const _PushRow();
+
+  @override
+  ConsumerState<_PushRow> createState() => _PushRowState();
+}
+
+class _PushRowState extends ConsumerState<_PushRow> {
+  bool _busy = false;
+
+  Future<void> _run(
+    Future<Object?> Function(PushRegistration push) action,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      await action(ref.read(pushRegistrationProvider));
+    } catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Could not change notifications: $error')),
+      );
+    } finally {
+      ref.invalidate(pushStatusProvider);
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final status = ref.watch(pushStatusProvider);
+    final subtitle = switch (status.valueOrNull) {
+      null => 'Checking this device…',
+      PushStatus.enabled => 'On for this device',
+      PushStatus.notRegistered =>
+        'Get the reminder on this device, even '
+            'when Tempo is closed',
+      PushStatus.denied =>
+        'Blocked: allow notifications for Tempo in your '
+            'browser or system settings',
+      PushStatus.unsupported => 'Not available on this device',
+    };
+    final Widget control = switch (status.valueOrNull) {
+      PushStatus.enabled => OutlinedButton(
+        onPressed: _busy ? null : () => _run((push) => push.disable()),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: _ink,
+          side: const BorderSide(color: _border),
+        ),
+        child: const Text('Turn off'),
+      ),
+      PushStatus.notRegistered => FilledButton.icon(
+        onPressed: _busy ? null : () => _run((push) => push.enable()),
+        icon: const Icon(Icons.notifications_active_outlined, size: 16),
+        label: const Text('Turn on'),
+      ),
+      _ => const SizedBox.shrink(),
+    };
+    return _SettingRow(
+      title: 'Push notifications',
+      subtitle: subtitle,
+      control: control,
+    );
+  }
 }
 
 class _SettingRow extends StatelessWidget {
