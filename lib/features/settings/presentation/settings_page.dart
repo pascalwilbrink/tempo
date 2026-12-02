@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/data/firebase_auth_service.dart';
+import '../../budgets/presentation/budget_settings.dart';
 import '../../holidays/application/public_holiday_providers.dart';
 import '../../holidays/presentation/manage_holidays_dialog.dart';
 import '../../leave/application/leave_providers.dart';
@@ -29,6 +30,10 @@ enum _Section {
   ),
   reminders('Reminders', 'A daily nudge to log your hours.'),
   leave('Leave allowances', 'Your vacation and R&D hours for this year.'),
+  budgets(
+    'Budgets',
+    'Yearly budgets you spend from, such as R&D or working from home.',
+  ),
   preferences('Preferences', 'How dates and times appear across Tempo.');
 
   const _Section(this.title, this.subtitle);
@@ -298,6 +303,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       _Section.schedule => _scheduleRows(),
       _Section.reminders => _reminderRows(),
       _Section.leave => _leaveRows(),
+      _Section.budgets => [const BudgetSettings()],
       _Section.preferences => _preferenceRows(),
     };
     return _Card(
@@ -320,7 +326,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           const SizedBox(height: 16),
           const Divider(height: 1, color: _border),
           ...rows,
-          if (_section != _Section.profile) _footer(),
+          // Profile and Budgets save straight away; the rest is a draft.
+          if (_section != _Section.profile && _section != _Section.budgets)
+            _footer(),
         ],
       ),
     );

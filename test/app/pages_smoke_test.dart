@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tempo/features/auth/data/firebase_auth_service.dart';
+import 'package:tempo/features/budgets/application/budget_providers.dart';
+import 'package:tempo/features/budgets/domain/budget.dart';
+import 'package:tempo/features/budgets/domain/expense.dart';
+import 'package:tempo/features/budgets/presentation/budgets_page.dart';
 import 'package:tempo/features/clients/application/client_providers.dart';
 import 'package:tempo/features/clients/presentation/clients_page.dart';
 import 'package:tempo/features/clients/domain/client.dart';
@@ -57,6 +61,53 @@ Widget _app(Widget page) => ProviderScope(
   overrides: [
     pushRegistrationProvider.overrideWithValue(FakePushRegistration()),
     timesheetGenerationAvailableProvider.overrideWithValue(true),
+    budgetsProvider.overrideWith(
+      (ref) => Stream.value([
+        Budget(
+          id: 'rnd',
+          name: 'Research and development with a long name',
+          description: 'Courses, conferences, books and other learning',
+          amounts: {_now.year: 500000},
+          createdAt: _t,
+          updatedAt: _t,
+        ),
+        Budget(
+          id: 'wfh',
+          name: 'Work from home',
+          amounts: {_now.year: 50000},
+          createdAt: _t,
+          updatedAt: _t,
+        ),
+      ]),
+    ),
+    expensesProvider.overrideWith(
+      (ref, year) => Stream.value([
+        Expense(
+          id: 'e1',
+          budgetId: 'rnd',
+          date: DateTime(year, 3, 2),
+          amountCents: 123456789,
+          description: 'A conference ticket with a very long description',
+          createdAt: _t,
+          updatedAt: _t,
+        ),
+        Expense(
+          id: 'e2',
+          budgetId: 'wfh',
+          date: DateTime(year, 2, 1),
+          amountCents: 4999,
+          description: 'Lamp',
+          receipt: const ExpenseReceipt(
+            fileName: 'lamp.pdf',
+            storagePath: 'x',
+            contentType: 'application/pdf',
+            size: 1,
+          ),
+          createdAt: _t,
+          updatedAt: _t,
+        ),
+      ]),
+    ),
     // A timesheet generated long ago: every entry changed since, so the
     // dashboard shows its longest status text.
     timesheetFilesProvider.overrideWith(
@@ -202,6 +253,7 @@ void main() {
     'timesheets': const TimesheetsPage(),
     'time tracking': const TimeTrackingPage(),
     'leave': const LeavePage(),
+    'budgets': const BudgetsPage(),
   };
   for (final size in const [Size(1280, 2400), Size(390, 4000)]) {
     for (final MapEntry(key: name, value: page) in pages.entries) {
