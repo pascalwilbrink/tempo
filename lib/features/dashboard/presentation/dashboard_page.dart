@@ -10,6 +10,9 @@ import 'package:intl/intl.dart';
 
 import '../../../core/theme/chart_colors.dart';
 import '../../auth/data/firebase_auth_service.dart';
+import '../../budgets/application/budget_providers.dart';
+import '../../budgets/domain/budget_balance.dart';
+import '../../budgets/domain/money.dart';
 import '../../clients/domain/client.dart';
 import '../../holidays/application/public_holiday_providers.dart';
 import '../../leave/application/leave_providers.dart';
@@ -180,6 +183,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                   _StatTiles(data: data),
                   const SizedBox(height: 16),
                   const _TimesheetCard(),
+                  const _BudgetsCard(),
                   _TwoColumns(
                     left: _WeekCard(data: data),
                     right: (stretched) =>
@@ -754,6 +758,106 @@ class _TimesheetCard extends ConsumerWidget {
               ],
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+/// This year's budgets: what's left (red when over) or, without a limit,
+/// what was spent; and how many expenses wait to be emailed. Hidden while
+/// loading and when there are no budgets.
+class _BudgetsCard extends ConsumerWidget {
+  const _BudgetsCard();
+
+  static const _danger = Color(0xFFCE5252);
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final year = DateTime.now().year;
+    final budgets = ref.watch(budgetsProvider).valueOrNull;
+    final expenses = ref.watch(expensesProvider(year)).valueOrNull;
+    if (budgets == null || expenses == null) return const SizedBox.shrink();
+    final balances = [
+      for (final budget in budgets)
+        if (!budget.isArchived)
+          BudgetBalance.compute(budget: budget, year: year, expenses: expenses),
+    ];
+    if (balances.isEmpty) return const SizedBox.shrink();
+    final notSent = balances.fold(0, (sum, b) => sum + b.notSent);
+
+    Widget row(BudgetBalance balance) {
+      final over = balance.isOverBudget;
+      final value = !balance.hasLimit
+          ? '${formatEuros(balance.spentCents)} spent'
+          : over
+          ? '${formatEuros(-balance.remainingCents)} over'
+          : '${formatEuros(balance.remainingCents)} left';
+      return Padding(
+        padding: const EdgeInsets.only(top: 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    balance.budget.name,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12, color: _ink),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  value,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: over ? _danger : _ink,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            if (balance.hasLimit)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(3),
+                child: LinearProgressIndicator(
+                  value: balance.spentFraction,
+                  minHeight: 5,
+                  backgroundColor: const Color(0xFFEAEAF2),
+                  color: over ? _danger : _purple,
+                ),
+              )
+            else
+              const Text(
+                'No limit',
+                style: TextStyle(fontSize: 10, color: _subtle),
+              ),
+          ],
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: _Card(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _CardTitle(
+              title: 'Budgets',
+              subtitle: notSent > 0
+                  ? '$year · $notSent expense${notSent == 1 ? '' : 's'} '
+                        'ready to send'
+                  : '$year',
+              action: TextButton(
+                onPressed: () => context.go('/budgets'),
+                child: const Text('View all'),
+              ),
+            ),
+            for (final balance in balances) row(balance),
+          ],
         ),
       ),
     );
