@@ -17,6 +17,11 @@ REGION="${REGION:-europe-west4}"
 FUNCTIONS_SA="${FUNCTIONS_SA:-tempo-functions@${PROJECT_ID}.iam.gserviceaccount.com}"
 CI_SA="${CI_SERVICE_ACCOUNT:?Set CI_SERVICE_ACCOUNT to the deploy service account email}"
 
+# 0. APIs the Firebase CLI uses during a deploy that CI may not enable
+#    itself: Cloud Billing, to check the project is on the Blaze plan.
+echo "Enabling the Cloud Billing API (the CLI checks the Blaze plan)..."
+gcloud services enable cloudbilling.googleapis.com --project="${PROJECT_ID}"
+
 # 1. Deploying and updating 2nd gen functions (Cloud Run underneath, with
 #    their invoker permissions), the reminder schedule, and the API checks
 #    the Firebase CLI does first.
