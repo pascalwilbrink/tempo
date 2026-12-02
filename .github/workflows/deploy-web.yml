@@ -30,9 +30,16 @@ jobs:
       # FCM_VAPID_KEY (repository variable): the public web push key from
       # Firebase console > Project settings > Cloud Messaging. Without it the
       # app builds fine but can't receive push notifications in the browser.
-      - run: flutter build web --release --base-href /tempo/ --dart-define=FCM_VAPID_KEY="$FCM_VAPID_KEY"
+      # RECAPTCHA_SITE_KEY (repository variable): the reCAPTCHA Enterprise
+      # site key registered for App Check. Without it App Check stays off and
+      # generating timesheets fails (the function requires App Check).
+      - run: >
+          flutter build web --release --base-href /tempo/
+          --dart-define=FCM_VAPID_KEY="$FCM_VAPID_KEY"
+          --dart-define=RECAPTCHA_SITE_KEY="$RECAPTCHA_SITE_KEY"
         env:
           FCM_VAPID_KEY: ${{ vars.FCM_VAPID_KEY }}
+          RECAPTCHA_SITE_KEY: ${{ vars.RECAPTCHA_SITE_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web
