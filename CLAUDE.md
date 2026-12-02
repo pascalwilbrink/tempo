@@ -49,7 +49,8 @@ lib/
 ```
 
 Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
-`clients`, `templates`, `leave` (vacation + R&D allowances).
+`clients`, `templates`, `leave` (vacation + R&D allowances), `timesheets`
+(importing external timesheet files).
 
 ### Domain model
 
@@ -65,6 +66,33 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
 - `TimeEntryType` enum stores snake_case values in Firestore via
   `storageValue` / `fromStorageValue` (unknown values fall back to `worked`).
   Keep these mappings in sync when adding types.
+
+### Timesheet importers
+
+- `TimesheetImporter` (`features/timesheets/domain/timesheet_importer.dart`)
+  is the interface: `canImport(bytes)` (never throws) and `import(bytes)`
+  returning a format-neutral `ImportedTimesheet` (days with hours per
+  `TimeEntryType`, kilometers, description). Failures throw
+  `TimesheetImportException`.
+- Register implementations in `timesheetImportersProvider`;
+  `detectTimesheetImporter` picks the first that recognises a file.
+- `OpenValueTimesheetImporter` reads OpenValue "Urenverantwoording" `.xlsx`
+  files. It finds cells by their Dutch labels (`Maand`, `Jaar`, `Dag`,
+  `Gewerkt`, …), not fixed positions. The `Dag` column holds stale template
+  dates, so only the day of month is used; month and year come from
+  `Maand`/`Jaar`.
+- `XlsxSheet` (`features/timesheets/data/xlsx_sheet_reader.dart`) is a small
+  `.xlsx` reader built on `archive` + `xml`; formula cells give cached values.
+- The Timesheets page (`/timesheets`) lists a month's entries and hosts the
+  import wizard (`TimesheetImportDialog`): pick file → review → import.
+  `TimesheetImportPlan.build` turns an `ImportedTimesheet` into
+  `NewTimeEntry`s on one assignment (types back to back from a start time,
+  skipping days that already have entries) and lists PTO days that can be
+  booked as vacation. Entries are written in one batch via
+  `TimeEntryRepository.createTimeEntries`. The file picker sits behind
+  `timesheetFilePickerProvider` so previews/tests can override it.
+- Test fixtures live in `test/fixtures/`. The repo is public: anonymise real
+  files (names, clients, embedded images such as signatures) before adding.
 
 ### Data layer conventions
 
@@ -94,7 +122,7 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
 - Web uses `signInWithPopup`; Android uses `signInWithProvider`.
 - New pages: add a `GoRoute` inside the `ShellRoute` in `router.dart` and a
   `_NavItem` in `app_shell.dart` (update the `selected` index logic too).
-  Sidebar items without routes (Timesheets, Reports, Settings) are
+  Sidebar items without routes (Reports, Settings) are
   placeholders. The sidebar's vacation balance card reads
   `currentVacationBalanceProvider`.
 

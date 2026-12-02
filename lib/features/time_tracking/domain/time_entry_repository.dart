@@ -19,5 +19,25 @@ abstract interface class TimeEntryRepository {
     TimeEntryType type = TimeEntryType.worked,
   });
 
+  /// Creates several completed entries in one atomic write.
+  Future<void> createTimeEntries(List<NewTimeEntry> entries);
+
   Future<void> deleteTimeEntry(String id);
+}
+
+/// A completed time entry that has not been stored yet.
+class NewTimeEntry {
+  const NewTimeEntry({
+    required this.assignmentId,
+    required this.startedAt,
+    required this.endedAt,
+    this.description,
+    this.type = TimeEntryType.worked,
+  });
+
+  final String assignmentId;
+  final DateTime startedAt;
+  final DateTime endedAt;
+  final String? description;
+  final TimeEntryType type;
 }
