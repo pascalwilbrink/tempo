@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +9,10 @@ import 'package:tempo/features/settings/application/settings_providers.dart';
 import 'package:tempo/features/settings/domain/user_settings.dart';
 import 'package:tempo/features/time_tracking/application/time_tracking_providers.dart';
 import 'package:tempo/features/time_tracking/domain/time_entry.dart';
+import 'package:tempo/features/reports/presentation/reports_page.dart';
+import 'package:tempo/features/timesheets/application/timesheet_import_providers.dart';
+import 'package:tempo/features/timesheets/domain/timesheet_archive.dart';
+import 'package:tempo/features/timesheets/domain/timesheet_file.dart';
 import 'package:tempo/features/timesheets/presentation/timesheets_page.dart';
 import 'package:tempo/features/work/application/work_providers.dart';
 import 'package:tempo/features/work/domain/assignment.dart';
@@ -34,10 +40,39 @@ TimeEntry _entry(
   );
 }
 
+class _FakeArchive implements TimesheetArchive {
+  final downloaded = <String>[];
+
+  @override
+  Future<Uint8List> download(TimesheetFile file) async {
+    downloaded.add(file.id);
+    return Uint8List.fromList([1, 2, 3]);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+TimesheetFile _file(String id, TimesheetFileStatus status) => TimesheetFile(
+  id: id,
+  kind: TimesheetFileKind.imported,
+  month: DateTime(_today.year, _today.month),
+  fileName: '$id.xlsx',
+  storagePath: 'x/$id.xlsx',
+  size: 3,
+  sha256: id,
+  createdAt: _t,
+  status: status,
+  entryCount: 21,
+);
+
 Future<void> _pump(
   WidgetTester tester,
   Widget page, {
   List<TimeEntry>? entries,
+  List<TimesheetFile> files = const [],
+  TimesheetArchive? archive,
+  List<String>? saved,
 }) async {
   tester.view.physicalSize = const Size(1300, 2400);
   tester.view.devicePixelRatio = 1;
@@ -107,6 +142,15 @@ Future<void> _pump(
           (ref) => Stream.value(const UserSettings()),
         ),
         publicHolidayDatesProvider.overrideWith((ref, year) => <DateTime>{}),
+        timesheetFilesProvider.overrideWith(
+          (ref, month) => Stream.value(files),
+        ),
+        if (archive != null)
+          timesheetArchiveProvider.overrideWithValue(archive),
+        reportFileSaverProvider.overrideWithValue((name, bytes) async {
+          saved?.add(name);
+          return true;
+        }),
       ],
       child: MaterialApp(home: Scaffold(body: page)),
     ),
@@ -186,6 +230,39 @@ void main() {
     expect(find.text('Stop'), findsOneWidget);
     expect(find.text('Research lab'), findsWidgets);
     expect(find.text('Start timer'), findsNothing);
+    await _unmount(tester);
+  });
+
+  testWidgets('lists the month\'s files and downloads them', (tester) async {
+    final archive = _FakeArchive();
+    final saved = <String>[];
+    await _pump(
+      tester,
+      const TimesheetsPage(),
+      files: [
+        _file('current', TimesheetFileStatus.active),
+        _file('earlier', TimesheetFileStatus.superseded),
+      ],
+      archive: archive,
+      saved: saved,
+    );
+
+    expect(find.text('Timesheet files'), findsOneWidget);
+    expect(find.text('Current'), findsOneWidget);
+    expect(find.text('Replaced'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Download earlier.xlsx'));
+    await tester.pumpAndSettle();
+
+    expect(archive.downloaded, ['earlier']);
+    expect(saved, ['earlier.xlsx']);
+    await _unmount(tester);
+  });
+
+  testWidgets('hides the files panel when the month has none', (tester) async {
+    await _pump(tester, const TimesheetsPage());
+
+    expect(find.text('Timesheet files'), findsNothing);
     await _unmount(tester);
   });
 }

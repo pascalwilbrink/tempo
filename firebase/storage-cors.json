@@ -1,0 +1,8 @@
+[
+  {
+    "origin": ["https://pascalwilbrink.github.io", "http://localhost:5000", "http://localhost:8080"],
+    "method": ["GET"],
+    "responseHeader": ["Content-Type"],
+    "maxAgeSeconds": 3600
+  }
+]

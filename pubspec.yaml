@@ -24,6 +24,8 @@ dependencies:
   archive: ^4.7.1
   xml: ^7.0.1
   file_picker: ^13.4.1
+  firebase_storage: ^14.1.0
+  crypto: ^3.0.8
 
 dev_dependencies:
   flutter_test:

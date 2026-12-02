@@ -169,15 +169,7 @@ class FirestoreTimeEntryRepository implements TimeEntryRepository {
     final now = Timestamp.fromDate(DateTime.now());
     final batch = _firestore.batch();
     for (final entry in entries) {
-      batch.set(_entries.doc(), {
-        'assignmentId': entry.assignmentId,
-        'startedAt': Timestamp.fromDate(entry.startedAt),
-        'endedAt': Timestamp.fromDate(entry.endedAt),
-        'description': _normalize(entry.description),
-        'type': entry.type.storageValue,
-        'createdAt': now,
-        'updatedAt': now,
-      });
+      batch.set(_entries.doc(), newEntryData(entry, now: now));
     }
     await batch.commit();
   }
@@ -196,7 +188,30 @@ class FirestoreTimeEntryRepository implements TimeEntryRepository {
       type: TimeEntryType.fromStorageValue(data['type'] as String?),
       createdAt: (data['createdAt'] as Timestamp).toDate(),
       updatedAt: (data['updatedAt'] as Timestamp).toDate(),
+      importId: data['importId'] as String?,
     );
+  }
+
+  /// Firestore data for a new completed entry; shared with the timesheet
+  /// archive, which writes entries in its own batch.
+  static Map<String, Object?> newEntryData(
+    NewTimeEntry entry, {
+    required Timestamp now,
+    String? importId,
+  }) {
+    final description = entry.description?.trim();
+    return {
+      'assignmentId': entry.assignmentId,
+      'startedAt': Timestamp.fromDate(entry.startedAt),
+      'endedAt': Timestamp.fromDate(entry.endedAt),
+      'description': description == null || description.isEmpty
+          ? null
+          : description,
+      'type': entry.type.storageValue,
+      'importId': importId,
+      'createdAt': now,
+      'updatedAt': now,
+    };
   }
 
   String? _normalize(String? value) {

@@ -117,9 +117,18 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   `TimesheetImportPlan.build` turns an `ImportedTimesheet` into
   `NewTimeEntry`s on one assignment (types back to back from a start time,
   skipping days that already have entries) and lists PTO days that can be
-  booked as vacation. Entries are written in one batch via
-  `TimeEntryRepository.createTimeEntries`. The file picker sits behind
+  booked as vacation. The file picker sits behind
   `timesheetFilePickerProvider` so previews/tests can override it.
+- Imports are archived (`TimesheetArchive`,
+  `data/firebase_timesheet_archive.dart`): the xlsx is uploaded to Storage
+  (`importStoragePath`), then one Firestore batch (`commitImport`) writes a
+  `timesheetFiles` record, the entries and leave days, each tagged with that
+  record's id as `importId`. Re-importing a month *replaces* its active
+  import: only entries/leave days carrying the old `importId` are removed
+  (edited ones too, with a warning); entries and leave added by hand are
+  kept and their days skipped. The old record becomes `superseded`; its file
+  stays downloadable from the Timesheets page's files panel. A SHA-256 of
+  the file flags re-importing the identical file.
 - Test fixtures live in `test/fixtures/`. The repo is public: anonymise real
   files (names, clients, embedded images such as signatures) before adding.
 
@@ -168,7 +177,9 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   `preferences/weekdayDefaults`, `preferences/settings`,
   `publicHolidays/{yyyy-MM-dd}`, `leaveAllowances/{year}` and
   `leaveDays/{yyyy-MM-dd}` (date as doc id, so one booking per day; queried
-  by an int `year` field).
+  by an int `year` field) and `timesheetFiles` (imported/exported xlsx
+  records, queried by `month` `yyyy-MM`). Imported entries and leave days
+  carry an `importId`; booking or creating by hand leaves it unset.
 - Repositories throw `StateError` when no user is signed in and
   `ArgumentError` on invalid input (e.g. empty names).
 - Strings are trimmed; empty optional strings are stored as `null`.
@@ -215,6 +226,9 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
 - Storage (app bucket): `users/{uid}/timesheets/{yyyy-MM}/imported/*` is
   create-only for the owner (xlsx, < 10 MB, no overwrite/delete);
   `…/exported/*` is read-only for the owner and written by functions.
+  Downloads on web need the bucket's CORS config
+  (`firebase/storage-cors.json`, applied once with
+  `gcloud storage buckets update gs://tempo-76169.firebasestorage.app --cors-file=firebase/storage-cors.json`).
 - `functions/`: TypeScript Cloud Functions (2nd gen, `europe-west4`),
   running as the dedicated service account
   `tempo-functions@tempo-76169.iam.gserviceaccount.com` (template bucket

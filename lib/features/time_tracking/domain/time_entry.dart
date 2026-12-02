@@ -50,6 +50,7 @@ class TimeEntry {
     this.type = TimeEntryType.worked,
     required this.createdAt,
     required this.updatedAt,
+    this.importId,
   });
 
   final String id;
@@ -60,6 +61,15 @@ class TimeEntry {
   final TimeEntryType type;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// The imported timesheet file that created this entry, if any
+  /// (`timesheetFiles/{importId}`). Re-importing that month replaces it.
+  final String? importId;
+
+  /// Whether the entry was changed after it was created (e.g. edited after
+  /// an import).
+  bool get wasEdited =>
+      updatedAt.difference(createdAt) > const Duration(seconds: 1);
 
   bool get isRunning => endedAt == null;
 

@@ -29,6 +29,7 @@ class LeaveDay {
     this.note,
     required this.createdAt,
     required this.updatedAt,
+    this.importId,
   });
 
   final String id;
@@ -39,6 +40,10 @@ class LeaveDay {
   final String? note;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// The imported timesheet that booked this day, if any. Booking the date
+  /// by hand clears it.
+  final String? importId;
 }
 
 /// Strips the time component, keeping the local calendar date.
