@@ -34,6 +34,28 @@ for role in \
     --quiet >/dev/null
 done
 
+# 1b. Project info the Firebase CLI reads first (adminSdkConfig and the
+#     project itself), as a custom role: the predefined role with it
+#     (Firebase Viewer) also reads Firebase product data.
+ROLE_ID="tempoCiDeploy"
+ROLE_PERMISSIONS="firebase.projects.get,resourcemanager.projects.get"
+if gcloud iam roles describe "${ROLE_ID}" --project="${PROJECT_ID}" >/dev/null 2>&1; then
+  echo "Updating custom role ${ROLE_ID}..."
+  gcloud iam roles update "${ROLE_ID}" --project="${PROJECT_ID}" \
+    --permissions="${ROLE_PERMISSIONS}" --quiet >/dev/null
+else
+  echo "Creating custom role ${ROLE_ID}..."
+  gcloud iam roles create "${ROLE_ID}" --project="${PROJECT_ID}" \
+    --title="Tempo CI deploy" \
+    --description="Project info the Firebase CLI reads when deploying functions" \
+    --permissions="${ROLE_PERMISSIONS}" --stage=GA --quiet >/dev/null
+fi
+gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
+  --member="serviceAccount:${CI_SA}" \
+  --role="projects/${PROJECT_ID}/roles/${ROLE_ID}" \
+  --condition=None \
+  --quiet >/dev/null
+
 # 2. Deploying functions that run as the functions' own service account.
 #    The Firebase CLI also checks for this on the App Engine default
 #    account before every functions deploy, although no function runs as
