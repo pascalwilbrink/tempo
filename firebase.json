@@ -15,9 +15,12 @@
   "firestore": {
     "rules": "build/firebase/firestore.rules"
   },
-  "storage": {
-    "rules": "build/firebase/storage.rules"
-  },
+  "storage": [
+    {
+      "target": "app",
+      "rules": "build/firebase/storage.rules"
+    }
+  ],
   "functions": [
     {
       "source": "functions",

@@ -1,5 +1,17 @@
 {
   "projects": {
     "default": "tempo-76169"
+  },
+  "targets": {
+    "tempo-76169": {
+      "storage": {
+        "app": ["tempo-76169.firebasestorage.app"]
+      }
+    },
+    "demo-tempo": {
+      "storage": {
+        "app": ["demo-tempo.appspot.com"]
+      }
+    }
   }
 }
