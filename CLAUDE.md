@@ -50,7 +50,7 @@ lib/
 
 Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
 `clients`, `templates`, `leave` (vacation + R&D allowances), `timesheets`
-(importing external timesheet files), `settings`, `holidays`.
+(importing external timesheet files), `settings`, `holidays`, `reports`.
 
 ### Domain model
 
@@ -104,6 +104,21 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
 - Test fixtures live in `test/fixtures/`. The repo is public: anonymise real
   files (names, clients, embedded images such as signatures) before adding.
 
+### Reports
+
+- `YearReport.compute` (`features/reports/domain/year_report.dart`) builds
+  everything on `/reports` from plain lists: monthly logged / leave /
+  expected hours, totals vs the same period last year, billable share,
+  overtime up to today, and breakdowns by client and assignment (top rows +
+  "Other"). Booked leave days without time entries count at hours per day.
+  Billable time and breakdowns use only worked + overtime entries.
+- Month differences compare with expected hours *so far*, so they sum to the
+  overtime figure. Keep that invariant (there is a test for it).
+- `entriesCsv` writes the CSV export (escaped, with formula-injection
+  guard); `reportFileSaverProvider` wraps `FilePicker.saveFile`.
+- Chart colors were checked with the dataviz palette validator against
+  white: logged `#5A4BE5`, leave `#34A36B`, expected track `#E8EAF1`.
+
 ### Data layer conventions
 
 - All data is scoped per user: `users/{uid}/<collection>`. Collections:
@@ -133,9 +148,9 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
 - Web uses `signInWithPopup`; Android uses `signInWithProvider`.
 - New pages: add a `GoRoute` inside the `ShellRoute` in `router.dart` and a
   `_NavItem` in `app_shell.dart` (update the `selected` index logic too).
-  "Reports & analytics" is still a placeholder. The sidebar's vacation
-  balance card reads `currentVacationBalanceProvider`; the daily reminder
-  banner (`ReminderBanner`) sits under the top bar.
+  Every sidebar item now has a page. The sidebar's vacation balance card
+  reads `currentVacationBalanceProvider`; the daily reminder banner
+  (`ReminderBanner`) sits under the top bar.
 
 ## Code style
 

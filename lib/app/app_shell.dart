@@ -28,6 +28,8 @@ class AppShell extends ConsumerWidget {
         ? 6
         : location.startsWith('/settings')
         ? 8
+        : location.startsWith('/reports')
+        ? 7
         : (location.startsWith('/projects') ||
               location.startsWith('/assignments'))
         ? 3
@@ -212,7 +214,8 @@ class _Sidebar extends StatelessWidget {
           _NavItem(
             icon: Icons.show_chart,
             label: 'Reports & analytics',
-            onTap: () {},
+            selected: selectedIndex == 7,
+            onTap: () => context.go('/reports'),
           ),
           const SizedBox(height: 24),
           const _SectionLabel('PREFERENCES'),
