@@ -1,0 +1,19 @@
+{
+  "name": "tempo-firebase-rules",
+  "private": true,
+  "type": "module",
+  "description": "Firestore and Storage security rules for Tempo, with emulator tests.",
+  "scripts": {
+    "render": "node scripts/render-rules.mjs",
+    "test": "ALLOWED_EMAIL=owner@example.com node scripts/render-rules.mjs && firebase emulators:exec --project demo-tempo --only firestore,storage \"vitest run\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "@types/node": "^26.6.11",
+    "firebase": "^12.19.0",
+    "firebase-tools": "^15.37.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

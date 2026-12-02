@@ -1,0 +1,44 @@
+rules_version = '2';
+
+// Source template: `__ALLOWED_EMAIL__` is replaced at deploy time (see
+// scripts/render-rules.mjs), so the account's email isn't committed here.
+//
+// These rules cover the app's default bucket only. The xlsx template and
+// signature live in a separate private bucket that only the export
+// function's service account can read; the app can't reach it at all.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isOwner(uid) {
+      return request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() == '__ALLOWED_EMAIL__'.lower();
+    }
+
+    function isMonth(month) {
+      return month.matches('^[0-9]{4}-(0[1-9]|1[0-2])$');
+    }
+
+    // Imported timesheets: the app uploads the original file once. No
+    // overwrites or deletes, so the archive is a reliable history.
+    match /users/{uid}/timesheets/{month}/imported/{file} {
+      allow read: if isOwner(uid);
+      // `resource == null`: in Storage rules, uploading over an existing
+      // file counts as `create` too, so require that it doesn't exist yet.
+      allow create: if isOwner(uid)
+        && resource == null
+        && isMonth(month)
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType ==
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    }
+
+    // Generated timesheets: written by the export function (Admin SDK,
+    // which bypasses these rules); the app may only read them.
+    match /users/{uid}/timesheets/{month}/exported/{file} {
+      allow read: if isOwner(uid);
+    }
+
+    // Everything else is denied by default.
+  }
+}

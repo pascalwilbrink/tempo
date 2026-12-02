@@ -15,3 +15,11 @@ build/
 /android/app/*.jks
 /android/app/*.keystore
 /tempo-release-key.jks
+# Firebase / Cloud Functions
+node_modules/
+functions/lib/
+# Deploy-time params (ALLOWED_EMAIL) — never commit
+functions/.env
+functions/.env.*
+.firebase/
+*-debug.log

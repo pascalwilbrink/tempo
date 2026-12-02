@@ -1,1 +1,54 @@
-{"flutter":{"platforms":{"dart":{"lib/firebase_options.dart":{"projectId":"tempo-76169","configurations":{"android":"1:332515237286:android:3da65dade2c5c66f1b0367","web":"1:332515237286:web:4c68c2721b39418f1b0367"}}}}}}
+{
+  "flutter": {
+    "platforms": {
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "tempo-76169",
+          "configurations": {
+            "android": "1:332515237286:android:3da65dade2c5c66f1b0367",
+            "web": "1:332515237286:web:4c68c2721b39418f1b0367"
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "rules": "build/firebase/firestore.rules"
+  },
+  "storage": {
+    "rules": "build/firebase/storage.rules"
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "ignore": [
+        "node_modules",
+        ".git",
+        "*.log",
+        "src/**/*.test.ts"
+      ],
+      "predeploy": [
+        "npm --prefix \"$RESOURCE_DIR\" run build"
+      ]
+    }
+  ],
+  "emulators": {
+    "auth": {
+      "port": 9099
+    },
+    "firestore": {
+      "port": 8080
+    },
+    "storage": {
+      "port": 9199
+    },
+    "functions": {
+      "port": 5001
+    },
+    "ui": {
+      "enabled": false
+    },
+    "singleProjectMode": true
+  }
+}
