@@ -1,0 +1,49 @@
+name: Android build check
+
+# Builds an (unsigned) release APK on pull requests that touch the Android
+# project or dependencies, so Gradle/plugin problems show up before a
+# GitHub Release. The release itself is built by android-release.yml.
+
+on:
+  pull_request:
+    paths:
+      - "android/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - ".github/workflows/android-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build release APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.44.2"
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # No key.properties here, so the build falls back to debug signing.
+      - name: Build release APK
+        run: flutter build apk --release

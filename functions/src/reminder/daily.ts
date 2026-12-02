@@ -116,6 +116,8 @@ export interface ReminderMessage {
   body: string;
   /** App route the notification opens. */
   route: string;
+  /** Offer "Default hours" (log the weekday's default template). */
+  defaultHours?: boolean;
 }
 
 const isWorkday = (
@@ -174,6 +176,7 @@ export function decideDailyReminder(input: ReminderInput): ReminderDecision {
             'so generate your timesheet afterwards.'
           : 'Nothing is logged for today yet.',
         route: '/time-tracking',
+        defaultHours: true,
       },
     };
   }

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The logo's blue; tints the notification icon. -->
+    <color name="tempo_blue">#0057F7</color>
+</resources>
