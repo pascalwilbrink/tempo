@@ -193,6 +193,14 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   Every sidebar item now has a page. The sidebar's vacation balance card
   reads `currentVacationBalanceProvider`; the daily reminder banner
   (`ReminderBanner`) sits under the top bar.
+- App shell (`app/app_shell.dart`): name/photo/email come from the Firebase
+  user. Top bar: menu (drawer on phones, collapses the sidebar on desktop),
+  month picker (opens `/timesheets?month=yyyy-MM`), notifications bell,
+  account menu, "Add time". Notifications are derived from the user's data
+  by `buildNotifications` (`features/notifications/`): forgotten timer,
+  nothing logged today, missing workdays, assignments near/over budget,
+  no leave allowance. Shell behaviour is tested in
+  `test/app/app_shell_test.dart`.
 
 ## Code style
 

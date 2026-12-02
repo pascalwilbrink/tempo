@@ -51,20 +51,27 @@ enum EntriesPageKind {
 }
 
 class TimesheetsPage extends ConsumerStatefulWidget {
-  const TimesheetsPage({super.key}) : kind = EntriesPageKind.timesheets;
+  const TimesheetsPage({this.initialMonth, super.key})
+    : kind = EntriesPageKind.timesheets;
 
   /// The Time tracking page: the same month view plus timer controls.
-  const TimesheetsPage.timeTracking({super.key})
+  const TimesheetsPage.timeTracking({this.initialMonth, super.key})
     : kind = EntriesPageKind.timeTracking;
 
   final EntriesPageKind kind;
+
+  /// Month to open on (any day in it); defaults to the current month.
+  final DateTime? initialMonth;
 
   @override
   ConsumerState<TimesheetsPage> createState() => _TimesheetsPageState();
 }
 
 class _TimesheetsPageState extends ConsumerState<TimesheetsPage> {
-  DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
+  late DateTime _month = DateTime(
+    (widget.initialMonth ?? DateTime.now()).year,
+    (widget.initialMonth ?? DateTime.now()).month,
+  );
   String _search = '';
 
   /// Selected client id; null shows all clients.
