@@ -25,6 +25,9 @@ import '../../templates/presentation/apply_template.dart';
 import '../../time_tracking/application/time_tracking_providers.dart';
 import '../../time_tracking/domain/time_entry.dart';
 import '../../time_tracking/presentation/time_entry_dialog.dart';
+import '../../timesheets/application/timesheet_import_providers.dart';
+import '../../timesheets/domain/timesheet_status.dart';
+import '../../timesheets/presentation/generate_timesheet_dialog.dart';
 import '../../work/application/work_providers.dart';
 import '../../work/domain/assignment.dart';
 import '../../work/domain/project.dart';
@@ -176,6 +179,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                 else ...[
                   _StatTiles(data: data),
                   const SizedBox(height: 16),
+                  const _TimesheetCard(),
                   _TwoColumns(
                     left: _WeekCard(data: data),
                     right: (stretched) =>
@@ -588,6 +592,172 @@ class _StatTile extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Whether the month's timesheet is generated and still matches the hours.
+/// Hidden while loading.
+class _TimesheetCard extends ConsumerWidget {
+  const _TimesheetCard();
+
+  static String _count(int n, String one, String many) =>
+      '$n ${n == 1 ? one : many}';
+
+  Future<void> _generate(BuildContext context, DateTime month) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final result = await showGenerateTimesheetDialog(context, month: month);
+    if (result == null) return;
+    messenger.showSnackBar(
+      SnackBar(content: Text('Generated ${result.file.fileName}.')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(dashboardTimesheetStatusProvider);
+    if (status == null) return const SizedBox.shrink();
+    final monthName = DateFormat.yMMMM().format(status.month);
+    final now = DateTime.now();
+    final pastMonth = status.month.isBefore(DateTime(now.year, now.month));
+    final generatedAt = status.timesheet == null
+        ? null
+        : DateFormat('d MMM, HH:mm').format(status.timesheet!.createdAt);
+
+    final (label, color) = switch (status.state) {
+      TimesheetState.notGenerated => (
+        'Not generated',
+        pastMonth ? _warning : _muted,
+      ),
+      TimesheetState.upToDate => ('Up to date', const Color(0xFF2E8A5A)),
+      TimesheetState.outOfDate => ('Out of date', _warning),
+    };
+    final changes = [
+      if (status.changedEntries > 0)
+        '${_count(status.changedEntries, 'entry', 'entries')} added or changed',
+      if (status.removedEntries > 0)
+        '${_count(status.removedEntries, 'entry', 'entries')} removed',
+      if (status.changedLeaveDays > 0)
+        '${_count(status.changedLeaveDays, 'leave day', 'leave days')} '
+            'booked or changed',
+    ];
+    final detail = switch (status.state) {
+      TimesheetState.notGenerated =>
+        pastMonth
+            ? '${DateFormat.MMMM().format(status.month)} is over. Generate '
+                  'its timesheet.'
+            : '${_h(status.loggedHours)}h logged so far. Generate it once the '
+                  'month\'s hours are in.',
+      TimesheetState.upToDate =>
+        'Generated $generatedAt and still matches your hours.',
+      TimesheetState.outOfDate =>
+        'Generated $generatedAt. Since then: ${changes.join(', ')}.',
+    };
+
+    final canGenerate = ref.watch(timesheetGenerationAvailableProvider);
+    final route =
+        '/timesheets?month=${DateFormat('yyyy-MM').format(status.month)}';
+    final Widget action = canGenerate && status.state != TimesheetState.upToDate
+        ? FilledButton.icon(
+            onPressed: () => _generate(context, status.month),
+            icon: const Icon(Icons.description_outlined, size: 17),
+            label: Text(
+              status.state == TimesheetState.outOfDate
+                  ? 'Generate again'
+                  : 'Generate',
+            ),
+          )
+        : OutlinedButton(
+            onPressed: () => context.go(route),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: _ink,
+              side: const BorderSide(color: _border),
+            ),
+            child: const Text('Open timesheets'),
+          );
+
+    final chip = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+          color: color,
+        ),
+      ),
+    );
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              'Timesheet · $monthName',
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: _ink,
+              ),
+            ),
+            chip,
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(detail, style: const TextStyle(fontSize: 11, color: _muted)),
+      ],
+    );
+    final icon = Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(
+        color: const Color(0xFFF0EEFF),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: const Icon(Icons.description_outlined, size: 17, color: _purple),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: _Card(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth < 560) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      icon,
+                      const SizedBox(width: 12),
+                      Expanded(child: text),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  action,
+                ],
+              );
+            }
+            return Row(
+              children: [
+                icon,
+                const SizedBox(width: 12),
+                Expanded(child: text),
+                const SizedBox(width: 16),
+                action,
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
 }
 
 class _MiniDropdown<T> extends StatelessWidget {

@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/data/firebase_auth_service.dart';
 import '../../clients/application/client_providers.dart';
+import '../../leave/application/leave_providers.dart';
+import '../../settings/application/settings_providers.dart';
+import '../../time_tracking/application/time_tracking_providers.dart';
 import '../data/cloud_timesheet_generator.dart';
 import '../data/firebase_timesheet_archive.dart';
 
@@ -12,6 +15,7 @@ import '../data/openvalue_timesheet_importer.dart';
 import '../domain/timesheet_archive.dart';
 import '../domain/timesheet_file.dart';
 import '../domain/timesheet_generator.dart';
+import '../domain/timesheet_status.dart';
 import '../domain/timesheet_importer.dart';
 
 /// All available timesheet importers. Add new formats here.
@@ -57,4 +61,36 @@ final timesheetGeneratorProvider = Provider<TimesheetGenerator>(
       region: CloudTimesheetGenerator.region,
     ),
   ),
+);
+
+/// The timesheet the dashboard reports on: last month's while it has hours
+/// but no generated timesheet, otherwise this month's. `null` while loading.
+final dashboardTimesheetStatusProvider = Provider.autoDispose<TimesheetStatus?>(
+  (ref) {
+    final now = ref.watch(minuteClockProvider).valueOrNull ?? DateTime.now();
+    final entries = ref.watch(timeEntriesProvider).valueOrNull;
+    if (entries == null) return null;
+    final current = DateTime(now.year, now.month);
+    final previous = DateTime(now.year, now.month - 1);
+
+    TimesheetStatus? statusOf(DateTime month) {
+      final files = ref.watch(timesheetFilesProvider(month)).valueOrNull;
+      if (files == null) return null;
+      return TimesheetStatus.compute(
+        month: month,
+        files: files,
+        entries: entries,
+        leaveDays:
+            ref.watch(leaveDaysProvider(month.year)).valueOrNull ?? const [],
+      );
+    }
+
+    final last = statusOf(previous);
+    if (last != null &&
+        last.state == TimesheetState.notGenerated &&
+        last.loggedHours > 0) {
+      return last;
+    }
+    return statusOf(current);
+  },
 );
