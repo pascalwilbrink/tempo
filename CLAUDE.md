@@ -271,6 +271,11 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   fills them in from `ALLOWED_UID` and `ALLOWED_EMAIL` into
   `build/firebase/` (gitignored), which `firebase.json` deploys. Never
   commit the real UID or email in new files.
+- `firebase.json` deploys the Storage rules to the target `app`, mapped to
+  the bucket in `.firebaserc` (`tempo-76169.firebasestorage.app`;
+  `demo-tempo.appspot.com` for the emulator tests). Naming the bucket keeps
+  the CLI from looking up the default bucket, which fails for the CI
+  service account (404) even with Firebase Storage read roles.
 - Firestore: only the allowed account (pinned by UID *and* verified email)
   can read/write `users/{uid}/**`; everything else is denied.
 - Storage (app bucket): `users/{uid}/timesheets/{yyyy-MM}/imported/*` is
@@ -339,9 +344,7 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   deploy roles from `scripts/setup-ci-deploy.sh` (Service Account User
   on `tempo-functions`, on the Compute Engine default account that builds
   the functions, and on the App Engine default account, which the Firebase
-  CLI checks; a custom role with `firebase.projects.get`
-  and `firebasestorage.defaultBucket.get` (the Storage rules deploy needs
-  it); the Cloud Billing
+  CLI checks; a custom role with `firebase.projects.get`; the Cloud Billing
   API enabled), which also sets the Artifact
   Registry cleanup policy so CI doesn't need to.
 
