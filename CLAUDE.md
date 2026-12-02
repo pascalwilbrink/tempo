@@ -117,7 +117,13 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   Authorize first, before any other await: on web the consent popup must
   open from the click. The address is `UserSettings.expenseEmail`
   (Settings → Budgets); sent expenses get `emailedAt`, `emailedTo` and
-  `gmailMessageId`. Needs the Gmail API enabled in the Cloud project and
+  `gmailMessageId`. Subject and body come from `ExpenseEmailTemplate`
+  (`domain/expense_email_template.dart`): `{{description}}`, `{{amount}}`,
+  `{{date}}`, `{{budget}}`, `{{receipt}}` (case-insensitive; unknown ones
+  are sent as typed and flagged in the editor). The user's template is
+  `UserSettings.expenseEmailSubject` / `expenseEmailBody` (null = default),
+  edited in Settings → Budgets with chips, a preview and "Reset to
+  default". Needs the Gmail API enabled in the Cloud project and
   the `gmail.send` scope on the OAuth consent screen. Tests override
   `gmailSenderProvider`.
 - `TimeEntryType` enum stores snake_case values in Firestore via
@@ -332,8 +338,11 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   nothing is logged and the day isn't booked off in full (a half day still
   reminds), and on the month's last
   workday when no timesheet was generated. Decisions live in
-  `reminder/daily.ts`; `preferences/reminderState.lastSentDate` keeps it to
-  once a day; devices FCM reports as gone are removed. Needs
+  `reminder/daily.ts` (`decideDailyReminder` returns the push or why
+  there is none); `preferences/reminderState.lastSentDate` keeps it to
+  once a day; devices FCM reports as gone are removed. Every run logs one
+  line, "Daily reminder sent" or "Daily reminder skipped: <reason>" with
+  the local date and time (`firebase functions:log --only sendReminders`). Needs
   `roles/firebasecloudmessaging.admin` on the functions' service account
   (in `scripts/setup-private-bucket.sh`). Param `APP_URL` is the link target.
 - The OpenValue template (with the logo and signature embedded as images)

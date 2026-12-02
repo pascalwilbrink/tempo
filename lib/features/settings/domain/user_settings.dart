@@ -39,6 +39,8 @@ class UserSettings {
     this.dateFormat = DateDisplayFormat.medium,
     this.use24HourClock = true,
     this.expenseEmail,
+    this.expenseEmailSubject,
+    this.expenseEmailBody,
   });
 
   factory UserSettings.fromMap(Map<String, dynamic>? map) {
@@ -59,6 +61,8 @@ class UserSettings {
       dateFormat: DateDisplayFormat.fromStorageValue(map['dateFormat']),
       use24HourClock: map['use24HourClock'] as bool? ?? true,
       expenseEmail: _email(map['expenseEmail']),
+      expenseEmailSubject: _text(map['expenseEmailSubject']),
+      expenseEmailBody: _text(map['expenseEmailBody']),
     );
   }
 
@@ -80,6 +84,14 @@ class UserSettings {
   /// Budgets. `null` until set.
   final String? expenseEmail;
 
+  /// The expense email's subject and body with `{{placeholder}}`s (see
+  /// `ExpenseEmailTemplate`); `null` uses the default text.
+  final String? expenseEmailSubject;
+  final String? expenseEmailBody;
+
+  static String? _text(Object? value) =>
+      value is String && value.trim().isNotEmpty ? value : null;
+
   static String? _email(Object? value) {
     final text = value is String ? value.trim() : '';
     return isValidEmail(text) ? text : null;
@@ -95,6 +107,8 @@ class UserSettings {
     'dateFormat': dateFormat.storageValue,
     'use24HourClock': use24HourClock,
     'expenseEmail': expenseEmail,
+    'expenseEmailSubject': expenseEmailSubject,
+    'expenseEmailBody': expenseEmailBody,
   };
 
   UserSettings copyWith({
@@ -107,6 +121,8 @@ class UserSettings {
     DateDisplayFormat? dateFormat,
     bool? use24HourClock,
     Object? expenseEmail = _keep,
+    Object? expenseEmailSubject = _keep,
+    Object? expenseEmailBody = _keep,
   }) => UserSettings(
     workingDays: workingDays ?? this.workingDays,
     hoursPerDay: hoursPerDay ?? this.hoursPerDay,
@@ -120,6 +136,12 @@ class UserSettings {
     expenseEmail: identical(expenseEmail, _keep)
         ? this.expenseEmail
         : expenseEmail as String?,
+    expenseEmailSubject: identical(expenseEmailSubject, _keep)
+        ? this.expenseEmailSubject
+        : expenseEmailSubject as String?,
+    expenseEmailBody: identical(expenseEmailBody, _keep)
+        ? this.expenseEmailBody
+        : expenseEmailBody as String?,
   );
 
   static const _keep = Object();
@@ -171,7 +193,9 @@ class UserSettings {
       other.reminderWorkingDaysOnly == reminderWorkingDaysOnly &&
       other.dateFormat == dateFormat &&
       other.use24HourClock == use24HourClock &&
-      other.expenseEmail == expenseEmail;
+      other.expenseEmail == expenseEmail &&
+      other.expenseEmailSubject == expenseEmailSubject &&
+      other.expenseEmailBody == expenseEmailBody;
 
   @override
   int get hashCode => Object.hash(
@@ -184,6 +208,8 @@ class UserSettings {
     dateFormat,
     use24HourClock,
     expenseEmail,
+    expenseEmailSubject,
+    expenseEmailBody,
   );
 }
 

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -141,10 +142,12 @@ Future<FakeBudgetRepository> _pump(
   List<String>? saved,
   PickedReceipt? picked,
   String? expenseEmail,
+  String? expenseEmailSubject,
   _FakeGmail? gmail,
   _FakeSettings? settings,
+  Size size = const Size(1280, 2600),
 }) async {
-  tester.view.physicalSize = const Size(1280, 1800);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final repository = FakeBudgetRepository();
@@ -164,7 +167,12 @@ Future<FakeBudgetRepository> _pump(
           settings ?? _FakeSettings(),
         ),
         settingsStreamProvider.overrideWith(
-          (ref) => Stream.value(UserSettings(expenseEmail: expenseEmail)),
+          (ref) => Stream.value(
+            UserSettings(
+              expenseEmail: expenseEmail,
+              expenseEmailSubject: expenseEmailSubject,
+            ),
+          ),
         ),
         receiptPickerProvider.overrideWithValue((source) async => picked),
         reportFileSaverProvider.overrideWithValue((name, bytes) async {
@@ -429,5 +437,78 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.createdBudgets, [('Laptop', '', _year, null)]);
+  });
+
+  testWidgets('sends with the saved template', (tester) async {
+    final gmail = _FakeGmail();
+    await _pump(
+      tester,
+      const BudgetsPage(),
+      expenseEmail: 'finance@example.com',
+      expenseEmailSubject: 'Declaratie {{budget}}: {{amount}}',
+      gmail: gmail,
+    );
+
+    await tester.tap(_moreOf('Conference ticket'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Send'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Send'));
+    await tester.pumpAndSettle();
+
+    final mime = utf8.decode(
+      base64Url.decode(base64Url.normalize(gmail.sent.single)),
+    );
+    final subject = RegExp(
+      r'Subject: =\?UTF-8\?B\?(.+)\?=',
+    ).firstMatch(mime)!.group(1)!;
+    expect(utf8.decode(base64.decode(subject)), 'Declaratie R&D: €249.50');
+  });
+
+  testWidgets('edits the email template with placeholders and a preview', (
+    tester,
+  ) async {
+    final settings = _FakeSettings();
+    await _pump(tester, const BudgetSettings(), settings: settings);
+
+    // The default template, previewed for a sample expense.
+    expect(
+      find.text('Expense: Flutter conference ticket – €249.50 (R&D)'),
+      findsOneWidget,
+    );
+    expect(find.widgetWithText(FilledButton, 'Save template'), findsOneWidget);
+
+    final subject = find.widgetWithText(TextField, 'Subject');
+    await tester.enterText(subject, 'Declaratie ');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('{{amount}}'));
+    await tester.pumpAndSettle();
+    expect(find.text('Declaratie €249.50'), findsOneWidget);
+
+    await tester.enterText(subject, 'Declaratie {{ammount}}');
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Unknown placeholder: {{ammount}}'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(subject, 'Declaratie {{amount}}');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Save template'));
+    await tester.pumpAndSettle();
+
+    final saved = settings.saved.single;
+    expect(saved.expenseEmailSubject, 'Declaratie {{amount}}');
+    // The body wasn't changed, so the default stays "not set".
+    expect(saved.expenseEmailBody, isNull);
+  });
+
+  testWidgets('budget settings fit on a phone', (tester) async {
+    await _pump(
+      tester,
+      const SingleChildScrollView(child: BudgetSettings()),
+      size: const Size(390, 3000),
+    );
+    expect(tester.takeException(), isNull);
   });
 }

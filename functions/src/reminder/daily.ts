@@ -142,39 +142,65 @@ export function isLastWorkdayOfMonth(
   return true;
 }
 
+/** The push to send, or why there is none (for the logs). */
+export type ReminderDecision =
+  | { send: ReminderMessage }
+  | { skip: string };
+
 /**
- * The end-of-day push, or `null` when there is nothing to say. Only on
- * working days that are not public holidays:
- * - nothing logged yet (and not on leave) → log today's hours;
+ * Decides the end-of-day push. Only on working days that are not public
+ * holidays:
+ * - nothing logged yet (and not booked off in full) → log today's hours;
  * - on the month's last workday without a generated timesheet → generate it.
+ * Otherwise says why nothing is sent.
  */
-export function buildDailyReminder(input: ReminderInput): ReminderMessage | null {
+export function decideDailyReminder(input: ReminderInput): ReminderDecision {
   const { today, workingDays, holidays } = input;
-  if (!isWorkday(today.year, today.month, today.day, workingDays, holidays)) {
-    return null;
+  if (!workingDays.includes(today.weekday)) {
+    return { skip: 'not one of your working days' };
   }
+  if (holidays.has(today.dateKey)) return { skip: 'a public holiday' };
   const needsHours = !input.loggedToday && !input.onLeave;
-  const needsTimesheet =
-    !input.timesheetGenerated && isLastWorkdayOfMonth(today, workingDays, holidays);
+  const lastWorkday = isLastWorkdayOfMonth(today, workingDays, holidays);
+  const needsTimesheet = !input.timesheetGenerated && lastWorkday;
   const month = MONTHS[today.month - 1];
 
   if (needsHours) {
     return {
-      title: 'Log today’s hours',
-      body: needsTimesheet
-        ? `Nothing is logged for today yet. It’s the last workday of ${month}, ` +
-          'so generate your timesheet afterwards.'
-        : 'Nothing is logged for today yet.',
-      route: '/time-tracking',
+      send: {
+        title: 'Log today’s hours',
+        body: needsTimesheet
+          ? `Nothing is logged for today yet. It’s the last workday of ${month}, ` +
+            'so generate your timesheet afterwards.'
+          : 'Nothing is logged for today yet.',
+        route: '/time-tracking',
+      },
     };
   }
   if (needsTimesheet) {
     return {
-      title: `Generate your ${month} timesheet`,
-      body: `It’s the last workday of ${month}. Generate the timesheet once ` +
-        'today’s hours are in.',
-      route: `/timesheets?month=${today.dateKey.slice(0, 7)}`,
+      send: {
+        title: `Generate your ${month} timesheet`,
+        body: `It’s the last workday of ${month}. Generate the timesheet once ` +
+          'today’s hours are in.',
+        route: `/timesheets?month=${today.dateKey.slice(0, 7)}`,
+      },
     };
   }
-  return null;
+  const why = input.loggedToday ? 'time is already logged today' : 'today is booked off';
+  return {
+    skip: lastWorkday ? `${why} and ${month}'s timesheet is generated` : why,
+  };
+}
+
+/** The end-of-day push, or `null` when there is nothing to say. */
+export function buildDailyReminder(input: ReminderInput): ReminderMessage | null {
+  const decision = decideDailyReminder(input);
+  return 'send' in decision ? decision.send : null;
+}
+
+/** `17:05` for minutes after midnight. */
+export function formatMinute(minute: number): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(Math.floor(minute / 60))}:${pad(minute % 60)}`;
 }

@@ -5,6 +5,8 @@ import '../../settings/application/settings_providers.dart';
 import '../../settings/domain/user_settings.dart';
 import '../application/budget_providers.dart';
 import '../domain/budget.dart';
+import '../domain/expense.dart';
+import '../domain/expense_email_template.dart';
 import '../domain/money.dart';
 import 'budget_dialog.dart';
 
@@ -128,6 +130,7 @@ class BudgetSettings extends ConsumerWidget {
         for (final budget in active) row(budget),
         const SizedBox(height: 8),
         const _ExpenseEmailField(),
+        const _EmailTemplateEditor(),
         const SizedBox(height: 16),
         Align(
           alignment: Alignment.centerLeft,
@@ -262,6 +265,273 @@ class _ExpenseEmailFieldState extends ConsumerState<_ExpenseEmailField> {
               FilledButton(
                 onPressed: changed && !_saving ? () => _save(settings) : null,
                 child: const Text('Save'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The subject and body of expense emails, with placeholders. Saves
+/// straight away; an unchanged default is stored as "not set".
+class _EmailTemplateEditor extends ConsumerStatefulWidget {
+  const _EmailTemplateEditor();
+
+  @override
+  ConsumerState<_EmailTemplateEditor> createState() =>
+      _EmailTemplateEditorState();
+}
+
+class _EmailTemplateEditorState extends ConsumerState<_EmailTemplateEditor> {
+  final _subject = TextEditingController();
+  final _body = TextEditingController();
+  final _subjectFocus = FocusNode();
+  final _bodyFocus = FocusNode();
+
+  /// The field placeholders are inserted into (the last one focused).
+  late TextEditingController _target = _body;
+  bool _loaded = false;
+  bool _saving = false;
+
+  static final _sample = Expense(
+    id: 'sample',
+    budgetId: 'sample',
+    date: DateTime(2026, 3, 2),
+    amountCents: 24950,
+    description: 'Flutter conference ticket',
+    receipt: const ExpenseReceipt(
+      fileName: 'ticket.pdf',
+      storagePath: '',
+      contentType: 'application/pdf',
+      size: 0,
+    ),
+    createdAt: DateTime(2026, 3, 2),
+    updatedAt: DateTime(2026, 3, 2),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _subjectFocus.addListener(() {
+      if (_subjectFocus.hasFocus) _target = _subject;
+    });
+    _bodyFocus.addListener(() {
+      if (_bodyFocus.hasFocus) _target = _body;
+    });
+  }
+
+  @override
+  void dispose() {
+    _subject.dispose();
+    _body.dispose();
+    _subjectFocus.dispose();
+    _bodyFocus.dispose();
+    super.dispose();
+  }
+
+  void _insert(String token) {
+    final controller = _target;
+    final selection = controller.selection;
+    final text = controller.text;
+    final start = selection.isValid ? selection.start : text.length;
+    final end = selection.isValid ? selection.end : text.length;
+    controller.value = TextEditingValue(
+      text: text.replaceRange(start, end, token),
+      selection: TextSelection.collapsed(offset: start + token.length),
+    );
+    (controller == _subject ? _subjectFocus : _bodyFocus).requestFocus();
+    setState(() {});
+  }
+
+  Future<void> _save(UserSettings settings) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final subject = _subject.text.trim();
+    final body = _body.text.trimRight();
+    setState(() => _saving = true);
+    try {
+      await ref
+          .read(settingsRepositoryProvider)
+          .saveSettings(
+            settings.copyWith(
+              expenseEmailSubject:
+                  subject.isEmpty ||
+                      subject == ExpenseEmailTemplate.defaultSubject
+                  ? null
+                  : subject,
+              expenseEmailBody:
+                  body.trim().isEmpty ||
+                      body == ExpenseEmailTemplate.defaultBody
+                  ? null
+                  : body,
+            ),
+          );
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Email template saved.')),
+      );
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text('$error')));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  void _reset() {
+    _subject.text = ExpenseEmailTemplate.defaultSubject;
+    _body.text = ExpenseEmailTemplate.defaultBody;
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settingsAsync = ref.watch(settingsStreamProvider);
+    final settings = ref.watch(settingsProvider);
+    final savedSubject =
+        settings.expenseEmailSubject ?? ExpenseEmailTemplate.defaultSubject;
+    final savedBody =
+        settings.expenseEmailBody ?? ExpenseEmailTemplate.defaultBody;
+    if (!_loaded && settingsAsync.hasValue) {
+      _loaded = true;
+      _subject.text = savedSubject;
+      _body.text = savedBody;
+    }
+    final template = ExpenseEmailTemplate(
+      subject: _subject.text,
+      body: _body.text,
+    );
+    final changed =
+        _subject.text.trim() != savedSubject ||
+        _body.text.trimRight() != savedBody;
+    final unknown = {
+      ...ExpenseEmailTemplate.unknownIn(_subject.text),
+      ...ExpenseEmailTemplate.unknownIn(_body.text),
+    };
+    final enabled = settingsAsync.hasValue && !_saving;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: _border)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Email template',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: _ink,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Used for every expense email. Placeholders are filled in per '
+            'expense; tap one to insert it.',
+            style: TextStyle(fontSize: 11, color: _muted),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final placeholder in ExpenseEmailTemplate.placeholders)
+                Tooltip(
+                  message: placeholder.description,
+                  child: ActionChip(
+                    label: Text(
+                      placeholder.token,
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                    visualDensity: VisualDensity.compact,
+                    onPressed: enabled
+                        ? () => _insert(placeholder.token)
+                        : null,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _subject,
+            focusNode: _subjectFocus,
+            enabled: enabled,
+            decoration: const InputDecoration(labelText: 'Subject'),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _body,
+            focusNode: _bodyFocus,
+            enabled: enabled,
+            minLines: 6,
+            maxLines: 14,
+            keyboardType: TextInputType.multiline,
+            decoration: const InputDecoration(
+              labelText: 'Message',
+              alignLabelWithHint: true,
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
+          if (unknown.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Unknown placeholder${unknown.length == 1 ? '' : 's'}: '
+              '${unknown.join(', ')}. ${unknown.length == 1 ? 'It is' : 'They are'} '
+              'sent as typed.',
+              style: const TextStyle(fontSize: 11, color: Color(0xFFC8742A)),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF7F8FC),
+              border: Border.all(color: _border),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Preview',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: _muted,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  template.subjectFor(_sample, 'R&D'),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: _ink,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  template.bodyFor(_sample, 'R&D'),
+                  style: const TextStyle(fontSize: 12, color: _ink),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.end,
+            children: [
+              TextButton(
+                onPressed: enabled && !template.isDefault ? _reset : null,
+                child: const Text('Reset to default'),
+              ),
+              FilledButton(
+                onPressed: enabled && changed ? () => _save(settings) : null,
+                child: const Text('Save template'),
               ),
             ],
           ),

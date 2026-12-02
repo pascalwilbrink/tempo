@@ -1,10 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:intl/intl.dart';
-
 import 'expense.dart';
-import 'money.dart';
+import 'expense_email_template.dart';
 
 /// The email sent for an expense: one text part and the receipt.
 class ExpenseMail {
@@ -17,33 +15,27 @@ class ExpenseMail {
     required this.attachment,
   });
 
-  /// Composes the email for [expense] with its receipt's [receiptBytes].
+  /// Composes the email for [expense] with its receipt's [receiptBytes],
+  /// from [template] (the default text when not set).
   factory ExpenseMail.forExpense({
     required String to,
     required Expense expense,
     required String budgetName,
     required Uint8List receiptBytes,
+    ExpenseEmailTemplate template = ExpenseEmailTemplate.defaults,
   }) {
     final receipt = expense.receipt;
     if (receipt == null) {
       throw ArgumentError('An expense is only emailed with its receipt.');
     }
-    final amount = formatEuros(expense.amountCents, forceDecimals: true);
     return ExpenseMail(
       to: to,
-      subject: 'Expense: ${expense.description} – $amount ($budgetName)',
-      body: [
-        'Hi,',
-        '',
-        'Please find attached the receipt for this expense:',
-        '',
-        'Budget: $budgetName',
-        'Description: ${expense.description}',
-        'Date: ${DateFormat('d MMMM y').format(expense.date)}',
-        'Amount: $amount',
-        '',
-        'Kind regards',
-      ].join('\r\n'),
+      subject: template.subjectFor(expense, budgetName),
+      // Mail text uses CRLF line endings.
+      body: template
+          .bodyFor(expense, budgetName)
+          .replaceAll('\r\n', '\n')
+          .replaceAll('\n', '\r\n'),
       attachmentName: receipt.fileName,
       attachmentType: receipt.contentType,
       attachment: receiptBytes,
