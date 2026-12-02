@@ -96,8 +96,10 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   allowance writes hours and removes the day fields.
 - `Budget` (`features/budgets/`): name, description, an amount per year in
   euro **cents** (`amounts`, keyed by year; `amountFor(year)` falls back to
-  the latest earlier year), archived flag. Balances reset every calendar
-  year, no carry-over. `Expense`: budget, date, `amountCents`, description,
+  the latest earlier year), `hasLimit` (false for budgets that only group
+  expenses, e.g. phone costs reimbursed directly: no remaining / over
+  budget, just what was spent; amounts are kept when the limit is turned
+  off), archived flag. Balances reset every calendar year, no carry-over. `Expense`: budget, date, `amountCents`, description,
   optional `ExpenseReceipt` (one PDF/image). `BudgetBalance.compute` gives
   spent / remaining / over budget per budget and year. Money is always
   integer cents; `formatEuros` / `parseEuros` (`domain/money.dart`) convert.

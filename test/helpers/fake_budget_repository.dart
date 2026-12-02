@@ -7,8 +7,8 @@ import 'package:tempo/features/budgets/domain/expense.dart';
 /// Records what the UI asks of the repository. Lists come from overridden
 /// providers in the tests, not from here.
 class FakeBudgetRepository implements BudgetRepository {
-  final createdBudgets = <(String, String?, int, int)>[];
-  final updatedBudgets = <(String, String, int, int)>[];
+  final createdBudgets = <(String, String?, int, int?)>[];
+  final updatedBudgets = <(String, String, int, int?)>[];
   final createdExpenses = <ExpenseDraft>[];
   final updatedExpenses = <(String, ExpenseDraft)>[];
   final deletedExpenses = <String>[];
@@ -23,7 +23,7 @@ class FakeBudgetRepository implements BudgetRepository {
     required String name,
     String? description,
     required int year,
-    required int amountCents,
+    required int? amountCents,
   }) async {
     createdBudgets.add((name, description, year, amountCents));
     return 'new-budget';
@@ -35,7 +35,7 @@ class FakeBudgetRepository implements BudgetRepository {
     required String name,
     String? description,
     required int year,
-    required int amountCents,
+    required int? amountCents,
   }) async => updatedBudgets.add((budget.id, name, year, amountCents));
 
   @override

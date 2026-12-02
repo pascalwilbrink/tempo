@@ -1,11 +1,14 @@
 /// A yearly budget, such as R&D or working from home. Its balance resets
-/// every calendar year; unused money doesn't carry over.
+/// every calendar year; unused money doesn't carry over. A budget without a
+/// limit (e.g. mobile phone costs, reimbursed directly) only groups its
+/// expenses and totals what was spent.
 class Budget {
   const Budget({
     required this.id,
     required this.name,
     this.description,
     required this.amounts,
+    this.hasLimit = true,
     this.isArchived = false,
     required this.createdAt,
     required this.updatedAt,
@@ -15,8 +18,11 @@ class Budget {
   final String name;
   final String? description;
 
-  /// Amount in euro cents per year it was set for.
+  /// Amount in euro cents per year it was set for (unused without a limit).
   final Map<int, int> amounts;
+
+  /// Whether the budget has a yearly amount to stay within.
+  final bool hasLimit;
   final bool isArchived;
   final DateTime createdAt;
   final DateTime updatedAt;

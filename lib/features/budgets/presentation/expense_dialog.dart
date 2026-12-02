@@ -443,6 +443,14 @@ class _BudgetHint extends ConsumerWidget {
       year: date.year,
       expenses: expenses.where((e) => e.id != editing?.id),
     );
+    if (!balance.hasLimit) {
+      return Text(
+        '${formatEuros(balance.spentCents)} spent on ${budget.name} in '
+        '${date.year}'
+        '${amountCents > 0 ? '; ${formatEuros(balance.spentCents + amountCents)} with this' : ''}.',
+        style: const TextStyle(fontSize: 11, color: _muted),
+      );
+    }
     final after = balance.remainingCents - amountCents;
     final over = after < 0;
     return Text(

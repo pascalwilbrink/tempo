@@ -29,7 +29,7 @@ class BudgetBalance {
     return BudgetBalance._(
       budget: budget,
       year: year,
-      amountCents: budget.amountFor(year) ?? 0,
+      amountCents: budget.hasLimit ? budget.amountFor(year) ?? 0 : 0,
       spentCents: mine.fold(0, (sum, e) => sum + e.amountCents),
       expenses: mine,
     );
@@ -43,12 +43,18 @@ class BudgetBalance {
   /// This year's expenses, newest first.
   final List<Expense> expenses;
 
+  /// Whether there is an amount to stay within; without one, only
+  /// [spentCents] means anything.
+  bool get hasLimit => budget.hasLimit;
+
   int get remainingCents => amountCents - spentCents;
 
-  bool get isOverBudget => spentCents > amountCents;
+  bool get isOverBudget => hasLimit && spentCents > amountCents;
 
-  /// Spent share of the amount, clamped to 0..1.
-  double get spentFraction => amountCents <= 0
+  /// Spent share of the amount, clamped to 0..1 (0 without a limit).
+  double get spentFraction => !hasLimit
+      ? 0
+      : amountCents <= 0
       ? (spentCents > 0 ? 1 : 0)
       : (spentCents / amountCents).clamp(0, 1).toDouble();
 

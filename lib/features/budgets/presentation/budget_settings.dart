@@ -76,7 +76,9 @@ class BudgetSettings extends ConsumerWidget {
                   const SizedBox(height: 4),
                   Text(
                     [
-                      amount == null
+                      !budget.hasLimit
+                          ? 'No limit'
+                          : amount == null
                           ? 'No amount set'
                           : '${formatEuros(amount)} in $year',
                       ?budget.description,

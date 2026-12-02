@@ -35,6 +35,14 @@ final _budgets = [
     createdAt: _t,
     updatedAt: _t,
   ),
+  Budget(
+    id: 'phone',
+    name: 'Mobile phone',
+    amounts: const {},
+    hasLimit: false,
+    createdAt: _t,
+    updatedAt: _t,
+  ),
 ];
 
 Expense _expense(
@@ -101,6 +109,23 @@ final _expenses = [
     createdAt: _t,
     updatedAt: _t,
     emailedAt: DateTime(_year, 6, 3),
+    emailedTo: 'finance@example.com',
+  ),
+  Expense(
+    id: 'Phone bill',
+    budgetId: 'phone',
+    date: DateTime(_year, 1, 31),
+    amountCents: 2599,
+    description: 'Phone bill',
+    receipt: const ExpenseReceipt(
+      fileName: 'bill.pdf',
+      storagePath: 'x',
+      contentType: 'application/pdf',
+      size: 3,
+    ),
+    createdAt: _t,
+    updatedAt: _t,
+    emailedAt: DateTime(_year, 2, 1),
     emailedTo: 'finance@example.com',
   ),
   _expense('Conference ticket', 'rnd', 24950),
@@ -376,5 +401,33 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pumpAndSettle();
     expect(settings.saved.single.expenseEmail, 'finance@example.com');
+  });
+
+  testWidgets('a budget without a limit shows what was spent', (tester) async {
+    await _pump(tester, const BudgetsPage());
+
+    // On the card and on the expense's row.
+    expect(find.text('€25.99'), findsNWidgets(2));
+    expect(find.text('spent'), findsOneWidget);
+    expect(find.text('No limit · 1 expense in $_year'), findsOneWidget);
+    // Only the two budgets with a limit have a progress bar.
+    expect(find.byType(LinearProgressIndicator), findsNWidgets(2));
+  });
+
+  testWidgets('settings adds a budget without a limit', (tester) async {
+    final repository = await _pump(tester, const BudgetSettings());
+
+    expect(find.text('No limit'), findsOneWidget);
+
+    await tester.tap(find.text('Add budget'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Laptop');
+    await tester.tap(find.text('Yearly limit'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, 'Amount'), findsNothing);
+    await tester.tap(find.widgetWithText(FilledButton, 'Add budget').last);
+    await tester.pumpAndSettle();
+
+    expect(repository.createdBudgets, [('Laptop', '', _year, null)]);
   });
 }

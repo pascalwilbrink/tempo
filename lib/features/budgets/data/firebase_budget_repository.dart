@@ -55,8 +55,10 @@ class FirebaseBudgetRepository implements BudgetRepository {
     return text == null || text.isEmpty ? null : text;
   }
 
-  static void _checkAmount(int cents) {
-    if (cents < 0) throw ArgumentError('Amounts cannot be negative.');
+  static void _checkAmount(int? cents) {
+    if (cents != null && cents < 0) {
+      throw ArgumentError('Amounts cannot be negative.');
+    }
   }
 
   @override
@@ -84,6 +86,7 @@ class FirebaseBudgetRepository implements BudgetRepository {
       name: data['name'] as String? ?? 'Budget',
       description: data['description'] as String?,
       amounts: amounts,
+      hasLimit: data['hasLimit'] as bool? ?? true,
       isArchived: data['isArchived'] as bool? ?? false,
       createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime(2000),
       updatedAt: (data['updatedAt'] as Timestamp?)?.toDate() ?? DateTime(2000),
@@ -95,14 +98,15 @@ class FirebaseBudgetRepository implements BudgetRepository {
     required String name,
     String? description,
     required int year,
-    required int amountCents,
+    required int? amountCents,
   }) async {
     _checkAmount(amountCents);
     final now = _now();
     final doc = await _budgets.add({
       'name': _requiredName(name),
       'description': _optional(description),
-      'amounts': {'$year': amountCents},
+      'amounts': {'$year': ?amountCents},
+      'hasLimit': amountCents != null,
       'isArchived': false,
       'createdAt': now,
       'updatedAt': now,
@@ -116,13 +120,14 @@ class FirebaseBudgetRepository implements BudgetRepository {
     required String name,
     String? description,
     required int year,
-    required int amountCents,
+    required int? amountCents,
   }) {
     _checkAmount(amountCents);
     return _budgets.doc(budget.id).update({
       'name': _requiredName(name),
       'description': _optional(description),
-      'amounts.$year': amountCents,
+      'hasLimit': amountCents != null,
+      'amounts.$year': ?amountCents,
       'updatedAt': _now(),
     });
   }
