@@ -1,5 +1,7 @@
 import 'package:intl/intl.dart';
 
+import '../../budgets/domain/expense.dart';
+import '../../budgets/domain/money.dart';
 import '../../leave/domain/leave_allowance.dart';
 import '../../leave/domain/leave_day.dart';
 import '../../settings/domain/user_settings.dart';
@@ -46,6 +48,8 @@ List<AppNotification> buildNotifications({
   required LeaveAllowance? allowance,
   required bool allowanceLoaded,
   bool? previousTimesheetGenerated,
+  List<Expense> expenses = const [],
+  bool expenseEmailSet = true,
 }) {
   final today = DateTime(now.year, now.month, now.day);
   DateTime dayOf(DateTime value) =>
@@ -132,7 +136,27 @@ List<AppNotification> buildNotifications({
     );
   }
 
-  // 5. Assignments over or close to their budget.
+  // 5. Expenses with a receipt that haven't been emailed yet.
+  final unsent = expenses.where((e) => e.readyToSend).toList();
+  if (unsent.isNotEmpty) {
+    final total = unsent.fold<int>(0, (sum, e) => sum + e.amountCents);
+    notifications.add(
+      AppNotification(
+        id: 'expenses-not-sent',
+        title:
+            '${unsent.length} expense${unsent.length == 1 ? '' : 's'} '
+            'ready to send',
+        detail: expenseEmailSet
+            ? '${formatEuros(total, forceDecimals: true)} with receipts, '
+                  'not emailed yet'
+            : 'Add the address to send them to in Settings → Budgets',
+        route: expenseEmailSet ? '/budgets' : '/settings',
+        level: NotificationLevel.info,
+      ),
+    );
+  }
+
+  // 6. Assignments over or close to their budget.
   final stats = AssignmentStats.forEntries(entries, today: now);
   for (final assignment in assignments.where((a) => !a.isArchived)) {
     final budget = assignment.budgetHours;
@@ -155,7 +179,7 @@ List<AppNotification> buildNotifications({
     );
   }
 
-  // 6. No leave allowance for this year.
+  // 7. No leave allowance for this year.
   if (allowanceLoaded && allowance == null) {
     notifications.add(
       AppNotification(

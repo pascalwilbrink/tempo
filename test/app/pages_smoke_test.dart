@@ -285,4 +285,19 @@ void main() {
     expect(find.textContaining('Since then:'), findsOneWidget);
     expect(find.text('Generate again'), findsOneWidget);
   });
+
+  testWidgets('the dashboard shows this year\'s budgets', (tester) async {
+    tester.view.physicalSize = const Size(1280, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_app(const DashboardPage()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Budgets'), findsOneWidget);
+    expect(find.text('${_now.year} · 1 expense ready to send'), findsOneWidget);
+    // R&D is far over its €5,000; work from home has €450.01 left.
+    expect(find.text('€1,229,567.89 over'), findsOneWidget);
+    expect(find.text('€450.01 left'), findsOneWidget);
+  });
 }

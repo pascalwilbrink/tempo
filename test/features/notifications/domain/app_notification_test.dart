@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tempo/features/budgets/domain/expense.dart';
 import 'package:tempo/features/leave/domain/leave_allowance.dart';
 import 'package:tempo/features/leave/domain/leave_day.dart';
 import 'package:tempo/features/notifications/domain/app_notification.dart';
@@ -44,6 +45,8 @@ List<AppNotification> _build({
   List<LeaveDay> leave = const [],
   LeaveAllowance? allowance = _allowance,
   bool? previousTimesheetGenerated,
+  List<Expense> expenses = const [],
+  bool expenseEmailSet = true,
 }) => buildNotifications(
   now: _now,
   entries: entries,
@@ -54,6 +57,8 @@ List<AppNotification> _build({
   allowance: allowance,
   allowanceLoaded: true,
   previousTimesheetGenerated: previousTimesheetGenerated,
+  expenses: expenses,
+  expenseEmailSet: expenseEmailSet,
 );
 
 final _fullMonth = [
@@ -194,5 +199,68 @@ void main() {
       _build(entries: _fullMonth, previousTimesheetGenerated: false),
       isEmpty,
     );
+  });
+
+  group('expenses ready to send', () {
+    Expense expense(
+      String id,
+      int cents, {
+      bool receipt = true,
+      bool sent = false,
+    }) => Expense(
+      id: id,
+      budgetId: 'rnd',
+      date: DateTime(2026, 11, 20),
+      amountCents: cents,
+      description: id,
+      receipt: receipt
+          ? const ExpenseReceipt(
+              fileName: 'r.pdf',
+              storagePath: 'x',
+              contentType: 'application/pdf',
+              size: 1,
+            )
+          : null,
+      createdAt: _t,
+      updatedAt: _t,
+      emailedAt: sent ? _t : null,
+    );
+
+    final expenses = [
+      expense('ticket', 24950),
+      expense('book', 4550),
+      expense('no receipt', 1000, receipt: false),
+      expense('sent', 9900, sent: true),
+    ];
+
+    test('counts expenses with a receipt that weren\'t emailed', () {
+      final notification = _build(
+        entries: _fullMonth,
+        expenses: expenses,
+      ).single;
+
+      expect(notification.id, 'expenses-not-sent');
+      expect(notification.title, '2 expenses ready to send');
+      expect(notification.detail, '€295.00 with receipts, not emailed yet');
+      expect(notification.route, '/budgets');
+    });
+
+    test('points to Settings without an address to send to', () {
+      final notification = _build(
+        entries: _fullMonth,
+        expenses: expenses,
+        expenseEmailSet: false,
+      ).single;
+
+      expect(notification.route, '/settings');
+      expect(notification.detail, contains('Settings → Budgets'));
+    });
+
+    test('says nothing when everything is sent', () {
+      expect(
+        _build(entries: _fullMonth, expenses: [expense('sent', 1, sent: true)]),
+        isEmpty,
+      );
+    });
   });
 }

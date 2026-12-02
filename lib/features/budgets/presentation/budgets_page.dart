@@ -467,7 +467,11 @@ class _BudgetCard extends StatelessWidget {
                 spacing: 8,
                 children: [
                   Text(
-                    formatEuros(balance.remainingCents.abs()),
+                    formatEuros(
+                      balance.hasLimit
+                          ? balance.remainingCents.abs()
+                          : balance.spentCents,
+                    ),
                     style: TextStyle(
                       fontSize: 28,
                       fontWeight: FontWeight.w700,
@@ -478,7 +482,11 @@ class _BudgetCard extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 5),
                     child: Text(
-                      over ? 'over budget' : 'left',
+                      over
+                          ? 'over budget'
+                          : balance.hasLimit
+                          ? 'left'
+                          : 'spent',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: over ? FontWeight.w700 : FontWeight.w400,
@@ -488,24 +496,30 @@ class _BudgetCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: balance.spentFraction,
-                  minHeight: 6,
-                  backgroundColor: _track,
-                  color: over ? _danger : _purple,
+              if (balance.hasLimit) ...[
+                const SizedBox(height: 14),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: balance.spentFraction,
+                    minHeight: 6,
+                    backgroundColor: _track,
+                    color: over ? _danger : _purple,
+                  ),
                 ),
-              ),
+              ],
               const SizedBox(height: 10),
               Wrap(
                 spacing: 12,
                 runSpacing: 4,
                 children: [
                   Text(
-                    '${formatEuros(balance.spentCents)} spent of '
-                    '${formatEuros(balance.amountCents)}',
+                    balance.hasLimit
+                        ? '${formatEuros(balance.spentCents)} spent of '
+                              '${formatEuros(balance.amountCents)}'
+                        : 'No limit · ${balance.expenses.length} '
+                              'expense${balance.expenses.length == 1 ? '' : 's'} '
+                              'in ${balance.year}',
                     style: const TextStyle(fontSize: 11, color: _muted),
                   ),
                   if (missing > 0)

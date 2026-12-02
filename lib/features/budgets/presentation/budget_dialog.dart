@@ -34,6 +34,9 @@ class _BudgetDialogState extends ConsumerState<BudgetDialog> {
     text: widget.budget?.description,
   );
   late int _year = widget.year;
+
+  /// Off for budgets that only group expenses (e.g. phone costs).
+  late bool _hasLimit = widget.budget?.hasLimit ?? true;
   late final _amount = TextEditingController(text: _amountText(_year));
   bool _saving = false;
   String? _error;
@@ -60,10 +63,11 @@ class _BudgetDialogState extends ConsumerState<BudgetDialog> {
       setState(() => _error = 'Enter a name.');
       return;
     }
-    if (cents == null) {
+    if (_hasLimit && cents == null) {
       setState(() => _error = 'Enter the amount in euros, e.g. 5000.');
       return;
     }
+    final amount = _hasLimit ? cents : null;
     setState(() {
       _saving = true;
       _error = null;
@@ -76,7 +80,7 @@ class _BudgetDialogState extends ConsumerState<BudgetDialog> {
           name: _name.text,
           description: _description.text,
           year: _year,
-          amountCents: cents,
+          amountCents: amount,
         );
       } else {
         await repository.updateBudget(
@@ -84,7 +88,7 @@ class _BudgetDialogState extends ConsumerState<BudgetDialog> {
           name: _name.text,
           description: _description.text,
           year: _year,
-          amountCents: cents,
+          amountCents: amount,
         );
       }
       if (mounted) Navigator.of(context).pop();
@@ -133,53 +137,71 @@ class _BudgetDialogState extends ConsumerState<BudgetDialog> {
               ),
             ),
             const SizedBox(height: 12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _amount,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.,€ ]')),
-                    ],
-                    decoration: InputDecoration(
-                      labelText: 'Amount',
-                      prefixText: '€ ',
-                      helperText: inherited
-                          ? 'Same as ${_lastYearWithAmount(budget, _year)} '
-                                'until you save'
-                          : 'Resets every year; no carry-over',
-                    ),
-                    onSubmitted: (_) => _save(),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                SizedBox(
-                  width: 110,
-                  child: DropdownButtonFormField<int>(
-                    initialValue: _year,
-                    decoration: const InputDecoration(labelText: 'For year'),
-                    items: [
-                      for (
-                        var year = thisYear - 1;
-                        year <= thisYear + 1;
-                        year++
-                      )
-                        DropdownMenuItem(value: year, child: Text('$year')),
-                    ],
-                    onChanged: _saving
-                        ? null
-                        : (year) => setState(() {
-                            _year = year!;
-                            _amount.text = _amountText(year);
-                          }),
-                  ),
-                ),
-              ],
+            SwitchListTile(
+              value: _hasLimit,
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Yearly limit', style: TextStyle(fontSize: 13)),
+              subtitle: Text(
+                _hasLimit
+                    ? 'Spend up to an amount each year'
+                    : 'No limit: only totals what you spend, e.g. phone costs',
+                style: const TextStyle(fontSize: 11),
+              ),
+              onChanged: _saving
+                  ? null
+                  : (value) => setState(() {
+                      _hasLimit = value;
+                      _error = null;
+                    }),
             ),
+            if (_hasLimit)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _amount,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(RegExp(r'[0-9.,€ ]')),
+                      ],
+                      decoration: InputDecoration(
+                        labelText: 'Amount',
+                        prefixText: '€ ',
+                        helperText: inherited
+                            ? 'Same as ${_lastYearWithAmount(budget, _year)} '
+                                  'until you save'
+                            : 'Resets every year; no carry-over',
+                      ),
+                      onSubmitted: (_) => _save(),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  SizedBox(
+                    width: 110,
+                    child: DropdownButtonFormField<int>(
+                      initialValue: _year,
+                      decoration: const InputDecoration(labelText: 'For year'),
+                      items: [
+                        for (
+                          var year = thisYear - 1;
+                          year <= thisYear + 1;
+                          year++
+                        )
+                          DropdownMenuItem(value: year, child: Text('$year')),
+                      ],
+                      onChanged: _saving
+                          ? null
+                          : (year) => setState(() {
+                              _year = year!;
+                              _amount.text = _amountText(year);
+                            }),
+                    ),
+                  ),
+                ],
+              ),
             if (_error != null) ...[
               const SizedBox(height: 12),
               Text(_error!, style: const TextStyle(color: Color(0xFFCE5252))),

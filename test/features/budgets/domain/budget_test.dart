@@ -120,4 +120,29 @@ void main() {
     expect(receiptContentType('notes.txt'), isNull);
     expect(receiptContentType('no-extension'), isNull);
   });
+
+  test('a budget without a limit only totals what was spent', () {
+    final phone = Budget(
+      id: 'phone',
+      name: 'Mobile phone',
+      amounts: const {2026: 100},
+      hasLimit: false,
+      createdAt: _t,
+      updatedAt: _t,
+    );
+    final balance = BudgetBalance.compute(
+      budget: phone,
+      year: 2026,
+      expenses: [
+        _expense('January', DateTime(2026, 1, 31), 2500, budget: 'phone'),
+        _expense('February', DateTime(2026, 2, 28), 2500, budget: 'phone'),
+      ],
+    );
+
+    expect(balance.hasLimit, isFalse);
+    expect(balance.spentCents, 5000);
+    expect(balance.amountCents, 0);
+    expect(balance.isOverBudget, isFalse);
+    expect(balance.spentFraction, 0);
+  });
 }

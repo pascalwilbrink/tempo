@@ -7,22 +7,24 @@ abstract interface class BudgetRepository {
   /// All budgets, archived ones included, by name.
   Stream<List<Budget>> watchBudgets();
 
-  /// Creates a budget with [amountCents] for [year]; returns its id.
+  /// Creates a budget with [amountCents] for [year], or without a limit
+  /// when [amountCents] is null; returns its id.
   Future<String> createBudget({
     required String name,
     String? description,
     required int year,
-    required int amountCents,
+    required int? amountCents,
   });
 
   /// Renames a budget and sets its amount for [year] (other years keep
-  /// theirs).
+  /// theirs), or removes its limit when [amountCents] is null (amounts are
+  /// kept, so turning the limit back on restores them).
   Future<void> updateBudget(
     Budget budget, {
     required String name,
     String? description,
     required int year,
-    required int amountCents,
+    required int? amountCents,
   });
 
   Future<void> setArchived(Budget budget, {required bool archived});

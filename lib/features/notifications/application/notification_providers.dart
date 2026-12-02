@@ -3,6 +3,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/data/firebase_auth_service.dart';
+import '../../budgets/application/budget_providers.dart';
 import '../../clients/application/client_providers.dart';
 import '../../holidays/application/public_holiday_providers.dart';
 import '../../leave/application/leave_providers.dart';
@@ -39,6 +40,12 @@ final notificationsProvider = Provider.autoDispose<List<AppNotification>>((
     previousTimesheetGenerated: previousFiles?.any(
       (file) => file.kind == TimesheetFileKind.exported,
     ),
+    // Last year's too, so December's expenses are still flagged in January.
+    expenses: [
+      ...?ref.watch(expensesProvider(now.year)).valueOrNull,
+      ...?ref.watch(expensesProvider(now.year - 1)).valueOrNull,
+    ],
+    expenseEmailSet: ref.watch(settingsProvider).expenseEmail != null,
   );
 });
 

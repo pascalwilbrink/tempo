@@ -96,8 +96,10 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   allowance writes hours and removes the day fields.
 - `Budget` (`features/budgets/`): name, description, an amount per year in
   euro **cents** (`amounts`, keyed by year; `amountFor(year)` falls back to
-  the latest earlier year), archived flag. Balances reset every calendar
-  year, no carry-over. `Expense`: budget, date, `amountCents`, description,
+  the latest earlier year), `hasLimit` (false for budgets that only group
+  expenses, e.g. phone costs reimbursed directly: no remaining / over
+  budget, just what was spent; amounts are kept when the limit is turned
+  off), archived flag. Balances reset every calendar year, no carry-over. `Expense`: budget, date, `amountCents`, description,
   optional `ExpenseReceipt` (one PDF/image). `BudgetBalance.compute` gives
   spent / remaining / over budget per budget and year. Money is always
   integer cents; `formatEuros` / `parseEuros` (`domain/money.dart`) convert.
@@ -175,7 +177,9 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   entries/leave changed after the export's `createdAt`, or fewer entries
   than its `entryCount`; removed leave isn't detected). It shows last
   month while that has hours but no timesheet
-  (`dashboardTimesheetStatusProvider`).
+  (`dashboardTimesheetStatusProvider`). Below it, a budgets card lists this
+  year's active budgets (left / over in red / spent without a limit) and
+  how many expenses are ready to send.
 - `/projects` (`WorkOverviewPage`): assignment cards with total/monthly
   hours and budget progress (`AssignmentStats`). Projects themselves are
   managed on `/projects/manage`; `/assignments` redirects to `/projects`.
@@ -250,7 +254,9 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   account menu, "Add time". Notifications are derived from the user's data
   by `buildNotifications` (`features/notifications/`): forgotten timer,
   nothing logged today, missing workdays, last month's timesheet not
-  generated yet, assignments near/over budget, no leave allowance. Shell
+  generated yet, expenses with a receipt not emailed yet (this and last
+  year; points to Settings without an address), assignments near/over
+  budget, no leave allowance. Shell
   behaviour is tested in `test/app/app_shell_test.dart`.
 - Push notifications: devices register in `users/{uid}/devices/{fid}`
   (Firebase Installation ID) through `PushRegistration`
