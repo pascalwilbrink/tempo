@@ -93,6 +93,57 @@ describe('Storage rules', () => {
     }
   });
 
+  describe('receipts', () => {
+    const receipt = `users/${OWNER.uid}/receipts/exp-1/20260301T120000-ticket.pdf`;
+    const PDF = { contentType: 'application/pdf' };
+
+    it('lets the owner upload, read and delete a receipt', async () => {
+      const storage = signedIn(env).storage();
+
+      await assertSucceeds(upload(storage, receipt, PDF));
+      await assertSucceeds(getBytes(ref(storage, receipt)));
+      await assertSucceeds(deleteObject(ref(storage, receipt)));
+    });
+
+    it('accepts PDFs and images under 10 MB, without overwriting', async () => {
+      const storage = signedIn(env).storage();
+      const photo = `users/${OWNER.uid}/receipts/exp-1/photo.jpg`;
+
+      await assertSucceeds(upload(storage, photo, { contentType: 'image/jpeg' }));
+      await assertFails(upload(storage, photo, { contentType: 'image/jpeg' }));
+      await assertFails(upload(storage, receipt, { contentType: 'text/html' }));
+      await assertFails(upload(storage, receipt, { contentType: XLSX }));
+      await assertFails(
+        upload(storage, receipt, {
+          ...PDF,
+          data: new Uint8Array(10 * 1024 * 1024),
+        }),
+      );
+    });
+
+    it('denies anyone else', async () => {
+      await env.withSecurityRulesDisabled((context) =>
+        upload(context.storage(), receipt, PDF).then(() => undefined),
+      );
+
+      for (const context of [
+        signedIn(env, { uid: 'intruder', email: 'intruder@example.com' }),
+        signedIn(env, { verified: false }),
+        env.unauthenticatedContext(),
+      ]) {
+        await assertFails(getBytes(ref(context.storage(), receipt)));
+        await assertFails(deleteObject(ref(context.storage(), receipt)));
+      }
+      await assertFails(
+        upload(
+          signedIn(env, { uid: 'intruder', email: 'intruder@example.com' }).storage(),
+          `users/intruder/receipts/exp-1/x.pdf`,
+          PDF,
+        ),
+      );
+    });
+  });
+
   it('denies paths outside the timesheet folders', async () => {
     const storage = signedIn(env).storage();
 

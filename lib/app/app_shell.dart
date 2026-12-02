@@ -115,6 +115,8 @@ class AppShell extends ConsumerWidget {
         ? 4
         : location.startsWith('/leave')
         ? 5
+        : location.startsWith('/budgets')
+        ? 9
         : location.startsWith('/templates')
         ? 6
         : location.startsWith('/settings')
@@ -606,6 +608,12 @@ class _Sidebar extends ConsumerWidget {
                     label: 'Leave & allowances',
                     selected: selectedIndex == 5,
                     onTap: () => go('/leave'),
+                  ),
+                  _NavItem(
+                    icon: Icons.account_balance_wallet_outlined,
+                    label: 'Budgets',
+                    selected: selectedIndex == 9,
+                    onTap: () => go('/budgets'),
                   ),
                   _NavItem(
                     icon: Icons.bolt_outlined,

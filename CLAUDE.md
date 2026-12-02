@@ -50,7 +50,8 @@ lib/
 
 Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
 `clients`, `templates`, `leave` (vacation + R&D allowances), `timesheets`
-(importing external timesheet files), `settings`, `holidays`, `reports`.
+(importing external timesheet files), `settings`, `holidays`, `reports`,
+`budgets` (yearly budgets and expenses with receipts).
 
 ### Domain model
 
@@ -93,6 +94,17 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   `hours`) is read as days × the current hours per day
   (`allowanceFromData`, `watchLeaveDays(hoursPerDay:)`); saving an
   allowance writes hours and removes the day fields.
+- `Budget` (`features/budgets/`): name, description, an amount per year in
+  euro **cents** (`amounts`, keyed by year; `amountFor(year)` falls back to
+  the latest earlier year), archived flag. Balances reset every calendar
+  year, no carry-over. `Expense`: budget, date, `amountCents`, description,
+  optional `ExpenseReceipt` (one PDF/image). `BudgetBalance.compute` gives
+  spent / remaining / over budget per budget and year. Money is always
+  integer cents; `formatEuros` / `parseEuros` (`domain/money.dart`) convert.
+  Budgets are managed in Settings → Budgets (`BudgetSettings`, saves
+  straight away); expenses on `/budgets` (`BudgetsPage`,
+  `showExpenseDialog`). Receipts come from `receiptPickerProvider` (file,
+  or the camera on Android) so tests can override it.
 - `TimeEntryType` enum stores snake_case values in Firestore via
   `storageValue` / `fromStorageValue` (unknown values fall back to `worked`).
   Keep these mappings in sync when adding types.
@@ -192,7 +204,8 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   `publicHolidays/{yyyy-MM-dd}`, `leaveAllowances/{year}` and
   `leaveDays/{yyyy-MM-dd}` (date as doc id, so one booking per day; queried
   by an int `year` field) and `timesheetFiles` (imported/exported xlsx
-  records, queried by `month` `yyyy-MM`). Imported entries and leave days
+  records, queried by `month` `yyyy-MM`), `budgets` and `expenses`
+  (queried by an int `year`). Imported entries and leave days
   carry an `importId`; booking or creating by hand leaves it unset.
 - Repositories throw `StateError` when no user is signed in and
   `ArgumentError` on invalid input (e.g. empty names).
@@ -250,6 +263,9 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
 - Storage (app bucket): `users/{uid}/timesheets/{yyyy-MM}/imported/*` is
   create-only for the owner (xlsx, < 10 MB, no overwrite/delete);
   `…/exported/*` is read-only for the owner and written by functions.
+  `users/{uid}/receipts/{expenseId}/*`: owner read/create/delete (PDF or
+  image, < 10 MB, no overwrite; a replaced receipt is a new timestamped
+  object and the old one is deleted).
   Downloads on web need the bucket's CORS config
   (`firebase/storage-cors.json`, applied once with
   `gcloud storage buckets update gs://tempo-76169.firebasestorage.app --cors-file=firebase/storage-cors.json`).
