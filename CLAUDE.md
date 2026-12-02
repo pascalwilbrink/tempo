@@ -384,6 +384,13 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   foreground on purple (spinners on filled buttons, the logo) and on the
   always-dark chart tooltips. `AppTheme.light` / `.dark` cover Material's
   own widgets (menus, dialogs, dropdowns, pickers, inputs).
+- Logo: `core/widgets/tempo_logo.dart` draws the brand mark (`TempoMark`:
+  ring, speed lines, check; vector, traced from the artwork) and
+  `TempoLogo` (mark + "Tempo" wordmark); both follow the theme. Used in the
+  sidebar, the sign-in page and the About dialog. App icons are PNGs
+  rendered from the mark: Android `mipmap-*/ic_launcher.png`, web
+  `web_static/favicon.png` and `web_static/icons/` (copied over the
+  generated `web/` by `deploy-web.yml`, like the push service worker).
 - Theme: `UserSettings.theme` (`ThemePreference`: light by default, dark,
   or same as device), Settings → Preferences. `TempoApp` sets
   `TempoPalette.isDark` and keys `MaterialApp` by it, so switching

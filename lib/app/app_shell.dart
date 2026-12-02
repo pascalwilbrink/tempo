@@ -16,6 +16,7 @@ import '../features/settings/presentation/reminder_banner.dart';
 import '../features/time_tracking/presentation/time_entry_dialog.dart';
 import '../features/time_tracking/presentation/timer_controls.dart';
 import '../core/theme/tempo_palette.dart';
+import '../core/widgets/tempo_logo.dart';
 
 Color get _ink => themed(const Color(0xFF292D3D));
 Color get _muted => themed(const Color(0xFF777D8E));
@@ -83,7 +84,7 @@ Future<void> _showHelp(BuildContext context) async {
     context: context,
     applicationName: 'Tempo',
     applicationVersion: '0.1.0',
-    applicationIcon: const _Logo(size: 36),
+    applicationIcon: const TempoMark(size: 32),
     children: [
       Text('Personal time tracking: hours, leave, timesheets and reports.'),
       SizedBox(height: 16),
@@ -422,25 +423,6 @@ class _AccountMenu extends ConsumerWidget {
   }
 }
 
-class _Logo extends StatelessWidget {
-  const _Logo({this.size = 36});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: _purple,
-      borderRadius: BorderRadius.all(Radius.circular(10)),
-    ),
-    child: SizedBox(
-      width: size,
-      height: size,
-      child: Icon(Icons.schedule, color: Colors.white, size: size * 0.6),
-    ),
-  );
-}
-
 class _Sidebar extends ConsumerWidget {
   const _Sidebar({required this.selectedIndex});
   final int selectedIndex;
@@ -471,16 +453,7 @@ class _Sidebar extends ConsumerWidget {
                     padding: EdgeInsets.fromLTRB(24, 22, 16, 20),
                     child: Row(
                       children: [
-                        _Logo(),
-                        SizedBox(width: 10),
-                        Text(
-                          'tempo',
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -1,
-                          ),
-                        ),
+                        const TempoLogo(size: 30),
                         SizedBox(width: 10),
                         Flexible(
                           child: Text(

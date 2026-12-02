@@ -86,6 +86,9 @@ abstract final class TempoPalette {
     0xFFEAF6EF: 0xFF1E3328,
     0xFFEAF5EE: 0xFF1E3328,
     0xFFEAF6F1: 0xFF1E3328,
+    // Logo.
+    0xFF0057F7: 0xFF5C93FF, // logo blue
+    0xFF061C42: 0xFFE6E7EC, // logo navy (check, wordmark)
     // Blue.
     0xFF4C6FD8: 0xFF7C9BF0,
     0xFF5682D9: 0xFF7C9BF0,
