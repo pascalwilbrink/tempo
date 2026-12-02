@@ -259,7 +259,9 @@ class _TimesheetsPageState extends ConsumerState<TimesheetsPage> {
                         onPrevious: () => _shiftMonth(-1),
                         onNext: () => _shiftMonth(1),
                         onImport: _import,
-                        onGenerate: widget.kind == EntriesPageKind.timesheets
+                        onGenerate:
+                            widget.kind == EntriesPageKind.timesheets &&
+                                ref.watch(timesheetGenerationAvailableProvider)
                             ? _generate
                             : null,
                         onAdd: () {

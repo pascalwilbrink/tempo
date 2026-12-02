@@ -264,6 +264,14 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   fixture as the template. In the app: `TimesheetGenerator`
   (`CloudTimesheetGenerator`, `timesheetGeneratorProvider`) and the
   "Generate" button on `/timesheets` (`generate_timesheet_dialog.dart`).
+- App Check: `generateTimesheet` has `enforceAppCheck: true`. Only web
+  activates App Check (`main.dart`: reCAPTCHA Enterprise with the
+  `RECAPTCHA_SITE_KEY` dart-define, a repository variable in
+  `deploy-web.yml`; the debug provider in debug builds, whose token must be
+  registered in the console). Android's Play Integrity only accepts apps
+  installed from Google Play and the APK comes from GitHub Releases, so
+  Android hides "Generate" (`timesheetGenerationAvailableProvider`).
+  Firestore and Storage don't enforce App Check.
 - `sendReminders` (scheduled, every 15 minutes): once past the reminder
   time (settings `reminderMinute`, only when `reminderEnabled`), on a
   working day that isn't a public holiday, pushes to all devices when

@@ -73,6 +73,7 @@ Future<void> _pump(
   List<TimesheetFile> files = const [],
   TimesheetArchive? archive,
   List<String>? saved,
+  bool generation = true,
 }) async {
   tester.view.physicalSize = const Size(1300, 2400);
   tester.view.devicePixelRatio = 1;
@@ -147,6 +148,7 @@ Future<void> _pump(
         ),
         if (archive != null)
           timesheetArchiveProvider.overrideWithValue(archive),
+        timesheetGenerationAvailableProvider.overrideWithValue(generation),
         reportFileSaverProvider.overrideWithValue((name, bytes) async {
           saved?.add(name);
           return true;
@@ -274,6 +276,14 @@ void main() {
     await _unmount(tester);
 
     await _pump(tester, const TimesheetsPage.timeTracking());
+    expect(find.text('Generate'), findsNothing);
+    await _unmount(tester);
+  });
+
+  testWidgets('hides Generate where App Check is unavailable (Android)', (
+    tester,
+  ) async {
+    await _pump(tester, const TimesheetsPage(), generation: false);
     expect(find.text('Generate'), findsNothing);
     await _unmount(tester);
   });

@@ -1,6 +1,5 @@
-import 'dart:typed_data';
-
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:flutter/foundation.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -46,6 +45,10 @@ final timesheetFilesProvider = StreamProvider.autoDispose
           .watch(timesheetArchiveProvider)
           .watchFiles(DateTime(month.year, month.month));
     });
+
+/// Whether this platform can generate timesheets. `generateTimesheet`
+/// requires App Check, which Tempo only has on web (see `main.dart`).
+final timesheetGenerationAvailableProvider = Provider<bool>((ref) => kIsWeb);
 
 /// Generates OpenValue timesheets server-side (`generateTimesheet`).
 final timesheetGeneratorProvider = Provider<TimesheetGenerator>(
