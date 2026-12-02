@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tempo/features/auth/data/firebase_auth_service.dart';
+import 'package:tempo/features/clients/application/client_providers.dart';
+import 'package:tempo/features/clients/presentation/clients_page.dart';
 import 'package:tempo/features/clients/domain/client.dart';
 import 'package:tempo/features/dashboard/presentation/dashboard_page.dart';
 import 'package:tempo/features/holidays/application/public_holiday_providers.dart';
@@ -101,6 +103,32 @@ Widget _app(Widget page) => ProviderScope(
         ),
       ]),
     ),
+    clientsProvider.overrideWith(
+      (ref) => Stream.value([
+        Client(
+          id: 'c1',
+          name: 'Acme',
+          notes:
+              'Product strategy & digital experiences with a long description',
+          email: 'hello@acme-international-holdings.example',
+          createdAt: _t,
+          updatedAt: _t,
+        ),
+        Client(
+          id: 'c2',
+          name: 'Globex International',
+          createdAt: _t,
+          updatedAt: _t,
+        ),
+        Client(
+          id: 'c3',
+          name: 'Initech',
+          isArchived: true,
+          createdAt: _t,
+          updatedAt: _t,
+        ),
+      ]),
+    ),
     leaveDaysProvider.overrideWith((ref, year) => Stream.value(<LeaveDay>[])),
     leaveAllowanceProvider.overrideWith(
       (ref, year) => Stream.value(
@@ -142,6 +170,7 @@ void main() {
     'templates': const TemplatesPage(),
     'projects & assignments': const WorkOverviewPage(),
     'reports': const ReportsPage(),
+    'clients': const ClientsPage(),
   };
   for (final size in const [Size(1280, 2400), Size(390, 4000)]) {
     for (final MapEntry(key: name, value: page) in pages.entries) {

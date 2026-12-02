@@ -43,7 +43,12 @@ class FirestoreClientRepository implements ClientRepository {
   }
 
   @override
-  Future<Client> create({required String name, String? notes}) async {
+  Future<Client> create({
+    required String name,
+    String? notes,
+    String? email,
+  }) async {
+    final normalizedEmail = _normalizeEmail(email);
     final normalizedName = name.trim();
     if (normalizedName.isEmpty) {
       throw ArgumentError.value(name, 'name', 'Client name cannot be empty.');
@@ -56,6 +61,8 @@ class FirestoreClientRepository implements ClientRepository {
     await reference.set({
       'name': normalizedName,
       'notes': normalizedNotes,
+      'email': normalizedEmail,
+      'isArchived': false,
       'createdAt': Timestamp.fromDate(now),
       'updatedAt': Timestamp.fromDate(now),
     });
@@ -64,6 +71,7 @@ class FirestoreClientRepository implements ClientRepository {
       id: reference.id,
       name: normalizedName,
       notes: normalizedNotes,
+      email: normalizedEmail,
       createdAt: now,
       updatedAt: now,
     );
@@ -83,9 +91,15 @@ class FirestoreClientRepository implements ClientRepository {
     await _clients.doc(client.id).update({
       'name': normalizedName,
       'notes': _normalizeNotes(client.notes),
+      'email': _normalizeEmail(client.email),
       'updatedAt': Timestamp.fromDate(DateTime.now()),
     });
   }
+
+  @override
+  Future<void> setArchived(String id, bool archived) => _clients.doc(id).update(
+    {'isArchived': archived, 'updatedAt': Timestamp.fromDate(DateTime.now())},
+  );
 
   @override
   Future<void> delete(String id) => _clients.doc(id).delete();
@@ -96,9 +110,20 @@ class FirestoreClientRepository implements ClientRepository {
       id: snapshot.id,
       name: data['name'] as String,
       notes: data['notes'] as String?,
+      email: data['email'] as String?,
+      isArchived: data['isArchived'] as bool? ?? false,
       createdAt: (data['createdAt'] as Timestamp).toDate(),
       updatedAt: (data['updatedAt'] as Timestamp).toDate(),
     );
+  }
+
+  String? _normalizeEmail(String? email) {
+    final normalized = email?.trim();
+    if (normalized == null || normalized.isEmpty) return null;
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(normalized)) {
+      throw ArgumentError.value(email, 'email', 'Enter a valid email address.');
+    }
+    return normalized;
   }
 
   String? _normalizeNotes(String? notes) {
