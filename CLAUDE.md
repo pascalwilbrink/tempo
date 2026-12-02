@@ -242,7 +242,8 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   `timesheet/days.ts` builds per-day hours (finished entries on the
   assignment, absence types from any assignment, by local start date; booked
   leave and public holidays on empty days at hours per day; R&D leave goes
-  to `Opleiding`). `timesheet/openvalue.ts` fills the template by label
+  to `Opleiding`). `Toelichting` gets entry descriptions, leave notes (not
+  the "Imported from" note of imported leave) and holiday names. `timesheet/openvalue.ts` fills the template by label
   (like the Dart importer) and `timesheet/xlsx.ts` patches the sheet XML
   (fflate + xmldom) so images, drawings and comments are copied untouched;
   it sets `fullCalcOnLoad` and drops `calcChain.xml`. The result goes to

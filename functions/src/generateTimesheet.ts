@@ -192,6 +192,8 @@ async function loadMonth(
         (doc): ExportLeaveDay => ({
           date: doc.id,
           type: doc.get('type') === 'rnd' ? 'rnd' : 'vacation',
+          // Imported leave only notes the file it came from.
+          note: doc.get('importId') ? null : (doc.get('note') as string | null),
         }),
       ),
     holidays: holidays.docs

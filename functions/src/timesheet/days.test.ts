@@ -72,9 +72,9 @@ describe('buildTimesheetMonth', () => {
         { assignmentId: 'a1', startedAt: at(12, 9), endedAt: at(12, 13), type: 'worked' },
       ],
       leaveDays: [
-        { date: '2026-08-10', type: 'vacation' },
-        { date: '2026-08-11', type: 'rnd' },
-        { date: '2026-08-12', type: 'vacation' }, // has entries: they win
+        { date: '2026-08-10', type: 'vacation', note: 'Vaderschapsverlof' },
+        { date: '2026-08-11', type: 'rnd', note: 'Conference' },
+        { date: '2026-08-12', type: 'vacation', note: 'Half day' }, // has entries: they win
         { date: '2026-09-01', type: 'vacation' }, // other month
       ],
       holidays: [
@@ -85,9 +85,9 @@ describe('buildTimesheetMonth', () => {
     });
 
     expect(month.days).toEqual([
-      { day: 10, hours: { pto: 7.5 } },
-      { day: 11, hours: { training: 7.5 }, description: 'R&D' },
-      { day: 12, hours: { worked: 4 } },
+      { day: 10, hours: { pto: 7.5 }, description: 'Vaderschapsverlof' },
+      { day: 11, hours: { training: 7.5 }, description: 'Conference; R&D' },
+      { day: 12, hours: { worked: 4 }, description: 'Half day' },
       { day: 13, hours: { public_holiday: 7.5 }, description: 'Company day' },
     ]);
   });

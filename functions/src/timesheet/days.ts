@@ -49,6 +49,8 @@ export interface ExportLeaveDay {
   /** `yyyy-MM-dd` (the leave day's document id). */
   date: string;
   type: 'vacation' | 'rnd';
+  /** The note written when booking; goes in the day's description. */
+  note?: string | null;
 }
 
 export interface ExportHoliday {
@@ -121,7 +123,7 @@ const round2 = (value: number) => Math.round(value * 100) / 100;
  * - finished entries on the assignment (absence types from any assignment),
  *   summed per type on their local start date, with their descriptions;
  * - booked leave on days without entries, at hours per day (vacation as
- *   PTO, R&D as training);
+ *   PTO, R&D as training); its note is added to the description either way;
  * - public holidays on working days without entries or leave, at hours per
  *   day.
  */
@@ -171,8 +173,12 @@ export function buildTimesheetMonth(input: TimesheetInput): TimesheetMonth {
     if (!leave.date.startsWith(prefix)) continue;
     const dayNumber = Number(leave.date.slice(8));
     leaveDates.add(dayNumber);
-    if (hasHours(dayNumber)) continue;
+    if (hasHours(dayNumber)) {
+      addNote(dayFor(dayNumber).notes, leave.note);
+      continue;
+    }
     const day = dayFor(dayNumber);
+    addNote(day.notes, leave.note);
     if (leave.type === 'rnd') {
       day.hours.set('training', hoursPerDay);
       addNote(day.notes, 'R&D');
