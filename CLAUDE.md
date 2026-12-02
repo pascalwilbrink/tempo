@@ -339,7 +339,9 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   deploy roles from `scripts/setup-ci-deploy.sh` (Service Account User
   on `tempo-functions`, on the Compute Engine default account that builds
   the functions, and on the App Engine default account, which the Firebase
-  CLI checks; a custom role with `firebase.projects.get`; the Cloud Billing
+  CLI checks; a custom role with `firebase.projects.get`
+  and `firebasestorage.defaultBucket.get` (the Storage rules deploy needs
+  it); the Cloud Billing
   API enabled), which also sets the Artifact
   Registry cleanup policy so CI doesn't need to.
 

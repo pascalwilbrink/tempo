@@ -39,11 +39,12 @@ for role in \
     --quiet >/dev/null
 done
 
-# 1b. Project info the Firebase CLI reads first (adminSdkConfig and the
-#     project itself), as a custom role: the predefined role with it
-#     (Firebase Viewer) also reads Firebase product data.
+# 1b. Project info the Firebase CLI reads first (adminSdkConfig, the
+#     project itself and, for the Storage rules, the default bucket), as a
+#     custom role: the predefined role with it (Firebase Viewer) also reads
+#     Firebase product data.
 ROLE_ID="tempoCiDeploy"
-ROLE_PERMISSIONS="firebase.projects.get,resourcemanager.projects.get"
+ROLE_PERMISSIONS="firebase.projects.get,resourcemanager.projects.get,firebasestorage.defaultBucket.get"
 if gcloud iam roles describe "${ROLE_ID}" --project="${PROJECT_ID}" >/dev/null 2>&1; then
   echo "Updating custom role ${ROLE_ID}..."
   gcloud iam roles update "${ROLE_ID}" --project="${PROJECT_ID}" \
