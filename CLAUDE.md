@@ -138,7 +138,13 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   overview line chart, time distribution donut, recent entries. Week,
   month-to-date and distribution maths live in
   `dashboard/domain/dashboard_metrics.dart`; yearly numbers reuse
-  `YearReport`.
+  `YearReport`. Under the stat tiles, a timesheet card shows whether the
+  month's timesheet is generated and still matches the hours
+  (`TimesheetStatus.compute`, `timesheets/domain/timesheet_status.dart`:
+  entries/leave changed after the export's `createdAt`, or fewer entries
+  than its `entryCount`; removed leave isn't detected). It shows last
+  month while that has hours but no timesheet
+  (`dashboardTimesheetStatusProvider`).
 - `/projects` (`WorkOverviewPage`): assignment cards with total/monthly
   hours and budget progress (`AssignmentStats`). Projects themselves are
   managed on `/projects/manage`; `/assignments` redirects to `/projects`.

@@ -175,6 +175,7 @@ class FirebaseTimesheetArchive implements TimesheetArchive {
       entryCount: (data['entryCount'] as num?)?.toInt() ?? 0,
       leaveDayCount: (data['leaveDayCount'] as num?)?.toInt() ?? 0,
       supersededAt: (data['supersededAt'] as Timestamp?)?.toDate(),
+      assignmentId: data['assignmentId'] as String?,
     );
   }
 }

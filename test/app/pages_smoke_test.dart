@@ -19,6 +19,8 @@ import 'package:tempo/features/templates/presentation/templates_page.dart';
 import 'package:tempo/features/time_tracking/application/time_tracking_providers.dart';
 import 'package:tempo/features/time_tracking/domain/time_entry.dart';
 import 'package:tempo/features/time_tracking/presentation/time_tracking_page.dart';
+import 'package:tempo/features/timesheets/application/timesheet_import_providers.dart';
+import 'package:tempo/features/timesheets/domain/timesheet_file.dart';
 import 'package:tempo/features/timesheets/presentation/timesheets_page.dart';
 import 'package:tempo/features/work/application/work_providers.dart';
 import 'package:tempo/features/work/domain/assignment.dart';
@@ -53,6 +55,25 @@ List<TimeEntry> _entries() => [
 Widget _app(Widget page) => ProviderScope(
   overrides: [
     pushRegistrationProvider.overrideWithValue(FakePushRegistration()),
+    timesheetGenerationAvailableProvider.overrideWithValue(true),
+    // A timesheet generated long ago: every entry changed since, so the
+    // dashboard shows its longest status text.
+    timesheetFilesProvider.overrideWith(
+      (ref, month) => Stream.value([
+        TimesheetFile(
+          id: 'x-${month.month}',
+          kind: TimesheetFileKind.exported,
+          month: month,
+          fileName: 'Urenverantwoording.xlsx',
+          storagePath: 'x',
+          size: 1,
+          sha256: 'x',
+          createdAt: _t,
+          entryCount: 40,
+          assignmentId: 'a1',
+        ),
+      ]),
+    ),
     authStateProvider.overrideWith((ref) => Stream.value(null)),
     timeEntriesProvider.overrideWith((ref) => Stream.value(_entries())),
     assignmentsProvider.overrideWith(
@@ -194,4 +215,20 @@ void main() {
       });
     }
   }
+
+  testWidgets('the dashboard shows whether the timesheet is up to date', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_app(const DashboardPage()));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Timesheet · '), findsOneWidget);
+    expect(find.text('Out of date'), findsOneWidget);
+    expect(find.textContaining('Since then:'), findsOneWidget);
+    expect(find.text('Generate again'), findsOneWidget);
+  });
 }

@@ -40,6 +40,7 @@ class TimesheetFile {
     this.entryCount = 0,
     this.leaveDayCount = 0,
     this.supersededAt,
+    this.assignmentId,
   });
 
   final String id;
@@ -59,10 +60,14 @@ class TimesheetFile {
   /// Importer that read it (imports only), e.g. `openvalue`.
   final String? importerId;
 
-  /// Time entries and leave days this import created.
+  /// Time entries this import created, or a generated timesheet used.
+  /// Leave days are imports only.
   final int entryCount;
   final int leaveDayCount;
   final DateTime? supersededAt;
+
+  /// Assignment a generated timesheet was made for (exports only).
+  final String? assignmentId;
 
   bool get isActiveImport =>
       kind == TimesheetFileKind.imported &&
