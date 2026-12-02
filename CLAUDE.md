@@ -340,9 +340,14 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   workday when no timesheet was generated. Decisions live in
   `reminder/daily.ts` (`decideDailyReminder` returns the push or why
   there is none); `preferences/reminderState.lastSentDate` keeps it to
-  once a day; devices FCM reports as gone are removed. Every run logs one
-  line, "Daily reminder sent" or "Daily reminder skipped: <reason>" with
-  the local date and time (`firebase functions:log --only sendReminders`). Needs
+  once a day; devices FCM reports as gone are removed. It also sends a
+  weekly "N expenses ready to send" (`reminder/expenses.ts`,
+  `decideExpenseReminder`: expenses of this and last year with a receipt
+  and no `emailedAt`; on a working day that isn't a holiday;
+  `lastExpenseReminderWeek` keeps it to once per ISO week; points to
+  Settings without an address). Every run logs one line per reminder,
+  "… reminder sent" or "… reminder skipped: <reason>" with the local date
+  and time (`firebase functions:log --only sendReminders`). Needs
   `roles/firebasecloudmessaging.admin` on the functions' service account
   (in `scripts/setup-private-bucket.sh`). Param `APP_URL` is the link target.
 - The OpenValue template (with the logo and signature embedded as images)
