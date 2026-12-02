@@ -83,7 +83,16 @@ final GoRouter appRouter = GoRouter(
         ),
         GoRoute(
           path: '/timesheets',
-          builder: (context, state) => const TimesheetsPage(),
+          builder: (context, state) {
+            // `?month=2026-11` opens that month (used by the month picker).
+            final month = DateTime.tryParse(
+              '${state.uri.queryParameters['month'] ?? ''}-01',
+            );
+            return TimesheetsPage(
+              key: ValueKey(state.uri.queryParameters['month']),
+              initialMonth: month,
+            );
+          },
         ),
         GoRoute(
           path: '/reports',

@@ -19,6 +19,10 @@ abstract interface class TimeEntryRepository {
     TimeEntryType type = TimeEntryType.worked,
   });
 
+  /// Saves changes to a completed entry (assignment, times, description,
+  /// type). Running entries are stopped with [stopTimer] instead.
+  Future<void> updateTimeEntry(TimeEntry entry);
+
   /// Creates several completed entries in one atomic write.
   Future<void> createTimeEntries(List<NewTimeEntry> entries);
 

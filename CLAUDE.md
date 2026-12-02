@@ -59,6 +59,14 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   billable flag, optional hourly rate, optional `budgetHours`, archived
   flag) → `TimeEntry` (has
   `assignmentId`, `startedAt`, nullable `endedAt` = running, `TimeEntryType`).
+- Time entries are added and edited through one dialog,
+  `showTimeEntryDialog` (`time_tracking/presentation/time_entry_dialog.dart`):
+  date + hours as in the design. New entries start after the last entry
+  that day (or the weekday template's start, else 09:00); edits keep their
+  start time. Helpers in `time_tracking/domain/entry_draft.dart`. It is
+  opened from the top bar "Add time", Timesheets ("Add entry" and row
+  edit), the dashboard's recent entries and the Time tracking page.
+  Running entries can't be edited; stop them first.
 - `TimeEntryTemplate` (times, type, description, optional `assignmentId`)
   plus per-weekday default templates. `applyTemplateToday`
   (`templates/presentation/apply_template.dart`) logs a template for today
@@ -99,6 +107,11 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   `Maand`/`Jaar`.
 - `XlsxSheet` (`features/timesheets/data/xlsx_sheet_reader.dart`) is a small
   `.xlsx` reader built on `archive` + `xml`; formula cells give cached values.
+- `/timesheets` and `/time-tracking` are the same page (`TimesheetsPage`,
+  `EntriesPageKind`), as in the design: month stats, search, client filter,
+  month CSV export and the entries table. Time tracking adds timer
+  controls (`timer_controls.dart`: `startTimer`, `RunningTimerBar`,
+  `runningEntryProvider`).
 - The Timesheets page (`/timesheets`) lists a month's entries and hosts the
   import wizard (`TimesheetImportDialog`): pick file → review → import.
   `TimesheetImportPlan.build` turns an `ImportedTimesheet` into
@@ -180,6 +193,14 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   Every sidebar item now has a page. The sidebar's vacation balance card
   reads `currentVacationBalanceProvider`; the daily reminder banner
   (`ReminderBanner`) sits under the top bar.
+- App shell (`app/app_shell.dart`): name/photo/email come from the Firebase
+  user. Top bar: menu (drawer on phones, collapses the sidebar on desktop),
+  month picker (opens `/timesheets?month=yyyy-MM`), notifications bell,
+  account menu, "Add time". Notifications are derived from the user's data
+  by `buildNotifications` (`features/notifications/`): forgotten timer,
+  nothing logged today, missing workdays, assignments near/over budget,
+  no leave allowance. Shell behaviour is tested in
+  `test/app/app_shell_test.dart`.
 
 ## Code style
 

@@ -24,6 +24,7 @@ import '../../templates/domain/time_entry_template.dart';
 import '../../templates/presentation/apply_template.dart';
 import '../../time_tracking/application/time_tracking_providers.dart';
 import '../../time_tracking/domain/time_entry.dart';
+import '../../time_tracking/presentation/time_entry_dialog.dart';
 import '../../work/application/work_providers.dart';
 import '../../work/domain/assignment.dart';
 import '../../work/domain/project.dart';
@@ -1530,7 +1531,7 @@ class _RecentEntries extends ConsumerWidget {
                                   style: header,
                                 ),
                               ),
-                            const SizedBox(width: 44),
+                            const SizedBox(width: 84),
                           ],
                         ),
                       ),
@@ -1645,18 +1646,39 @@ class _RecentEntries extends ConsumerWidget {
                               ),
                             ),
                             SizedBox(
-                              width: 44,
-                              child: IconButton(
-                                tooltip: 'Delete entry',
-                                visualDensity: VisualDensity.compact,
-                                onPressed: entry.isRunning
-                                    ? null
-                                    : () => _delete(context, ref, entry),
-                                icon: const Icon(
-                                  Icons.close,
-                                  size: 16,
-                                  color: _subtle,
-                                ),
+                              width: 84,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  IconButton(
+                                    tooltip: 'Edit entry',
+                                    visualDensity: VisualDensity.compact,
+                                    onPressed: entry.isRunning
+                                        ? null
+                                        : () => showTimeEntryDialog(
+                                            context,
+                                            ref,
+                                            entry: entry,
+                                          ),
+                                    icon: const Icon(
+                                      Icons.edit_outlined,
+                                      size: 16,
+                                      color: _subtle,
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Delete entry',
+                                    visualDensity: VisualDensity.compact,
+                                    onPressed: entry.isRunning
+                                        ? null
+                                        : () => _delete(context, ref, entry),
+                                    icon: const Icon(
+                                      Icons.close,
+                                      size: 16,
+                                      color: _subtle,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
