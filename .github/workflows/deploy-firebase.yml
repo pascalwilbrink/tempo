@@ -1,0 +1,82 @@
+name: Deploy Firebase rules
+
+# Deploys Firestore and Storage security rules when they change on main.
+# Needs three repository secrets (Settings → Secrets and variables → Actions):
+#   FIREBASE_SERVICE_ACCOUNT  JSON key of a service account allowed to deploy
+#                             rules (roles: Firebase Rules Admin).
+#   ALLOWED_UID               Firebase Auth UID of the only allowed account.
+#   ALLOWED_EMAIL             Email of that account.
+# Until all exist, this workflow skips the deploy instead of failing.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "firebase/**"
+      - "firebase.json"
+      - ".github/workflows/deploy-firebase.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-firebase
+  cancel-in-progress: false
+
+jobs:
+  deploy-rules:
+    name: Deploy security rules
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check configuration
+        id: config
+        env:
+          SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ALLOWED_UID: ${{ secrets.ALLOWED_UID }}
+          ALLOWED_EMAIL: ${{ secrets.ALLOWED_EMAIL }}
+        run: |
+          if [ -z "$SERVICE_ACCOUNT" ] || [ -z "$ALLOWED_UID" ] || [ -z "$ALLOWED_EMAIL" ]; then
+            echo "::warning::FIREBASE_SERVICE_ACCOUNT, ALLOWED_UID or ALLOWED_EMAIL secret is missing; skipping the rules deploy."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out repository
+        if: steps.config.outputs.ready == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        if: steps.config.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: firebase/package-lock.json
+
+      - name: Install Firebase tools
+        if: steps.config.outputs.ready == 'true'
+        working-directory: firebase
+        run: npm ci
+
+      - name: Render rules for the allowed account
+        if: steps.config.outputs.ready == 'true'
+        env:
+          ALLOWED_UID: ${{ secrets.ALLOWED_UID }}
+          ALLOWED_EMAIL: ${{ secrets.ALLOWED_EMAIL }}
+        run: node firebase/scripts/render-rules.mjs
+
+      - name: Authenticate to Google Cloud
+        if: steps.config.outputs.ready == 'true'
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Deploy Firestore and Storage rules
+        if: steps.config.outputs.ready == 'true'
+        run: >
+          firebase/node_modules/.bin/firebase deploy
+          --only firestore:rules,storage
+          --project tempo-76169
+          --non-interactive

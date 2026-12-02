@@ -1,5 +1,11 @@
 include: package:flutter_lints/flutter.yaml
 
+analyzer:
+  exclude:
+    # Node packages for the Firebase rules tests and Cloud Functions.
+    - firebase/node_modules/**
+    - functions/node_modules/**
+
 linter:
   rules:
     prefer_single_quotes: true

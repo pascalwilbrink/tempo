@@ -202,6 +202,32 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   no leave allowance. Shell behaviour is tested in
   `test/app/app_shell_test.dart`.
 
+## Firebase backend (rules, functions, storage)
+
+- `firebase/`: security rules (`firestore.rules`, `storage.rules`) and
+  their emulator tests (`cd firebase && npm test`, needs Java 21). The rule
+  files contain UID and email placeholders; `firebase/scripts/render-rules.mjs`
+  fills them in from `ALLOWED_UID` and `ALLOWED_EMAIL` into
+  `build/firebase/` (gitignored), which `firebase.json` deploys. Never
+  commit the real UID or email in new files.
+- Firestore: only the allowed account (pinned by UID *and* verified email)
+  can read/write `users/{uid}/**`; everything else is denied.
+- Storage (app bucket): `users/{uid}/timesheets/{yyyy-MM}/imported/*` is
+  create-only for the owner (xlsx, < 10 MB, no overwrite/delete);
+  `…/exported/*` is read-only for the owner and written by functions.
+- `functions/`: TypeScript Cloud Functions (2nd gen, `europe-west4`).
+  `requireOwner` mirrors the rules for callable functions. Params
+  `ALLOWED_UID` and `ALLOWED_EMAIL` (in gitignored
+  `functions/.env.<project>`) and `TEMPLATE_BUCKET`. `cd functions && npm test`.
+- The OpenValue template and the signature live **only** in the private
+  bucket `gs://tempo-76169-private` (functions-only read; created by
+  `scripts/setup-private-bucket.sh`). Never put them in the repo, the app
+  or CI. Test fixtures derived from real files must have names and images
+  (logo, signature) replaced.
+- CI runs the functions and rules tests. `deploy-firebase.yml` deploys the
+  rules on `main` once the `FIREBASE_SERVICE_ACCOUNT`, `ALLOWED_UID` and
+  `ALLOWED_EMAIL` secrets exist (skips otherwise).
+
 ## Code style
 
 - `flutter_lints` plus `prefer_single_quotes`, `always_declare_return_types`,
