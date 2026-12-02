@@ -6,21 +6,34 @@ export interface CallerAuth {
   token: { email?: string; email_verified?: boolean };
 }
 
+/** The account allowed to use Tempo. */
+export interface AllowedAccount {
+  uid: string;
+  email: string;
+}
+
 /**
- * Returns the caller's uid when they are the allowed account with a
- * verified email; throws an HttpsError otherwise. Mirrors the Firestore and
- * Storage rules, so functions enforce the same access as the app.
+ * Returns the caller's uid when they are the allowed account (matching UID
+ * and email, verified); throws an HttpsError otherwise. Mirrors the
+ * Firestore and Storage rules, so functions enforce the same access.
  */
 export function requireOwner(
   auth: CallerAuth | undefined,
-  allowedEmail: string,
+  allowed: AllowedAccount,
 ): string {
   if (!auth) {
     throw new HttpsError('unauthenticated', 'Sign in to use Tempo.');
   }
-  const allowed = allowedEmail.trim().toLowerCase();
+  const allowedUid = allowed.uid.trim();
+  const allowedEmail = allowed.email.trim().toLowerCase();
   const email = auth.token.email?.trim().toLowerCase();
-  if (!allowed || email !== allowed || auth.token.email_verified !== true) {
+  if (
+    !allowedUid ||
+    !allowedEmail ||
+    auth.uid !== allowedUid ||
+    email !== allowedEmail ||
+    auth.token.email_verified !== true
+  ) {
     throw new HttpsError(
       'permission-denied',
       'This account is not allowed to use Tempo.',

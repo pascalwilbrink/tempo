@@ -4,10 +4,15 @@ import { defineString } from 'firebase-functions/params';
 export const REGION = 'europe-west4';
 
 /**
- * The single account allowed to call Tempo's functions. Set at deploy time
- * (functions/.env.<project>, gitignored, or the CLI prompt), so the email
- * isn't committed to this public repository.
+ * The single account allowed to call Tempo's functions, pinned by UID and
+ * email like the security rules. Set at deploy time
+ * (functions/.env.<project>, gitignored, or the CLI prompt), so neither is
+ * committed to this public repository.
  */
+export const allowedUid = defineString('ALLOWED_UID', {
+  description: 'Firebase Auth UID of the only account allowed to use Tempo.',
+});
+
 export const allowedEmail = defineString('ALLOWED_EMAIL', {
   description: 'Email of the only account allowed to use Tempo.',
 });

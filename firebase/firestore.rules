@@ -1,13 +1,16 @@
 rules_version = '2';
 
-// Source template: `__ALLOWED_EMAIL__` is replaced at deploy time (see
-// scripts/render-rules.mjs), so the account's email isn't committed here.
+// Source template: the allowed account's UID and email placeholders are
+// filled in at deploy time (see scripts/render-rules.mjs), so the account's
+// identity isn't committed here.
 service cloud.firestore {
   match /databases/{database}/documents {
-    // The single account allowed to use Tempo, with a verified email.
+    // The single account allowed to use Tempo: pinned by UID and email,
+    // with a verified email.
     function isOwner(uid) {
       return request.auth != null
         && request.auth.uid == uid
+        && request.auth.uid == '__ALLOWED_UID__'
         && request.auth.token.email_verified == true
         && request.auth.token.email.lower() == '__ALLOWED_EMAIL__'.lower();
     }

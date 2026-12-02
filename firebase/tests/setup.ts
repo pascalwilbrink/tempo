@@ -6,7 +6,10 @@ import {
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 
-/** Rules rendered by `npm test` with ALLOWED_EMAIL=owner@example.com. */
+/**
+ * Rules rendered by `npm test` with ALLOWED_UID=owner-uid and
+ * ALLOWED_EMAIL=owner@example.com.
+ */
 const rendered = (file: string) =>
   readFileSync(join(__dirname, '..', '..', 'build', 'firebase', file), 'utf8');
 

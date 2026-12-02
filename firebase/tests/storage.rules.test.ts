@@ -80,11 +80,12 @@ describe('Storage rules', () => {
     await assertFails(deleteObject(ref(storage, exported)));
   });
 
-  it('denies other accounts, unverified email and signed-out visitors', async () => {
+  it('denies other accounts (even with the owner email), unverified email and signed-out visitors', async () => {
     await seed(imported);
 
     for (const context of [
       signedIn(env, { uid: 'intruder', email: 'intruder@example.com' }),
+      signedIn(env, { uid: 'impostor' }),
       signedIn(env, { verified: false }),
       env.unauthenticatedContext(),
     ]) {

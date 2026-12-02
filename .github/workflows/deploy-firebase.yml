@@ -1,11 +1,12 @@
 name: Deploy Firebase rules
 
 # Deploys Firestore and Storage security rules when they change on main.
-# Needs two repository secrets (Settings → Secrets and variables → Actions):
+# Needs three repository secrets (Settings → Secrets and variables → Actions):
 #   FIREBASE_SERVICE_ACCOUNT  JSON key of a service account allowed to deploy
 #                             rules (roles: Firebase Rules Admin).
-#   ALLOWED_EMAIL             The only account allowed to use Tempo.
-# Until both exist, this workflow skips the deploy instead of failing.
+#   ALLOWED_UID               Firebase Auth UID of the only allowed account.
+#   ALLOWED_EMAIL             Email of that account.
+# Until all exist, this workflow skips the deploy instead of failing.
 
 on:
   push:
@@ -32,10 +33,11 @@ jobs:
         id: config
         env:
           SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ALLOWED_UID: ${{ secrets.ALLOWED_UID }}
           ALLOWED_EMAIL: ${{ secrets.ALLOWED_EMAIL }}
         run: |
-          if [ -z "$SERVICE_ACCOUNT" ] || [ -z "$ALLOWED_EMAIL" ]; then
-            echo "::warning::FIREBASE_SERVICE_ACCOUNT or ALLOWED_EMAIL secret is missing; skipping the rules deploy."
+          if [ -z "$SERVICE_ACCOUNT" ] || [ -z "$ALLOWED_UID" ] || [ -z "$ALLOWED_EMAIL" ]; then
+            echo "::warning::FIREBASE_SERVICE_ACCOUNT, ALLOWED_UID or ALLOWED_EMAIL secret is missing; skipping the rules deploy."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
@@ -61,6 +63,7 @@ jobs:
       - name: Render rules for the allowed account
         if: steps.config.outputs.ready == 'true'
         env:
+          ALLOWED_UID: ${{ secrets.ALLOWED_UID }}
           ALLOWED_EMAIL: ${{ secrets.ALLOWED_EMAIL }}
         run: node firebase/scripts/render-rules.mjs
 

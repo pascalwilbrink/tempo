@@ -59,6 +59,14 @@ describe('Firestore rules', () => {
     await assertFails(getDoc(doc(db, `users/${OWNER.uid}/timeEntries/e1`)));
   });
 
+  it('denies a different account that has the owner email', async () => {
+    // The UID pin: same verified email, but not the allowed account.
+    const db = signedIn(env, { uid: 'impostor' }).firestore();
+
+    await assertFails(setDoc(doc(db, 'users/impostor/timeEntries/e1'), entry));
+    await assertFails(getDoc(doc(db, `users/${OWNER.uid}/timeEntries/e1`)));
+  });
+
   it('denies the owner email when it is not verified', async () => {
     const db = signedIn(env, { verified: false }).firestore();
 
