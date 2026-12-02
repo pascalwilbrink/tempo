@@ -236,7 +236,21 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   default compute account. `requireOwner` mirrors the rules for callable
   functions. Params
   `ALLOWED_UID` and `ALLOWED_EMAIL` (in gitignored
-  `functions/.env.<project>`) and `TEMPLATE_BUCKET`. `cd functions && npm test`.
+  `functions/.env.<project>`), `TEMPLATE_BUCKET`, `TEMPLATE_PATH` and
+  `TIME_ZONE`. `cd functions && npm test`.
+- `generateTimesheet` (callable, `{month: 'yyyy-MM', assignmentId}`):
+  `timesheet/days.ts` builds per-day hours (finished entries on the
+  assignment, absence types from any assignment, by local start date; booked
+  leave and public holidays on empty days at hours per day; R&D leave goes
+  to `Opleiding`). `timesheet/openvalue.ts` fills the template by label
+  (like the Dart importer) and `timesheet/xlsx.ts` patches the sheet XML
+  (fflate + xmldom) so images, drawings and comments are copied untouched;
+  it sets `fullCalcOnLoad` and drops `calcChain.xml`. The result goes to
+  `…/exported/` with a `timesheetFiles` record (`kind: exported`; earlier
+  exports of the month become `superseded`). Tests use the anonymised app
+  fixture as the template. In the app: `TimesheetGenerator`
+  (`CloudTimesheetGenerator`, `timesheetGeneratorProvider`) and the
+  "Generate" button on `/timesheets` (`generate_timesheet_dialog.dart`).
 - The OpenValue template (with the logo and signature embedded as images)
   lives **only** in the private bucket `gs://tempo-76169-private`
   (functions-only read; created by `scripts/setup-private-bucket.sh`).

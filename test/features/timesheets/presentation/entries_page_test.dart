@@ -44,8 +44,8 @@ class _FakeArchive implements TimesheetArchive {
   final downloaded = <String>[];
 
   @override
-  Future<Uint8List> download(TimesheetFile file) async {
-    downloaded.add(file.id);
+  Future<Uint8List> download(String storagePath) async {
+    downloaded.add(storagePath);
     return Uint8List.fromList([1, 2, 3]);
   }
 
@@ -254,7 +254,7 @@ void main() {
     await tester.tap(find.byTooltip('Download earlier.xlsx'));
     await tester.pumpAndSettle();
 
-    expect(archive.downloaded, ['earlier']);
+    expect(archive.downloaded, ['x/earlier.xlsx']);
     expect(saved, ['earlier.xlsx']);
     await _unmount(tester);
   });
@@ -263,6 +263,18 @@ void main() {
     await _pump(tester, const TimesheetsPage());
 
     expect(find.text('Timesheet files'), findsNothing);
+    await _unmount(tester);
+  });
+
+  testWidgets('only the Timesheets page offers to generate a timesheet', (
+    tester,
+  ) async {
+    await _pump(tester, const TimesheetsPage());
+    expect(find.text('Generate'), findsOneWidget);
+    await _unmount(tester);
+
+    await _pump(tester, const TimesheetsPage.timeTracking());
+    expect(find.text('Generate'), findsNothing);
     await _unmount(tester);
   });
 }

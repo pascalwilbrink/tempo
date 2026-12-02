@@ -21,6 +21,7 @@ import '../../time_tracking/presentation/time_entry_dialog.dart';
 import '../../time_tracking/presentation/timer_controls.dart';
 import '../application/timesheet_import_providers.dart';
 import '../domain/timesheet_file.dart';
+import 'generate_timesheet_dialog.dart';
 import 'timesheet_import_dialog.dart';
 import 'timesheet_styles.dart';
 
@@ -112,6 +113,22 @@ class _TimesheetsPageState extends ConsumerState<TimesheetsPage> {
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
+  }
+
+  Future<void> _generate() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final result = await showGenerateTimesheetDialog(context, month: _month);
+    if (result == null) return;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          result.saved
+              ? 'Generated ${result.file.fileName}.'
+              : 'Generated ${result.file.fileName}; it is in the timesheet '
+                    'files below.',
+        ),
+      ),
+    );
   }
 
   void _shiftMonth(int delta) =>
@@ -242,6 +259,9 @@ class _TimesheetsPageState extends ConsumerState<TimesheetsPage> {
                         onPrevious: () => _shiftMonth(-1),
                         onNext: () => _shiftMonth(1),
                         onImport: _import,
+                        onGenerate: widget.kind == EntriesPageKind.timesheets
+                            ? _generate
+                            : null,
                         onAdd: () {
                           final now = DateTime.now();
                           final current =
@@ -609,9 +629,13 @@ class _TableHeader extends StatelessWidget {
     required this.onPrevious,
     required this.onNext,
     required this.onImport,
+    this.onGenerate,
   });
 
   final DateTime month;
+
+  /// Shown as "Generate" when set (Timesheets page).
+  final VoidCallback? onGenerate;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
   final VoidCallback onImport;
@@ -716,6 +740,29 @@ class _TableHeader extends StatelessWidget {
                     ),
                   ),
                 importButton,
+                if (onGenerate != null)
+                  OutlinedButton.icon(
+                    onPressed: onGenerate,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: tsInk,
+                      side: const BorderSide(color: tsBorder),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 14,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    icon: const Icon(Icons.description_outlined, size: 17),
+                    label: const Text(
+                      'Generate',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
                 FilledButton.icon(
                   onPressed: onAdd,
                   icon: const Icon(Icons.add, size: 17),
@@ -1283,7 +1330,9 @@ class _FilesPanel extends ConsumerWidget {
   ) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final bytes = await ref.read(timesheetArchiveProvider).download(file);
+      final bytes = await ref
+          .read(timesheetArchiveProvider)
+          .download(file.storagePath);
       await ref.read(reportFileSaverProvider)(file.fileName, bytes);
     } catch (error) {
       messenger.showSnackBar(
@@ -1315,9 +1364,9 @@ class _FilesPanel extends ConsumerWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              'Files imported for ${DateFormat.yMMMM().format(month)}. '
-              'Re-importing the month replaces the current one; earlier '
-              'files stay here.',
+              'Files imported and generated for '
+              '${DateFormat.yMMMM().format(month)}. A new import or '
+              'timesheet replaces the current one; earlier files stay here.',
               style: const TextStyle(fontSize: 11, color: tsMuted),
             ),
             const SizedBox(height: 8),
