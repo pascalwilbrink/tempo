@@ -244,10 +244,12 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   `tempo-functions@tempo-76169.iam.gserviceaccount.com` (template bucket
   read, `roles/datastore.user`, object creator on the app bucket), not the
   default compute account. `requireOwner` mirrors the rules for callable
-  functions. Params
-  `ALLOWED_UID` and `ALLOWED_EMAIL` (in gitignored
-  `functions/.env.<project>`), `TEMPLATE_BUCKET`, `TEMPLATE_PATH` and
-  `TIME_ZONE`. `cd functions && npm test`.
+  functions. Params: `ALLOWED_UID` and `ALLOWED_EMAIL` in gitignored
+  `functions/.env.<project>`; the non-secret ones (`FUNCTIONS_SERVICE_ACCOUNT`,
+  `TEMPLATE_BUCKET`, `TEMPLATE_PATH`, `TIME_ZONE`, `APP_URL`) in the
+  committed `functions/.env`, matching the defaults in `config.ts`. Every
+  param needs a value there, because CI deploys non-interactively.
+  `cd functions && npm test`.
 - `generateTimesheet` (callable, `{month: 'yyyy-MM', assignmentId}`):
   `timesheet/days.ts` builds per-day hours (finished entries on the
   assignment, absence types from any assignment, by local start date; booked
@@ -278,7 +280,12 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   (logo, signature) replaced.
 - CI runs the functions and rules tests. `deploy-firebase.yml` deploys the
   rules on `main` once the `FIREBASE_SERVICE_ACCOUNT`, `ALLOWED_UID` and
-  `ALLOWED_EMAIL` secrets exist (skips otherwise).
+  `ALLOWED_EMAIL` secrets exist (skips otherwise). `deploy-functions.yml`
+  deploys the functions on `main` when `functions/` changes (same secrets;
+  typecheck and tests first; writes `functions/.env.tempo-76169` from the
+  secrets; `--non-interactive --force`). Its service account gets the
+  deploy roles from `scripts/setup-ci-deploy.sh`, which also sets the
+  Artifact Registry cleanup policy so CI doesn't need to.
 
 ## Code style
 

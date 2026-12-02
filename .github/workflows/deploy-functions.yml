@@ -1,0 +1,105 @@
+name: Deploy Cloud Functions
+
+# Deploys the Cloud Functions (functions/) when they change on main, after
+# their typecheck and tests pass. Uses the same repository secrets as the
+# rules deploy:
+#   FIREBASE_SERVICE_ACCOUNT  JSON key of the deploy service account. Grant
+#                             it the functions deploy roles once with
+#                             scripts/setup-ci-deploy.sh.
+#   ALLOWED_UID               Firebase Auth UID of the only allowed account.
+#   ALLOWED_EMAIL             Email of that account.
+# Non-secret parameters come from the committed functions/.env. Until all
+# secrets exist, this workflow skips the deploy instead of failing.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "functions/**"
+      - "firebase.json"
+      - ".github/workflows/deploy-functions.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-functions
+  cancel-in-progress: false
+
+jobs:
+  deploy-functions:
+    name: Deploy functions
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check configuration
+        id: config
+        env:
+          SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ALLOWED_UID: ${{ secrets.ALLOWED_UID }}
+          ALLOWED_EMAIL: ${{ secrets.ALLOWED_EMAIL }}
+        run: |
+          if [ -z "$SERVICE_ACCOUNT" ] || [ -z "$ALLOWED_UID" ] || [ -z "$ALLOWED_EMAIL" ]; then
+            echo "::warning::FIREBASE_SERVICE_ACCOUNT, ALLOWED_UID or ALLOWED_EMAIL secret is missing; skipping the functions deploy."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out repository
+        if: steps.config.outputs.ready == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        if: steps.config.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            firebase/package-lock.json
+            functions/package-lock.json
+
+      - name: Install Firebase tools
+        if: steps.config.outputs.ready == 'true'
+        working-directory: firebase
+        run: npm ci
+
+      - name: Install function dependencies
+        if: steps.config.outputs.ready == 'true'
+        working-directory: functions
+        run: npm ci
+
+      - name: Typecheck and test
+        if: steps.config.outputs.ready == 'true'
+        working-directory: functions
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Write the allowed account parameters
+        if: steps.config.outputs.ready == 'true'
+        env:
+          ALLOWED_UID: ${{ secrets.ALLOWED_UID }}
+          ALLOWED_EMAIL: ${{ secrets.ALLOWED_EMAIL }}
+        run: |
+          umask 077
+          printf 'ALLOWED_UID=%s\nALLOWED_EMAIL=%s\n' "$ALLOWED_UID" "$ALLOWED_EMAIL" \
+            > functions/.env.tempo-76169
+
+      - name: Authenticate to Google Cloud
+        if: steps.config.outputs.ready == 'true'
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      # --force: non-interactive deploys need it to delete functions removed
+      # from the code and to apply updates the CLI would otherwise ask about.
+      - name: Deploy functions
+        if: steps.config.outputs.ready == 'true'
+        run: >
+          firebase/node_modules/.bin/firebase deploy
+          --only functions
+          --project tempo-76169
+          --non-interactive
+          --force
