@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   buildDailyReminder,
+  decideDailyReminder,
+  formatMinute,
   localClock,
   parseReminderSettings,
   type ReminderInput,
@@ -124,5 +126,43 @@ describe('buildDailyReminder', () => {
         buildDailyReminder(input({ today: tuesday, loggedToday: true })),
       ).toBeNull();
     });
+  });
+});
+
+describe('decideDailyReminder', () => {
+  const skipOf = (overrides: Partial<ReminderInput>) => {
+    const decision = decideDailyReminder(input(overrides));
+    return 'skip' in decision ? decision.skip : undefined;
+  };
+
+  it('says why nothing is sent', () => {
+    expect(skipOf({ today: amsterdam('2026-12-05T16:30:00Z') })).toBe(
+      'not one of your working days',
+    );
+    expect(skipOf({ holidays: new Set(['2026-12-02']) })).toBe(
+      'a public holiday',
+    );
+    expect(skipOf({ loggedToday: true })).toBe('time is already logged today');
+    expect(skipOf({ onLeave: true })).toBe('today is booked off');
+    expect(
+      skipOf({
+        today: amsterdam('2026-12-31T16:30:00Z'),
+        loggedToday: true,
+        timesheetGenerated: true,
+      }),
+    ).toBe("time is already logged today and December's timesheet is generated");
+  });
+
+  it('sends the same message as buildDailyReminder', () => {
+    const decision = decideDailyReminder(input());
+    expect(decision).toEqual({ send: buildDailyReminder(input()) });
+  });
+});
+
+describe('formatMinute', () => {
+  it('formats minutes after midnight as HH:mm', () => {
+    expect(formatMinute(17 * 60)).toBe('17:00');
+    expect(formatMinute(9 * 60 + 5)).toBe('09:05');
+    expect(formatMinute(0)).toBe('00:00');
   });
 });

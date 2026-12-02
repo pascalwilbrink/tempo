@@ -5,7 +5,8 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 
 import { allowedUid, appUrl, timeZone } from './config';
 import {
-  buildDailyReminder,
+  decideDailyReminder,
+  formatMinute,
   localClock,
   parseReminderSettings,
 } from './reminder/daily';
@@ -23,12 +24,23 @@ const GONE = new Set([
  * holiday, it pushes to every registered device (`users/{uid}/devices`) if
  * nothing is logged today, or, on the month's last workday, if no timesheet
  * was generated yet. At most once a day (`preferences/reminderState`).
+ *
+ * Every run logs one line: "Daily reminder sent", or "Daily reminder
+ * skipped: <reason>" with the local time, so the logs explain a missing
+ * push (`firebase functions:log --only sendReminders`).
  */
 export const sendReminders = onSchedule(
   { schedule: 'every 15 minutes', retryCount: 0, timeoutSeconds: 60 },
   async () => {
+    const zone = timeZone.value();
+    const now = new Date();
+    const today = localClock(now, zone);
+    const at = { date: today.dateKey, localTime: formatMinute(today.minute) };
+    const skip = (reason: string) =>
+      logger.info(`Daily reminder skipped: ${reason}`, at);
+
     const uid = allowedUid.value();
-    if (!uid) return;
+    if (!uid) return skip('ALLOWED_UID is not set');
     const db = getFirestore();
     const user = db.collection('users').doc(uid);
     const preferences = user.collection('preferences');
@@ -36,18 +48,25 @@ export const sendReminders = onSchedule(
     const settings = parseReminderSettings(
       (await preferences.doc('settings').get()).data(),
     );
-    if (!settings.enabled) return;
-    const zone = timeZone.value();
-    const now = new Date();
-    const today = localClock(now, zone);
-    if (today.minute < settings.minute) return;
+    if (!settings.enabled) {
+      return skip('the daily reminder is off (Settings → Reminders)');
+    }
+    if (today.minute < settings.minute) {
+      return skip(`before the reminder time (${formatMinute(settings.minute)})`);
+    }
 
     const stateRef = preferences.doc('reminderState');
     const state = await stateRef.get();
-    if (state.get('lastSentDate') === today.dateKey) return;
+    if (state.get('lastSentDate') === today.dateKey) {
+      return skip('already sent today');
+    }
 
     const devices = await user.collection('devices').get();
-    if (devices.empty) return;
+    if (devices.empty) {
+      return skip(
+        'no devices registered (Settings → Reminders → Push notifications)',
+      );
+    }
 
     const month = today.dateKey.slice(0, 7);
     const [holidays, leave, entries, files] = await Promise.all([
@@ -61,7 +80,7 @@ export const sendReminders = onSchedule(
       user.collection('timesheetFiles').where('month', '==', month).get(),
     ]);
 
-    const message = buildDailyReminder({
+    const decision = decideDailyReminder({
       today,
       workingDays: settings.workingDays,
       holidays: new Set(holidays.docs.map((doc) => doc.id)),
@@ -78,7 +97,8 @@ export const sendReminders = onSchedule(
       ),
       timesheetGenerated: files.docs.some((doc) => doc.get('kind') === 'exported'),
     });
-    if (!message) return;
+    if ('skip' in decision) return skip(decision.skip);
+    const message = decision.send;
 
     const link = `${appUrl.value().replace(/\/?$/, '/')}#${message.route}`;
     const fids = devices.docs.map((doc) => doc.id);
@@ -110,9 +130,18 @@ export const sendReminders = onSchedule(
         { merge: true },
       );
     }
-    logger.info('Sent the daily reminder', {
+    const summary = {
+      ...at,
+      title: message.title,
+      devices: fids.length,
       sent: result.successCount,
       removed: gone.length,
-    });
+    };
+    if (result.successCount > 0) {
+      logger.info('Daily reminder sent', summary);
+    } else {
+      // Not marked as sent, so the next run tries again.
+      logger.warn('Daily reminder reached no device', summary);
+    }
   },
 );
