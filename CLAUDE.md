@@ -55,9 +55,14 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
 ### Domain model
 
 - `Client` → `Project` (has `clientId`) → `Assignment` (has `projectId`,
-  billable flag, optional hourly rate, archived flag) → `TimeEntry` (has
+  billable flag, optional hourly rate, optional `budgetHours`, archived
+  flag) → `TimeEntry` (has
   `assignmentId`, `startedAt`, nullable `endedAt` = running, `TimeEntryType`).
-- `TimeEntryTemplate` plus per-weekday default templates.
+- `TimeEntryTemplate` (times, type, description, optional `assignmentId`)
+  plus per-weekday default templates. `applyTemplateToday`
+  (`templates/presentation/apply_template.dart`) logs a template for today
+  (asks for an assignment if the template has none); the Templates page
+  and the dashboard's "Register today's hours" both use it.
 - `UserSettings` (`features/settings/domain/user_settings.dart`): working
   days, hours per day, weekly hours, daily reminder, date format, 12/24-hour
   clock. Read it through `settingsProvider` (defaults while loading); it is
@@ -104,6 +109,23 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
 - Test fixtures live in `test/fixtures/`. The repo is public: anonymise real
   files (names, clients, embedded images such as signatures) before adding.
 
+### Pages
+
+- `/` Dashboard: stat tiles, this-week chart, today's overview, hours
+  overview line chart, time distribution donut, recent entries. Week,
+  month-to-date and distribution maths live in
+  `dashboard/domain/dashboard_metrics.dart`; yearly numbers reuse
+  `YearReport`.
+- `/projects` (`WorkOverviewPage`): assignment cards with total/monthly
+  hours and budget progress (`AssignmentStats`). Projects themselves are
+  managed on `/projects/manage`; `/assignments` redirects to `/projects`.
+  The assignment create/edit dialog is `showAssignmentDialog`.
+- `/templates`: template cards with "Apply today" and weekday defaults
+  (draft until "Save changes"; shows the user's working days).
+- `test/app/pages_smoke_test.dart` renders the main pages at desktop and
+  phone width in debug mode, so layout errors (overflow, unbounded flex)
+  fail the build. Add new pages there.
+
 ### Reports
 
 - `YearReport.compute` (`features/reports/domain/year_report.dart`) builds
@@ -116,8 +138,10 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   overtime figure. Keep that invariant (there is a test for it).
 - `entriesCsv` writes the CSV export (escaped, with formula-injection
   guard); `reportFileSaverProvider` wraps `FilePicker.saveFile`.
-- Chart colors were checked with the dataviz palette validator against
-  white: logged `#5A4BE5`, leave `#34A36B`, expected track `#E8EAF1`.
+- Chart colors live in `core/theme/chart_colors.dart` and were checked with
+  the dataviz palette validator against white. Use `ChartColors`; for
+  per-entity colors use `ChartColors.forEntity` (color follows the entity,
+  never its rank).
 
 ### Data layer conventions
 
