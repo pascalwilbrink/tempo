@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../settings/application/settings_providers.dart';
+import '../../settings/domain/user_settings.dart';
 import '../application/budget_providers.dart';
 import '../domain/budget.dart';
 import '../domain/money.dart';
@@ -122,6 +124,8 @@ class BudgetSettings extends ConsumerWidget {
             ),
           ),
         for (final budget in active) row(budget),
+        const SizedBox(height: 8),
+        const _ExpenseEmailField(),
         const SizedBox(height: 16),
         Align(
           alignment: Alignment.centerLeft,
@@ -144,6 +148,123 @@ class BudgetSettings extends ConsumerWidget {
           for (final budget in archived) row(budget),
         ],
       ],
+    );
+  }
+}
+
+/// "Send expenses to": the address expenses are emailed to, with their
+/// receipt, from the user's Gmail. Saves straight away.
+class _ExpenseEmailField extends ConsumerStatefulWidget {
+  const _ExpenseEmailField();
+
+  @override
+  ConsumerState<_ExpenseEmailField> createState() => _ExpenseEmailFieldState();
+}
+
+class _ExpenseEmailFieldState extends ConsumerState<_ExpenseEmailField> {
+  final _controller = TextEditingController();
+  bool _loaded = false;
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save(UserSettings settings) async {
+    final value = _controller.text.trim();
+    if (value.isNotEmpty && !isValidEmail(value)) {
+      setState(() => _error = 'Enter a valid email address.');
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await ref
+          .read(settingsRepositoryProvider)
+          .saveSettings(
+            settings.copyWith(expenseEmail: value.isEmpty ? null : value),
+          );
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            value.isEmpty
+                ? 'Expenses won\'t be emailed.'
+                : 'Expenses will be emailed to $value.',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (mounted) setState(() => _error = '$error');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settingsAsync = ref.watch(settingsStreamProvider);
+    final settings = ref.watch(settingsProvider);
+    if (!_loaded && settingsAsync.hasValue) {
+      _loaded = true;
+      _controller.text = settings.expenseEmail ?? '';
+    }
+    final changed = _controller.text.trim() != (settings.expenseEmail ?? '');
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: _border)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Send expenses to',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: _ink,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Expenses are emailed here with their receipt, from your Gmail, '
+            'after you confirm.',
+            style: TextStyle(fontSize: 11, color: _muted),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _controller,
+                  enabled: settingsAsync.hasValue && !_saving,
+                  keyboardType: TextInputType.emailAddress,
+                  autocorrect: false,
+                  decoration: InputDecoration(
+                    hintText: 'e.g. finance@company.com',
+                    isDense: true,
+                    errorText: _error,
+                  ),
+                  onChanged: (_) => setState(() => _error = null),
+                  onSubmitted: (_) => _save(settings),
+                ),
+              ),
+              const SizedBox(width: 12),
+              FilledButton(
+                onPressed: changed && !_saving ? () => _save(settings) : null,
+                child: const Text('Save'),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

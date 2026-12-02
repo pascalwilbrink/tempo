@@ -27,6 +27,8 @@ class Expense {
     this.receipt,
     required this.createdAt,
     required this.updatedAt,
+    this.emailedAt,
+    this.emailedTo,
   });
 
   final String id;
@@ -41,6 +43,28 @@ class Expense {
   final ExpenseReceipt? receipt;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// When it was last emailed (with its receipt), and to whom.
+  final DateTime? emailedAt;
+  final String? emailedTo;
+
+  bool get wasEmailed => emailedAt != null;
+
+  /// Has a receipt but hasn't been emailed yet.
+  bool get readyToSend => receipt != null && !wasEmailed;
+
+  Expense copyWith({ExpenseReceipt? receipt}) => Expense(
+    id: id,
+    budgetId: budgetId,
+    date: date,
+    amountCents: amountCents,
+    description: description,
+    receipt: receipt ?? this.receipt,
+    createdAt: createdAt,
+    updatedAt: updatedAt,
+    emailedAt: emailedAt,
+    emailedTo: emailedTo,
+  );
 }
 
 /// What the expense dialog saves; the repository adds ids and timestamps.

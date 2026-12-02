@@ -8,21 +8,46 @@ import '../domain/budget.dart';
 import '../domain/budget_balance.dart';
 import '../domain/expense.dart';
 import '../domain/money.dart';
+import 'send_expense_dialog.dart';
 
 const _muted = Color(0xFF858A9A);
 const _danger = Color(0xFFCE5252);
 
 /// Adds an expense, or edits [expense]. The receipt is optional and can be
-/// added, replaced or removed here.
+/// added, replaced or removed here. When a receipt was just attached, asks
+/// whether to email the expense now.
 Future<void> showExpenseDialog(
   BuildContext context, {
   Expense? expense,
   String? budgetId,
-}) => showDialog<void>(
-  context: context,
-  barrierDismissible: false,
-  builder: (_) => ExpenseDialog(expense: expense, budgetId: budgetId),
-);
+}) async {
+  final saved = await showDialog<SavedExpense>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => ExpenseDialog(expense: expense, budgetId: budgetId),
+  );
+  if (saved == null || !saved.receiptAdded || !context.mounted) return;
+  await showSendExpenseDialog(
+    context,
+    expense: saved.expense,
+    budgetName: saved.budgetName,
+  );
+}
+
+/// What the expense dialog saved.
+class SavedExpense {
+  const SavedExpense({
+    required this.expense,
+    required this.budgetName,
+    required this.receiptAdded,
+  });
+
+  final Expense expense;
+  final String budgetName;
+
+  /// A receipt was attached (or replaced) in this edit.
+  final bool receiptAdded;
+}
 
 class ExpenseDialog extends ConsumerStatefulWidget {
   const ExpenseDialog({super.key, this.expense, this.budgetId});
@@ -120,6 +145,12 @@ class _ExpenseDialogState extends ConsumerState<ExpenseDialog> {
       _error = null;
     });
     final repository = ref.read(budgetRepositoryProvider);
+    final budgetName =
+        (ref.read(budgetsProvider).valueOrNull ?? const [])
+            .where((b) => b.id == budgetId)
+            .firstOrNull
+            ?.name ??
+        'Budget';
     final draft = ExpenseDraft(
       budgetId: budgetId,
       date: _date,
@@ -127,34 +158,43 @@ class _ExpenseDialogState extends ConsumerState<ExpenseDialog> {
       description: _description.text,
     );
     try {
-      var expense = widget.expense;
-      if (expense == null) {
-        final id = await repository.createExpense(draft);
-        expense = Expense(
-          id: id,
-          budgetId: budgetId,
-          date: _date,
-          amountCents: cents,
-          description: draft.description,
-          createdAt: DateTime.now(),
-          updatedAt: DateTime.now(),
-        );
+      final previous = widget.expense;
+      final String id;
+      if (previous == null) {
+        id = await repository.createExpense(draft);
       } else {
-        await repository.updateExpense(expense, draft);
+        id = previous.id;
+        await repository.updateExpense(previous, draft);
       }
+      // The expense as saved (what an email would describe).
+      var expense = Expense(
+        id: id,
+        budgetId: budgetId,
+        date: _date,
+        amountCents: cents,
+        description: draft.description.trim(),
+        receipt: _removeReceipt ? null : previous?.receipt,
+        createdAt: previous?.createdAt ?? DateTime.now(),
+        updatedAt: DateTime.now(),
+        emailedAt: previous?.emailedAt,
+        emailedTo: previous?.emailedTo,
+      );
       final receipt = _newReceipt;
       if (receipt != null) {
         try {
-          await repository.attachReceipt(
-            expense,
+          final attached = await repository.attachReceipt(
+            // The previous receipt (if any) is deleted after the upload.
+            previous ?? expense,
             fileName: receipt.name,
             bytes: receipt.bytes,
           );
+          expense = expense.copyWith(receipt: attached);
         } catch (error) {
           // The expense is saved; only the receipt failed.
           if (mounted) {
+            final messenger = ScaffoldMessenger.of(context);
             Navigator.of(context).pop();
-            ScaffoldMessenger.of(context).showSnackBar(
+            messenger.showSnackBar(
               SnackBar(
                 content: Text(
                   'Expense saved, but the receipt could not be uploaded: '
@@ -165,10 +205,28 @@ class _ExpenseDialogState extends ConsumerState<ExpenseDialog> {
           }
           return;
         }
-      } else if (_removeReceipt && expense.receipt != null) {
-        await repository.removeReceipt(expense);
+        if (mounted) {
+          Navigator.of(context).pop(
+            SavedExpense(
+              expense: expense,
+              budgetName: budgetName,
+              receiptAdded: true,
+            ),
+          );
+        }
+        return;
+      } else if (_removeReceipt && previous?.receipt != null) {
+        await repository.removeReceipt(previous!);
       }
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) {
+        Navigator.of(context).pop(
+          SavedExpense(
+            expense: expense,
+            budgetName: budgetName,
+            receiptAdded: false,
+          ),
+        );
+      }
     } catch (error) {
       if (mounted) {
         setState(() {

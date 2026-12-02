@@ -10,6 +10,7 @@ import '../domain/budget_balance.dart';
 import '../domain/expense.dart';
 import '../domain/money.dart';
 import 'expense_dialog.dart';
+import 'send_expense_dialog.dart';
 
 const _ink = Color(0xFF292D3D);
 const _muted = Color(0xFF858A9A);
@@ -19,6 +20,7 @@ const _danger = Color(0xFFCE5252);
 const _dangerTint = Color(0xFFFCEDED);
 const _warning = Color(0xFFC8742A);
 const _track = Color(0xFFEAEAF2);
+const _sent = Color(0xFF2E8A5A);
 
 /// `/budgets`: what's left in each yearly budget, and the year's expenses.
 class BudgetsPage extends ConsumerStatefulWidget {
@@ -221,6 +223,15 @@ class _BudgetsPageState extends ConsumerState<BudgetsPage> {
                               onEdit: () =>
                                   showExpenseDialog(context, expense: expense),
                               onDelete: () => _delete(expense),
+                              onSend: expense.receipt == null
+                                  ? null
+                                  : () => showSendExpenseDialog(
+                                      context,
+                                      expense: expense,
+                                      budgetName:
+                                          budgetById[expense.budgetId]?.name ??
+                                          'Budget',
+                                    ),
                               onDownload: expense.receipt == null
                                   ? null
                                   : () => _download(expense.receipt!),
@@ -389,6 +400,7 @@ class _BudgetCard extends StatelessWidget {
     final budget = balance.budget;
     final over = balance.isOverBudget;
     final missing = balance.missingReceipts;
+    final notSent = balance.notSent;
     return Material(
       color: over ? _dangerTint : Colors.white,
       shape: RoundedRectangleBorder(
@@ -505,6 +517,15 @@ class _BudgetCard extends StatelessWidget {
                         color: _warning,
                       ),
                     ),
+                  if (notSent > 0)
+                    Text(
+                      '$notSent not sent',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: _purple,
+                      ),
+                    ),
                 ],
               ),
             ],
@@ -522,6 +543,7 @@ class _ExpenseRow extends StatelessWidget {
     required this.onEdit,
     required this.onDelete,
     this.onDownload,
+    this.onSend,
   });
 
   final Expense expense;
@@ -529,6 +551,9 @@ class _ExpenseRow extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onDelete;
   final VoidCallback? onDownload;
+
+  /// Emails the expense with its receipt; null without a receipt.
+  final VoidCallback? onSend;
 
   @override
   Widget build(BuildContext context) {
@@ -571,6 +596,21 @@ class _ExpenseRow extends StatelessWidget {
                               color: _warning,
                               fontWeight: FontWeight.w600,
                             ),
+                          )
+                        else if (expense.emailedAt != null)
+                          TextSpan(
+                            text:
+                                ' · Emailed '
+                                '${DateFormat('d MMM').format(expense.emailedAt!)}',
+                            style: const TextStyle(color: _sent),
+                          )
+                        else
+                          const TextSpan(
+                            text: ' · Not sent',
+                            style: TextStyle(
+                              color: _purple,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                       ],
                     ),
@@ -602,10 +642,21 @@ class _ExpenseRow extends StatelessWidget {
             PopupMenuButton<String>(
               tooltip: 'More',
               icon: const Icon(Icons.more_horiz, size: 18, color: _muted),
-              onSelected: (value) => value == 'edit' ? onEdit() : onDelete(),
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'edit', child: Text('Edit')),
-                PopupMenuItem(value: 'delete', child: Text('Delete')),
+              onSelected: (value) => switch (value) {
+                'send' => onSend?.call(),
+                'edit' => onEdit(),
+                _ => onDelete(),
+              },
+              itemBuilder: (_) => [
+                if (onSend != null)
+                  PopupMenuItem(
+                    value: 'send',
+                    child: Text(
+                      expense.emailedAt == null ? 'Send' : 'Send again',
+                    ),
+                  ),
+                const PopupMenuItem(value: 'edit', child: Text('Edit')),
+                const PopupMenuItem(value: 'delete', child: Text('Delete')),
               ],
             ),
           ],

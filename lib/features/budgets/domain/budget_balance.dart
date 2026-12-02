@@ -53,4 +53,7 @@ class BudgetBalance {
       : (spentCents / amountCents).clamp(0, 1).toDouble();
 
   int get missingReceipts => expenses.where((e) => e.receipt == null).length;
+
+  /// Expenses with a receipt that haven't been emailed yet.
+  int get notSent => expenses.where((e) => e.readyToSend).length;
 }
