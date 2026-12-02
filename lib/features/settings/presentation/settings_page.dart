@@ -525,8 +525,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               'Push notifications come at the end of working days that '
               'aren’t public holidays or leave, when nothing is logged yet. '
               'On the last workday of the month they also remind you to '
-              'generate your timesheet. Turn on the daily reminder and save '
-              'for them to be sent.',
+              'generate your timesheet, and once a week about expenses with '
+              'a receipt that weren’t emailed yet. Turn on the daily reminder '
+              'and save for them to be sent.',
         ),
       ),
     ];
