@@ -17,6 +17,11 @@ REGION="${REGION:-europe-west4}"
 FUNCTIONS_SA="${FUNCTIONS_SA:-tempo-functions@${PROJECT_ID}.iam.gserviceaccount.com}"
 CI_SA="${CI_SERVICE_ACCOUNT:?Set CI_SERVICE_ACCOUNT to the deploy service account email}"
 
+# 0. APIs the Firebase CLI uses during a deploy that CI may not enable
+#    itself: Cloud Billing, to check the project is on the Blaze plan.
+echo "Enabling the Cloud Billing API (the CLI checks the Blaze plan)..."
+gcloud services enable cloudbilling.googleapis.com --project="${PROJECT_ID}"
+
 # 1. Deploying and updating 2nd gen functions (Cloud Run underneath, with
 #    their invoker permissions), the reminder schedule, and the API checks
 #    the Firebase CLI does first.
@@ -34,13 +39,48 @@ for role in \
     --quiet >/dev/null
 done
 
-# 2. Deploying functions that run as the functions' own service account.
-echo "Letting ${CI_SA} deploy functions that run as ${FUNCTIONS_SA}..."
-gcloud iam service-accounts add-iam-policy-binding "${FUNCTIONS_SA}" \
-  --project="${PROJECT_ID}" \
+# 1b. Project info the Firebase CLI reads first (adminSdkConfig and the
+#     project itself), as a custom role: the predefined role with it
+#     (Firebase Viewer) also reads Firebase product data.
+ROLE_ID="tempoCiDeploy"
+ROLE_PERMISSIONS="firebase.projects.get,resourcemanager.projects.get"
+if gcloud iam roles describe "${ROLE_ID}" --project="${PROJECT_ID}" >/dev/null 2>&1; then
+  echo "Updating custom role ${ROLE_ID}..."
+  gcloud iam roles update "${ROLE_ID}" --project="${PROJECT_ID}" \
+    --permissions="${ROLE_PERMISSIONS}" --quiet >/dev/null
+else
+  echo "Creating custom role ${ROLE_ID}..."
+  gcloud iam roles create "${ROLE_ID}" --project="${PROJECT_ID}" \
+    --title="Tempo CI deploy" \
+    --description="Project info the Firebase CLI reads when deploying functions" \
+    --permissions="${ROLE_PERMISSIONS}" --stage=GA --quiet >/dev/null
+fi
+gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
   --member="serviceAccount:${CI_SA}" \
-  --role="roles/iam.serviceAccountUser" \
+  --role="projects/${PROJECT_ID}/roles/${ROLE_ID}" \
+  --condition=None \
   --quiet >/dev/null
+
+# 2. Deploying functions that run as the functions' own service account,
+#    built by Cloud Build as the Compute Engine default account (the build
+#    service account when none is set). The Firebase CLI also checks for
+#    this on the App Engine default account before every functions deploy,
+#    although no function runs as it. Accounts that don't exist are skipped.
+APPSPOT_SA="${PROJECT_ID}@appspot.gserviceaccount.com"
+PROJECT_NUMBER="$(gcloud projects describe "${PROJECT_ID}" --format='value(projectNumber)')"
+COMPUTE_SA="${PROJECT_NUMBER}-compute@developer.gserviceaccount.com"
+for sa in "${FUNCTIONS_SA}" "${COMPUTE_SA}" "${APPSPOT_SA}"; do
+  if ! gcloud iam service-accounts describe "${sa}" --project="${PROJECT_ID}" >/dev/null 2>&1; then
+    echo "No ${sa}; skipping."
+    continue
+  fi
+  echo "Letting ${CI_SA} act as ${sa} for deploys..."
+  gcloud iam service-accounts add-iam-policy-binding "${sa}" \
+    --project="${PROJECT_ID}" \
+    --member="serviceAccount:${CI_SA}" \
+    --role="roles/iam.serviceAccountUser" \
+    --quiet >/dev/null
+done
 
 # 3. The cleanup policy for old function images, which the Firebase CLI
 #    otherwise sets up itself (and that needs more access than CI has).
