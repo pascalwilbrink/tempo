@@ -1,0 +1,160 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tempo/features/auth/data/firebase_auth_service.dart';
+import 'package:tempo/features/clients/domain/client.dart';
+import 'package:tempo/features/dashboard/presentation/dashboard_page.dart';
+import 'package:tempo/features/holidays/application/public_holiday_providers.dart';
+import 'package:tempo/features/leave/application/leave_providers.dart';
+import 'package:tempo/features/leave/domain/leave_allowance.dart';
+import 'package:tempo/features/leave/domain/leave_day.dart';
+import 'package:tempo/features/reports/presentation/reports_page.dart';
+import 'package:tempo/features/settings/application/settings_providers.dart';
+import 'package:tempo/features/settings/domain/user_settings.dart';
+import 'package:tempo/features/templates/application/template_providers.dart';
+import 'package:tempo/features/templates/domain/time_entry_template.dart';
+import 'package:tempo/features/templates/presentation/templates_page.dart';
+import 'package:tempo/features/time_tracking/application/time_tracking_providers.dart';
+import 'package:tempo/features/time_tracking/domain/time_entry.dart';
+import 'package:tempo/features/work/application/work_providers.dart';
+import 'package:tempo/features/work/domain/assignment.dart';
+import 'package:tempo/features/work/domain/project.dart';
+import 'package:tempo/features/work/presentation/work_overview_page.dart';
+
+final _t = DateTime(2025);
+final _now = DateTime.now();
+
+List<TimeEntry> _entries() => [
+  for (var i = 1; i <= 120; i++)
+    () {
+      final day = DateTime(_now.year, _now.month, _now.day - i, 9);
+      return TimeEntry(
+        id: 'e$i',
+        assignmentId: i.isEven ? 'a1' : 'a2',
+        startedAt: day,
+        endedAt: day.add(const Duration(hours: 8)),
+        description: i % 3 == 0
+            ? 'A rather long description of the work'
+            : null,
+        type: i % 10 == 0 ? TimeEntryType.training : TimeEntryType.worked,
+        createdAt: day,
+        updatedAt: day,
+      );
+    }(),
+];
+
+Widget _app(Widget page) => ProviderScope(
+  overrides: [
+    authStateProvider.overrideWith((ref) => Stream.value(null)),
+    timeEntriesProvider.overrideWith((ref) => Stream.value(_entries())),
+    assignmentsProvider.overrideWith(
+      (ref) => Stream.value([
+        Assignment(
+          id: 'a1',
+          projectId: 'p1',
+          name: 'Backend developer with a long name',
+          isBillable: true,
+          budgetHours: 400,
+          isArchived: false,
+          createdAt: _t,
+          updatedAt: _t,
+        ),
+        Assignment(
+          id: 'a2',
+          projectId: 'p2',
+          name: 'Frontend',
+          isBillable: false,
+          isArchived: false,
+          createdAt: _t,
+          updatedAt: _t,
+        ),
+      ]),
+    ),
+    projectsProvider.overrideWith(
+      (ref) => Stream.value([
+        Project(
+          id: 'p1',
+          clientId: 'c1',
+          name: 'Gateway',
+          isArchived: false,
+          createdAt: _t,
+          updatedAt: _t,
+        ),
+        Project(
+          id: 'p2',
+          clientId: 'c2',
+          name: 'Portal',
+          isArchived: false,
+          createdAt: _t,
+          updatedAt: _t,
+        ),
+      ]),
+    ),
+    workClientsProvider.overrideWith(
+      (ref) => Stream.value([
+        Client(id: 'c1', name: 'Acme', createdAt: _t, updatedAt: _t),
+        Client(
+          id: 'c2',
+          name: 'Globex International',
+          createdAt: _t,
+          updatedAt: _t,
+        ),
+      ]),
+    ),
+    leaveDaysProvider.overrideWith((ref, year) => Stream.value(<LeaveDay>[])),
+    leaveAllowanceProvider.overrideWith(
+      (ref, year) => Stream.value(
+        LeaveAllowance(year: year, vacationDays: 25, rndDays: 5),
+      ),
+    ),
+    publicHolidayDatesProvider.overrideWith((ref, year) => <DateTime>{}),
+    settingsStreamProvider.overrideWith(
+      (ref) => Stream.value(const UserSettings()),
+    ),
+    templatesProvider.overrideWith(
+      (ref) => Stream.value(const [
+        TimeEntryTemplate(
+          id: 't1',
+          name: 'Standard working day',
+          startMinute: 540,
+          endMinute: 1020,
+          notes: 'A balanced day',
+          assignmentId: 'a1',
+        ),
+        TimeEntryTemplate(
+          id: 't2',
+          name: 'Friday',
+          startMinute: 540,
+          endMinute: 900,
+        ),
+      ]),
+    ),
+    weekdayDefaultsProvider.overrideWith(
+      (ref) => Stream.value(const {1: 't1', 5: 't2'}),
+    ),
+  ],
+  child: MaterialApp(home: Scaffold(body: page)),
+);
+
+void main() {
+  final pages = <String, Widget>{
+    'dashboard': const DashboardPage(),
+    'templates': const TemplatesPage(),
+    'projects & assignments': const WorkOverviewPage(),
+    'reports': const ReportsPage(),
+  };
+  for (final size in const [Size(1280, 2400), Size(390, 4000)]) {
+    for (final MapEntry(key: name, value: page) in pages.entries) {
+      testWidgets('$name renders at ${size.width.toInt()}px', (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(_app(page));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+}

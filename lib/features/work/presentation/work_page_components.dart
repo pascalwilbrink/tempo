@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 const _ink = Color(0xFF20222D);
 const _muted = Color(0xFF858A9B);
@@ -63,61 +62,6 @@ class WorkPageHeader extends StatelessWidget {
       },
     );
   }
-}
-
-class WorkTabs extends StatelessWidget {
-  const WorkTabs({required this.selected, super.key});
-  final int selected;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      _WorkTab(
-        label: 'Projects',
-        selected: selected == 0,
-        onTap: () => context.go('/projects'),
-      ),
-      const SizedBox(width: 8),
-      _WorkTab(
-        label: 'Assignments',
-        selected: selected == 1,
-        onTap: () => context.go('/assignments'),
-      ),
-    ],
-  );
-}
-
-class _WorkTab extends StatelessWidget {
-  const _WorkTab({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(9),
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        color: selected ? const Color(0xFFEFEDFF) : Colors.white,
-        border: Border.all(color: selected ? const Color(0xFFDCD8FF) : _border),
-        borderRadius: BorderRadius.circular(9),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-          color: selected ? _purple : const Color(0xFF74798A),
-        ),
-      ),
-    ),
-  );
 }
 
 class WorkStats extends StatelessWidget {

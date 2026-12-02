@@ -11,6 +11,7 @@ abstract interface class TemplateRepository {
     required int endMinute,
     required String? notes,
     required String type,
+    String? assignmentId,
   });
 
   Future<void> updateTemplate(TimeEntryTemplate template);

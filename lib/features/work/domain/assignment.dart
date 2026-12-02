@@ -6,6 +6,7 @@ class Assignment {
     this.description,
     required this.isBillable,
     this.hourlyRate,
+    this.budgetHours,
     required this.isArchived,
     required this.createdAt,
     required this.updatedAt,
@@ -17,6 +18,9 @@ class Assignment {
   final String? description;
   final bool isBillable;
   final double? hourlyRate;
+
+  /// Optional hour budget for the whole assignment.
+  final double? budgetHours;
   final bool isArchived;
   final DateTime createdAt;
   final DateTime updatedAt;

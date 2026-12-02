@@ -18,6 +18,7 @@ abstract interface class WorkRepository {
     String? description,
     required bool isBillable,
     double? hourlyRate,
+    double? budgetHours,
   });
   Future<void> updateAssignment(Assignment assignment);
   Future<void> setAssignmentArchived(String id, bool archived);

@@ -52,6 +52,7 @@ class FirestoreTemplateRepository implements TemplateRepository {
     required int endMinute,
     required String? notes,
     required String type,
+    String? assignmentId,
   }) async {
     final now = FieldValue.serverTimestamp();
     await _templates.add({
@@ -60,6 +61,7 @@ class FirestoreTemplateRepository implements TemplateRepository {
       'endMinute': endMinute,
       'notes': _normalize(notes),
       'type': type,
+      'assignmentId': assignmentId,
       'createdAt': now,
       'updatedAt': now,
     });
@@ -73,6 +75,7 @@ class FirestoreTemplateRepository implements TemplateRepository {
       'endMinute': template.endMinute,
       'notes': _normalize(template.notes),
       'type': template.type.storageValue,
+      'assignmentId': template.assignmentId,
       'updatedAt': FieldValue.serverTimestamp(),
     });
   }
@@ -114,6 +117,7 @@ class FirestoreTemplateRepository implements TemplateRepository {
       endMinute: (data['endMinute'] as num?)?.toInt() ?? 17 * 60,
       notes: data['notes'] as String?,
       type: TimeEntryType.fromStorageValue(data['type'] as String?),
+      assignmentId: data['assignmentId'] as String?,
     );
   }
 

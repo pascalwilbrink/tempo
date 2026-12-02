@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../clients/domain/client.dart';
 import '../application/work_providers.dart';
@@ -174,16 +175,23 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
         children: [
           const WorkBreadcrumb(current: 'PROJECTS & ASSIGNMENTS'),
           const SizedBox(height: 18),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => context.go('/projects'),
+              icon: const Icon(Icons.arrow_back, size: 16),
+              label: const Text('Projects & assignments'),
+            ),
+          ),
+          const SizedBox(height: 8),
           WorkPageHeader(
-            title: 'Projects',
-            subtitle: 'Organise client engagements and the work within them.',
+            title: 'Manage projects',
+            subtitle: 'Projects group assignments under a client.',
             actionLabel: 'New project',
             icon: Icons.add,
             onAction: () => _showProjectDialog(),
           ),
           const SizedBox(height: 22),
-          const WorkTabs(selected: 0),
-          const SizedBox(height: 18),
           WorkStats(
             items: [
               WorkStat(
