@@ -82,11 +82,17 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   (`datesInRange(excluded:)`) and suppress the reminder. `HolidayCalendar`
   implementations (currently `DutchHolidayCalendar`, Easter-based) suggest
   holidays; register more in `holidayCalendarsProvider`.
-- `LeaveAllowance` (per year: vacation days, R&D days, carry-over days) and
-  `LeaveDay` (one booked date, `LeaveType.vacation` or `rnd`). Balance math
-  lives in `LeaveBalance.compute` (`features/leave/domain/leave_balance.dart`):
-  days up to today are *used*, later days are *planned*; both reduce
-  *remaining*. `daysFor(vacation)` includes the carry-over.
+- Leave is kept in **hours**. `LeaveAllowance` (per year: vacation, R&D and
+  carry-over hours) and `LeaveDay` (one booked date, `LeaveType.vacation` or
+  `rnd`, with its `hours`, e.g. 4 for a half day; booking defaults to hours
+  per day). Balance math lives in `LeaveBalance.compute`
+  (`features/leave/domain/leave_balance.dart`): hours up to today are
+  *used*, later hours are *planned*; both reduce *remaining*.
+  `hoursFor(vacation)` includes the carry-over. Data saved before the switch
+  (allowance `vacationDays`/`rndDays`/`carryOverDays`, leave days without
+  `hours`) is read as days × the current hours per day
+  (`allowanceFromData`, `watchLeaveDays(hoursPerDay:)`); saving an
+  allowance writes hours and removes the day fields.
 - `TimeEntryType` enum stores snake_case values in Firestore via
   `storageValue` / `fromStorageValue` (unknown values fall back to `worked`).
   Keep these mappings in sync when adding types.
@@ -117,7 +123,7 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   `TimesheetImportPlan.build` turns an `ImportedTimesheet` into
   `NewTimeEntry`s on one assignment (types back to back from a start time,
   skipping days that already have entries) and lists PTO days that can be
-  booked as vacation. The file picker sits behind
+  booked as vacation, with the day's PTO hours (`leaveHours`). The file picker sits behind
   `timesheetFilePickerProvider` so previews/tests can override it.
 - Imports are archived (`TimesheetArchive`,
   `data/firebase_timesheet_archive.dart`): the xlsx is uploaded to Storage
@@ -165,7 +171,9 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   everything on `/reports` from plain lists: monthly logged / leave /
   expected hours, totals vs the same period last year, billable share,
   overtime up to today, and breakdowns by client and assignment (top rows +
-  "Other"). Booked leave days without time entries count at hours per day.
+  "Other"). Booked leave counts its hours, minus matching absence entries
+  that date (PTO for vacation, training for R&D; e.g. from an import), so a
+  half day off next to worked hours counts in full and nothing counts twice.
   Billable time and breakdowns use only worked + overtime entries.
 - Month differences compare with expected hours *so far*, so they sum to the
   overtime figure. Keep that invariant (there is a test for it).
@@ -259,8 +267,8 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
 - `generateTimesheet` (callable, `{month: 'yyyy-MM', assignmentId}`):
   `timesheet/days.ts` builds per-day hours (finished entries on the
   assignment, absence types from any assignment, by local start date; booked
-  leave and public holidays on empty days at hours per day; R&D leave goes
-  to `Opleiding`). `Toelichting` gets entry descriptions, leave notes (not
+  leave with its hours minus hours already logged as that type, R&D leave
+  in `Opleiding`; public holidays on empty days at hours per day). `Toelichting` gets entry descriptions, leave notes (not
   the "Imported from" note of imported leave) and holiday names. `timesheet/openvalue.ts` fills the template by label
   (like the Dart importer) and `timesheet/xlsx.ts` patches the sheet XML
   (fflate + xmldom) so images, drawings and comments are copied untouched;
@@ -281,7 +289,8 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
 - `sendReminders` (scheduled, every 15 minutes): once past the reminder
   time (settings `reminderMinute`, only when `reminderEnabled`), on a
   working day that isn't a public holiday, pushes to all devices when
-  nothing is logged and the day isn't booked leave, and on the month's last
+  nothing is logged and the day isn't booked off in full (a half day still
+  reminds), and on the month's last
   workday when no timesheet was generated. Decisions live in
   `reminder/daily.ts`; `preferences/reminderState.lastSentDate` keeps it to
   once a day; devices FCM reports as gone are removed. Needs

@@ -243,7 +243,7 @@ class _TimesheetImportDialogState extends ConsumerState<TimesheetImportDialog> {
           sha256: fileSha256(bytes),
           importerId: importer.id,
           entries: plan.entries,
-          leaveDates: bookLeave ? plan.leaveDates : const [],
+          leaveHours: bookLeave ? plan.leaveHours : const {},
           replaces: plan.replaces,
           entryIdsToDelete: [for (final e in plan.entriesToRemove) e.id],
           leaveDatesToDelete: plan.leaveDatesToRemove,
@@ -623,8 +623,9 @@ class _TimesheetImportDialogState extends ConsumerState<TimesheetImportDialog> {
               controlAffinity: ListTileControlAffinity.leading,
               title: Text(
                 'Also book ${plan.leaveDates.length} PTO '
-                'day${plan.leaveDates.length == 1 ? '' : 's'} as vacation '
-                'in Leave & allowances',
+                'day${plan.leaveDates.length == 1 ? '' : 's'} '
+                '(${formatHours(plan.leaveHours.values.fold(0.0, (a, b) => a + b))}) '
+                'as vacation in Leave & allowances',
                 style: const TextStyle(fontSize: 13),
               ),
             ),

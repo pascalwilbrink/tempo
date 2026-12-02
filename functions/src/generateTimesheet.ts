@@ -174,6 +174,7 @@ async function loadMonth(
   ]);
 
   const prefix = dateKey(year, month, 1).slice(0, 8);
+  const hoursPerDay = (settings.get('hoursPerDay') as number | undefined) ?? 8;
   return {
     clientName: client?.get('name') as string | undefined,
     projectName: project?.get('name') as string | undefined,
@@ -193,6 +194,8 @@ async function loadMonth(
         (doc): ExportLeaveDay => ({
           date: doc.id,
           type: doc.get('type') === 'rnd' ? 'rnd' : 'vacation',
+          // Bookings from before leave was kept in hours are full days.
+          hours: (doc.get('hours') as number | undefined) ?? hoursPerDay,
           // Imported leave only notes the file it came from.
           note: doc.get('importId') ? null : (doc.get('note') as string | null),
         }),
@@ -208,6 +211,6 @@ async function loadMonth(
     workingDays: (settings.get('workingDays') as number[] | undefined) ?? [
       1, 2, 3, 4, 5,
     ],
-    hoursPerDay: (settings.get('hoursPerDay') as number | undefined) ?? 8,
+    hoursPerDay,
   };
 }

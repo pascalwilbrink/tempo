@@ -201,6 +201,7 @@ void main() {
           id: '',
           date: _aug(3),
           type: LeaveType.vacation,
+          hours: 8,
           createdAt: _t,
           updatedAt: _t,
           importId: 'old-import',

@@ -18,12 +18,26 @@ final leaveRepositoryProvider = Provider<LeaveRepository>((ref) {
 
 final leaveAllowanceProvider = StreamProvider.autoDispose
     .family<LeaveAllowance?, int>((ref, year) {
-      return ref.watch(leaveRepositoryProvider).watchAllowance(year);
+      return ref
+          .watch(leaveRepositoryProvider)
+          .watchAllowance(
+            year,
+            hoursPerDay: ref.watch(
+              settingsProvider.select((s) => s.hoursPerDay),
+            ),
+          );
     });
 
 final leaveDaysProvider = StreamProvider.autoDispose
     .family<List<LeaveDay>, int>((ref, year) {
-      return ref.watch(leaveRepositoryProvider).watchLeaveDays(year);
+      return ref
+          .watch(leaveRepositoryProvider)
+          .watchLeaveDays(
+            year,
+            hoursPerDay: ref.watch(
+              settingsProvider.select((s) => s.hoursPerDay),
+            ),
+          );
     });
 
 /// Vacation balance for the current year, or `null` while loading or when no
@@ -37,9 +51,8 @@ final currentVacationBalanceProvider = Provider.autoDispose<LeaveBalance?>((
   if (allowance == null || days == null) return null;
   return LeaveBalance.compute(
     type: LeaveType.vacation,
-    allowance: allowance.daysFor(LeaveType.vacation),
+    allowance: allowance.hoursFor(LeaveType.vacation),
     days: days,
     today: now,
-    hoursPerDay: ref.watch(settingsProvider).hoursPerDay,
   );
 });

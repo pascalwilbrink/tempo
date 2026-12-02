@@ -2,10 +2,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tempo/features/leave/domain/leave_balance.dart';
 import 'package:tempo/features/leave/domain/leave_day.dart';
 
-LeaveDay _day(DateTime date, [LeaveType type = LeaveType.vacation]) => LeaveDay(
+LeaveDay _day(
+  DateTime date, [
+  LeaveType type = LeaveType.vacation,
+  double hours = 8,
+]) => LeaveDay(
   id: leaveDayId(date),
   date: date,
   type: type,
+  hours: hours,
   createdAt: date,
   updatedAt: date,
 );
@@ -15,31 +20,30 @@ void main() {
   final today = DateTime(2026, 12, 2, 15, 30);
 
   group('LeaveBalance.compute', () {
-    test('splits used and planned days around today', () {
+    test('splits used and planned hours around today', () {
       final balance = LeaveBalance.compute(
         type: LeaveType.vacation,
-        allowance: 28,
+        allowance: 224,
         today: today,
         days: [
           _day(DateTime(2026, 5, 6)),
-          _day(DateTime(2026, 12, 2)),
+          _day(DateTime(2026, 12, 2), LeaveType.vacation, 4), // half day
           _day(DateTime(2026, 12, 21)),
           _day(DateTime(2026, 12, 22)),
           _day(DateTime(2026, 8, 3), LeaveType.rnd),
         ],
       );
 
-      expect(balance.used, 2);
-      expect(balance.planned, 2);
-      expect(balance.booked, 4);
-      expect(balance.remaining, 24);
-      expect(balance.remainingHours, 192);
+      expect(balance.used, 12);
+      expect(balance.planned, 16);
+      expect(balance.booked, 28);
+      expect(balance.remaining, 196);
     });
 
     test('finds the next planned block, bridging weekends', () {
       final balance = LeaveBalance.compute(
         type: LeaveType.vacation,
-        allowance: 28,
+        allowance: 224,
         today: today,
         days: [
           // Fri 18 and Mon 21 – Thu 24 form one block; Mon 28 does not.
@@ -61,7 +65,7 @@ void main() {
     test('has no next planned block without future days', () {
       final balance = LeaveBalance.compute(
         type: LeaveType.rnd,
-        allowance: 8,
+        allowance: 64,
         today: today,
         days: [_day(DateTime(2026, 3, 1), LeaveType.rnd)],
       );
@@ -73,7 +77,7 @@ void main() {
     test('clamps fractions when over allowance', () {
       final balance = LeaveBalance.compute(
         type: LeaveType.rnd,
-        allowance: 1,
+        allowance: 8,
         today: today,
         days: [
           _day(DateTime(2026, 3, 2), LeaveType.rnd),
@@ -81,7 +85,7 @@ void main() {
         ],
       );
 
-      expect(balance.remaining, -1);
+      expect(balance.remaining, -8);
       expect(balance.bookedFraction, 1);
       expect(balance.usedFraction, 1);
     });

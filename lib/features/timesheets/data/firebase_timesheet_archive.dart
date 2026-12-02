@@ -133,12 +133,13 @@ class FirebaseTimesheetArchive implements TimesheetArchive {
         ),
       );
     }
-    for (final date in commit.leaveDates) {
+    for (final MapEntry(key: date, value: hours) in commit.leaveHours.entries) {
       batch.set(
         leaveDays.doc(leaveDayId(date)),
         FirestoreLeaveRepository.leaveDayData(
           date,
           type: LeaveType.vacation,
+          hours: hours,
           now: now,
           note: 'Imported from ${commit.fileName}',
           importId: fileRef.id,

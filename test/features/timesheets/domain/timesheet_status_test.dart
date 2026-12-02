@@ -119,6 +119,7 @@ void main() {
       id: '',
       date: DateTime(2026, month, day),
       type: LeaveType.vacation,
+      hours: 8,
       createdAt: updated,
       updatedAt: updated,
     );

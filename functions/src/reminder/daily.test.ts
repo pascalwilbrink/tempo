@@ -44,14 +44,21 @@ describe('parseReminderSettings', () => {
       enabled: false,
       minute: 17 * 60,
       workingDays: [1, 2, 3, 4, 5],
+      hoursPerDay: 8,
     });
     expect(
       parseReminderSettings({
         reminderEnabled: true,
         reminderMinute: 16 * 60 + 45,
         workingDays: [1, 2, 3, 4, 9],
+        hoursPerDay: 7.5,
       }),
-    ).toEqual({ enabled: true, minute: 16 * 60 + 45, workingDays: [1, 2, 3, 4] });
+    ).toEqual({
+      enabled: true,
+      minute: 16 * 60 + 45,
+      workingDays: [1, 2, 3, 4],
+      hoursPerDay: 7.5,
+    });
   });
 });
 

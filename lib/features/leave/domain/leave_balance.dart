@@ -17,17 +17,16 @@ class DateRange {
   String toString() => 'DateRange($start, $end)';
 }
 
-/// Balance of one leave type for one year.
+/// Balance of one leave type for one year, in hours.
 ///
-/// [used] counts booked days up to and including today, [planned] counts
-/// booked days after today. Both are deducted from [remaining].
+/// [used] counts booked hours up to and including today, [planned] counts
+/// booked hours after today. Both are deducted from [remaining].
 class LeaveBalance {
   const LeaveBalance({
     required this.type,
     required this.allowance,
     required this.used,
     required this.planned,
-    required this.hoursPerDay,
     this.nextPlanned,
   });
 
@@ -36,43 +35,51 @@ class LeaveBalance {
     required double allowance,
     required Iterable<LeaveDay> days,
     required DateTime today,
-    double hoursPerDay = 8,
   }) {
     final todayDate = dateOnly(today);
-    final dates =
-        days
-            .where((day) => day.type == type)
-            .map((day) => day.date)
-            .toSet()
-            .toList()
-          ..sort();
-    final used = dates.where((date) => !date.isAfter(todayDate)).length;
-    final future = dates.where((date) => date.isAfter(todayDate)).toList();
+    final byDate = <DateTime, double>{
+      for (final day in days.where((day) => day.type == type))
+        dateOnly(day.date): day.hours,
+    };
+    var used = 0.0;
+    var planned = 0.0;
+    final future = <DateTime>[];
+    byDate.forEach((date, hours) {
+      if (date.isAfter(todayDate)) {
+        planned += hours;
+        future.add(date);
+      } else {
+        used += hours;
+      }
+    });
+    future.sort();
     return LeaveBalance(
       type: type,
       allowance: allowance,
       used: used,
-      planned: future.length,
-      hoursPerDay: hoursPerDay,
+      planned: planned,
       nextPlanned: _firstBlock(future),
     );
   }
 
   final LeaveType type;
+
+  /// Allowance in hours (vacation includes carry-over).
   final double allowance;
-  final int used;
-  final int planned;
-  final double hoursPerDay;
+
+  /// Hours booked up to and including today.
+  final double used;
+
+  /// Hours booked after today.
+  final double planned;
 
   /// The first upcoming block of consecutive leave days. Weekends between
   /// booked days do not break a block (Fri + Mon is one block).
   final DateRange? nextPlanned;
 
-  int get booked => used + planned;
+  double get booked => used + planned;
 
   double get remaining => allowance - booked;
-
-  double get remainingHours => remaining * hoursPerDay;
 
   /// Fraction of the allowance booked (used + planned), clamped to 0..1.
   double get bookedFraction =>

@@ -49,6 +49,8 @@ export interface ExportLeaveDay {
   /** `yyyy-MM-dd` (the leave day's document id). */
   date: string;
   type: 'vacation' | 'rnd';
+  /** Hours of leave that day (bookings without hours: hours per day). */
+  hours: number;
   /** The note written when booking; goes in the day's description. */
   note?: string | null;
 }
@@ -122,8 +124,10 @@ const round2 = (value: number) => Math.round(value * 100) / 100;
  * Builds the month's days:
  * - finished entries on the assignment (absence types from any assignment),
  *   summed per type on their local start date, with their descriptions;
- * - booked leave on days without entries, at hours per day (vacation as
- *   PTO, R&D as training); its note is added to the description either way;
+ * - booked leave with its hours (vacation as PTO, R&D as training), minus
+ *   hours already logged as that type that day (e.g. imported PTO), so a
+ *   half day of leave next to worked hours shows both; its note is added
+ *   to the description either way;
  * - public holidays on working days without entries or leave, at hours per
  *   day.
  */
@@ -173,18 +177,14 @@ export function buildTimesheetMonth(input: TimesheetInput): TimesheetMonth {
     if (!leave.date.startsWith(prefix)) continue;
     const dayNumber = Number(leave.date.slice(8));
     leaveDates.add(dayNumber);
-    if (hasHours(dayNumber)) {
-      addNote(dayFor(dayNumber).notes, leave.note);
-      continue;
-    }
     const day = dayFor(dayNumber);
     addNote(day.notes, leave.note);
-    if (leave.type === 'rnd') {
-      day.hours.set('training', hoursPerDay);
-      addNote(day.notes, 'R&D');
-    } else {
-      day.hours.set('pto', hoursPerDay);
-    }
+    const type: EntryType = leave.type === 'rnd' ? 'training' : 'pto';
+    const logged = day.hours.get(type) ?? 0;
+    const extra = (leave.hours > 0 ? leave.hours : hoursPerDay) - logged;
+    if (extra <= 0) continue;
+    day.hours.set(type, logged + extra);
+    if (leave.type === 'rnd') addNote(day.notes, 'R&D');
   }
 
   const workingDays = new Set(input.workingDays);

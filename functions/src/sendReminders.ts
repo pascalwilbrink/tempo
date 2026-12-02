@@ -65,7 +65,12 @@ export const sendReminders = onSchedule(
       today,
       workingDays: settings.workingDays,
       holidays: new Set(holidays.docs.map((doc) => doc.id)),
-      onLeave: leave.exists,
+      // Bookings without hours (from before leave was kept in hours) are
+      // full days.
+      onLeave:
+        leave.exists &&
+        ((leave.get('hours') as number | undefined) ?? settings.hoursPerDay) >=
+          settings.hoursPerDay,
       loggedToday: entries.docs.some(
         (doc) =>
           localDateKey((doc.get('startedAt') as Timestamp).toDate(), zone) ===

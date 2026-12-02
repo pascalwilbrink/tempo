@@ -70,10 +70,11 @@ TimeEntry _entry(
   updatedAt: start,
 );
 
-LeaveDay _leave(DateTime date) => LeaveDay(
+LeaveDay _leave(DateTime date, {double hours = 8}) => LeaveDay(
   id: '',
   date: date,
   type: LeaveType.vacation,
+  hours: hours,
   createdAt: date,
   updatedAt: date,
 );
@@ -157,22 +158,28 @@ void main() {
       expect(sum, closeTo(report.overtimeHours, 1e-9));
     });
 
-    test('counts booked leave without entries at hours per day', () {
+    test('counts booked leave hours, minus matching absence entries', () {
       final report = _report(
-        entries: [_entry(DateTime(2026, 1, 5, 9), 8)],
+        entries: [
+          // Imported PTO: its leave booking isn't counted again.
+          _entry(DateTime(2026, 1, 5, 9), 8, type: TimeEntryType.pto),
+          // Half a day worked next to half a day of leave.
+          _entry(DateTime(2026, 1, 7, 9), 4),
+        ],
         leave: [
-          _leave(DateTime(2026, 1, 5)), // has an entry: not added again
+          _leave(DateTime(2026, 1, 5)),
           _leave(DateTime(2026, 1, 6)),
+          _leave(DateTime(2026, 1, 7), hours: 4),
           _leave(DateTime(2026, 1, 10)), // Saturday: ignored
         ],
-        today: DateTime(2026, 1, 6, 18),
+        today: DateTime(2026, 1, 7, 18),
       );
 
-      expect(report.months[0].loggedHours, 8);
-      expect(report.months[0].leaveHours, 8);
-      expect(report.months[0].totalHours, 16);
-      // Working days 1, 2, 5, 6 (no holidays given) = 32h expected.
-      expect(report.overtimeHours, 16 - 32);
+      expect(report.months[0].loggedHours, 12);
+      expect(report.months[0].leaveHours, 12);
+      expect(report.months[0].totalHours, 24);
+      // Working days 1, 2, 5, 6, 7 (no holidays given) = 40h expected.
+      expect(report.overtimeHours, 24 - 40);
     });
 
     test('compares with the same period last year', () {

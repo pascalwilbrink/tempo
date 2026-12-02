@@ -28,7 +28,7 @@ enum _Section {
     'Used for expected hours and registration status.',
   ),
   reminders('Reminders', 'A daily nudge to log your hours.'),
-  leave('Leave allowances', 'Your vacation and R&D days for this year.'),
+  leave('Leave allowances', 'Your vacation and R&D hours for this year.'),
   preferences('Preferences', 'How dates and times appear across Tempo.');
 
   const _Section(this.title, this.subtitle);
@@ -125,11 +125,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     _allowanceTouched = false;
     _vacation.text = allowance == null
         ? ''
-        : _formatNumber(allowance.vacationDays);
-    _rnd.text = allowance == null ? '' : _formatNumber(allowance.rndDays);
+        : _formatNumber(allowance.vacationHours);
+    _rnd.text = allowance == null ? '' : _formatNumber(allowance.rndHours);
     _carryOver.text = allowance == null
         ? ''
-        : _formatNumber(allowance.carryOverDays);
+        : _formatNumber(allowance.carryOverHours);
   }
 
   /// Updates the draft; keeps weekly hours in step with the schedule while
@@ -176,7 +176,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       for (final controller in [_vacation, _rnd, _carryOver]) {
         final value = _parseNumber(controller.text);
         if (value == null || value < 0) {
-          return 'Leave allowances must be zero or more days.';
+          return 'Leave allowances must be zero or more hours.';
         }
       }
     }
@@ -203,9 +203,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             .saveAllowance(
               LeaveAllowance(
                 year: _year,
-                vacationDays: _parseNumber(_vacation.text)!,
-                rndDays: _parseNumber(_rnd.text)!,
-                carryOverDays: _parseNumber(_carryOver.text)!,
+                vacationHours: _parseNumber(_vacation.text)!,
+                rndHours: _parseNumber(_rnd.text)!,
+                carryOverHours: _parseNumber(_carryOver.text)!,
               ),
             );
       }
@@ -529,19 +529,19 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     return [
       _SettingRow(
         title: 'Vacation allowance · $_year',
-        subtitle: 'Annual allowance in days',
+        subtitle: 'Annual allowance in hours',
         control: _NumberField(
           controller: _vacation,
-          suffix: 'days',
+          suffix: 'h',
           onChanged: touched,
         ),
       ),
       _SettingRow(
         title: 'R&D allowance · $_year',
-        subtitle: 'Annual allowance in days',
+        subtitle: 'Annual allowance in hours',
         control: _NumberField(
           controller: _rnd,
-          suffix: 'days',
+          suffix: 'h',
           onChanged: touched,
         ),
       ),
@@ -550,7 +550,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         subtitle: 'Added to this year’s vacation allowance',
         control: _NumberField(
           controller: _carryOver,
-          suffix: 'days',
+          suffix: 'h',
           onChanged: touched,
         ),
       ),
