@@ -54,7 +54,8 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
 
 ### Domain model
 
-- `Client` → `Project` (has `clientId`) → `Assignment` (has `projectId`,
+- `Client` (name, description in `notes`, optional `email`, `isArchived`)
+  → `Project` (has `clientId`) → `Assignment` (has `projectId`,
   billable flag, optional hourly rate, optional `budgetHours`, archived
   flag) → `TimeEntry` (has
   `assignmentId`, `startedAt`, nullable `endedAt` = running, `TimeEntryType`).
@@ -120,6 +121,10 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   hours and budget progress (`AssignmentStats`). Projects themselves are
   managed on `/projects/manage`; `/assignments` redirects to `/projects`.
   The assignment create/edit dialog is `showAssignmentDialog`.
+- `/clients`: searchable client list (active / archived / all) with
+  assignment count and total hours (`ClientStats`), and a details view.
+  Clients with projects can only be archived, not deleted, so projects
+  never point at a missing client.
 - `/templates`: template cards with "Apply today" and weekday defaults
   (draft until "Save changes"; shows the user's working days).
 - `test/app/pages_smoke_test.dart` renders the main pages at desktop and
