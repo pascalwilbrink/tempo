@@ -8,6 +8,7 @@ class TimeEntryTemplate {
     required this.endMinute,
     this.notes,
     this.type = TimeEntryType.worked,
+    this.assignmentId,
   });
 
   final String id;
@@ -16,6 +17,11 @@ class TimeEntryTemplate {
   final int endMinute;
   final String? notes;
   final TimeEntryType type;
+
+  /// Assignment the hours are logged on when the template is applied.
+  final String? assignmentId;
+
+  Duration get duration => Duration(minutes: endMinute - startMinute);
 
   String get timeRange =>
       '${_formatTime(startMinute)} – ${_formatTime(endMinute)}';

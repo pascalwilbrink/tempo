@@ -1,24 +1,70 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../settings/application/settings_providers.dart';
 import '../../time_tracking/domain/time_entry.dart';
+import '../../work/application/work_providers.dart';
+import '../../work/domain/assignment.dart';
 import '../application/template_providers.dart';
+import '../domain/template_application.dart';
 import '../domain/time_entry_template.dart';
+import 'apply_template.dart';
 
 const _ink = Color(0xFF292D3D);
 const _muted = Color(0xFF858A9A);
+const _subtle = Color(0xFFA0A4B1);
 const _purple = Color(0xFF5A4BE5);
 const _border = Color(0xFFE9EAF0);
 
-class TemplatesPage extends ConsumerWidget {
+const _weekdayNames = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
+
+/// Icon tile colors per entry type: (background, icon).
+(Color, Color) _typeTint(TimeEntryType type) => switch (type) {
+  TimeEntryType.worked => (const Color(0xFFF0EEFF), _purple),
+  TimeEntryType.overtime => (const Color(0xFFFFF4E8), const Color(0xFFC8742A)),
+  TimeEntryType.training => (const Color(0xFFEAF6EF), const Color(0xFF2E8A5A)),
+  TimeEntryType.pto ||
+  TimeEntryType.publicHoliday ||
+  TimeEntryType.sickLeave => (const Color(0xFFEEF3FE), const Color(0xFF4C6FD8)),
+  _ => (const Color(0xFFF2F3F6), _muted),
+};
+
+String _hours(Duration duration) {
+  final hours = duration.inMinutes / 60;
+  return '${hours.toStringAsFixed(hours % 1 == 0 ? 0 : 1)}h';
+}
+
+class TemplatesPage extends ConsumerStatefulWidget {
   const TemplatesPage({super.key});
 
-  Future<void> _addTemplate(BuildContext context, WidgetRef ref) async {
+  @override
+  ConsumerState<TemplatesPage> createState() => _TemplatesPageState();
+}
+
+class _TemplatesPageState extends ConsumerState<TemplatesPage> {
+  /// Unsaved weekday changes: weekday → template id (null clears it).
+  final Map<int, String?> _draftDefaults = {};
+  bool _saving = false;
+
+  List<Assignment> _assignmentsFor(TimeEntryTemplate? template) =>
+      (ref.read(assignmentsProvider).valueOrNull ?? const <Assignment>[])
+          .where((a) => !a.isArchived || a.id == template?.assignmentId)
+          .toList();
+
+  Future<void> _create() async {
     final result = await showDialog<TimeEntryTemplate>(
       context: context,
-      builder: (_) => const _TemplateDialog(),
+      builder: (_) => _TemplateDialog(assignments: _assignmentsFor(null)),
     );
-    if (result == null || !context.mounted) return;
+    if (result == null || !mounted) return;
     await ref
         .read(templateRepositoryProvider)
         .createTemplate(
@@ -27,33 +73,30 @@ class TemplatesPage extends ConsumerWidget {
           endMinute: result.endMinute,
           notes: result.notes,
           type: result.type.storageValue,
+          assignmentId: result.assignmentId,
         );
   }
 
-  Future<void> _editTemplate(
-    BuildContext context,
-    WidgetRef ref,
-    TimeEntryTemplate template,
-  ) async {
+  Future<void> _edit(TimeEntryTemplate template) async {
     final result = await showDialog<TimeEntryTemplate>(
       context: context,
-      builder: (_) => _TemplateDialog(template: template),
+      builder: (_) => _TemplateDialog(
+        template: template,
+        assignments: _assignmentsFor(template),
+      ),
     );
-    if (result == null || !context.mounted) return;
+    if (result == null || !mounted) return;
     await ref.read(templateRepositoryProvider).updateTemplate(result);
   }
 
-  Future<void> _deleteTemplate(
-    BuildContext context,
-    WidgetRef ref,
-    TimeEntryTemplate template,
-  ) async {
+  Future<void> _delete(TimeEntryTemplate template) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Delete template?'),
         content: Text(
-          '“${template.name}” will be permanently deleted. Any weekday defaults using it will be cleared.',
+          '“${template.name}” will be permanently deleted. Any weekday '
+          'defaults using it will be cleared.',
         ),
         actions: [
           TextButton(
@@ -70,15 +113,46 @@ class TemplatesPage extends ConsumerWidget {
         ],
       ),
     );
-    if (confirmed == true && context.mounted) {
+    if (confirmed == true && mounted) {
       await ref.read(templateRepositoryProvider).deleteTemplate(template.id);
+      setState(() => _draftDefaults.removeWhere((_, id) => id == template.id));
+    }
+  }
+
+  Future<void> _saveDefaults() async {
+    setState(() => _saving = true);
+    try {
+      final repository = ref.read(templateRepositoryProvider);
+      for (final MapEntry(key: weekday, value: id) in _draftDefaults.entries) {
+        await repository.setWeekdayDefault(weekday, id);
+      }
+      if (!mounted) return;
+      setState(_draftDefaults.clear);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Weekday defaults saved.')));
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not save defaults: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final templatesAsync = ref.watch(templatesProvider);
-    final defaultsAsync = ref.watch(weekdayDefaultsProvider);
+    final saved = ref.watch(weekdayDefaultsProvider).valueOrNull ?? const {};
+    final assignments =
+        ref.watch(assignmentsProvider).valueOrNull ?? const <Assignment>[];
+    final assignmentNames = {for (final a in assignments) a.id: a.name};
+    final workingDays = ref.watch(settingsProvider).workingDays;
+    final templates = templatesAsync.valueOrNull ?? const <TimeEntryTemplate>[];
+    final defaults = {...saved, ..._draftDefaults}
+      ..removeWhere((_, id) => id == null);
 
     return Container(
       color: const Color(0xFFF7F8FC),
@@ -90,106 +164,94 @@ class TemplatesPage extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final title = const Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Templates',
-                          style: TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.7,
-                            color: _ink,
-                          ),
-                        ),
-                        SizedBox(height: 6),
-                        Text(
-                          'Create reusable time entries and set a default for each weekday.',
-                          style: TextStyle(fontSize: 13, color: _muted),
-                        ),
-                      ],
-                    );
-                    final action = FilledButton.icon(
-                      onPressed: () => _addTemplate(context, ref),
-                      icon: const Icon(Icons.add, size: 18),
-                      label: const Text('Add template'),
-                    );
-                    if (constraints.maxWidth < 620) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [title, const SizedBox(height: 16), action],
-                      );
-                    }
-                    return Row(
-                      children: [
-                        Expanded(child: title),
-                        action,
-                      ],
-                    );
-                  },
-                ),
-                const SizedBox(height: 24),
-                _SectionCard(
-                  title: 'DEFAULT TEMPLATES BY WEEKDAY',
-                  subtitle:
-                      'Choose which template should be suggested for each day.',
-                  child: templatesAsync.when(
-                    loading: () => const _LoadingState(),
-                    error: (error, stack) =>
-                        Text('Unable to load templates: $error'),
-                    data: (templates) => defaultsAsync.when(
-                      loading: () => const _LoadingState(),
-                      error: (error, stack) =>
-                          Text('Unable to load weekday defaults: $error'),
-                      data: (defaults) => Column(
-                        children: [
-                          for (var weekday = 1; weekday <= 7; weekday++)
-                            _WeekdayDefaultRow(
-                              weekday: weekday,
-                              templates: templates,
-                              selectedTemplateId: defaults[weekday],
-                              onChanged: (templateId) => ref
-                                  .read(templateRepositoryProvider)
-                                  .setWeekdayDefault(weekday, templateId),
-                            ),
-                        ],
+                const _Header(),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Start with a template to register time in seconds.',
+                        style: TextStyle(fontSize: 12, color: _muted),
                       ),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                _SectionCard(
-                  title: 'YOUR TEMPLATES',
-                  subtitle:
-                      'Reusable time-entry details, ready to use when logging time.',
-                  trailing: templatesAsync.maybeWhen(
-                    data: (templates) => Text(
-                      '${templates.length} templates',
-                      style: const TextStyle(fontSize: 11, color: _muted),
+                    FilledButton.icon(
+                      onPressed: _create,
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Create template'),
                     ),
-                    orElse: () => const SizedBox.shrink(),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                if (templatesAsync.isLoading)
+                  const Padding(
+                    padding: EdgeInsets.all(48),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (templatesAsync.hasError)
+                  Text(
+                    'Could not load templates: ${templatesAsync.error}',
+                    style: const TextStyle(color: _muted),
+                  )
+                else if (templates.isEmpty)
+                  _EmptyState(onCreate: _create)
+                else
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final columns = constraints.maxWidth >= 1000
+                          ? 4
+                          : constraints.maxWidth >= 720
+                          ? 3
+                          : constraints.maxWidth >= 480
+                          ? 2
+                          : 1;
+                      const gap = 16.0;
+                      final width =
+                          (constraints.maxWidth - gap * (columns - 1)) /
+                          columns;
+                      return Wrap(
+                        spacing: gap,
+                        runSpacing: gap,
+                        children: [
+                          for (final template in templates)
+                            SizedBox(
+                              width: width,
+                              child: _TemplateCard(
+                                template: template,
+                                defaultDays: {
+                                  for (final MapEntry(:key, :value)
+                                      in saved.entries)
+                                    if (value == template.id) key,
+                                },
+                                assignmentName:
+                                    assignmentNames[template.assignmentId],
+                                onApply: () =>
+                                    applyTemplateToday(context, ref, template),
+                                onEdit: () => _edit(template),
+                                onDelete: () => _delete(template),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
                   ),
-                  child: templatesAsync.when(
-                    loading: () => const _LoadingState(),
-                    error: (error, stack) =>
-                        Text('Unable to load templates: $error'),
-                    data: (templates) => templates.isEmpty
-                        ? const _TemplatesEmptyState()
-                        : Column(
-                            children: [
-                              for (final template in templates)
-                                _TemplateTile(
-                                  template: template,
-                                  onEdit: () =>
-                                      _editTemplate(context, ref, template),
-                                  onDelete: () =>
-                                      _deleteTemplate(context, ref, template),
-                                ),
-                            ],
-                          ),
-                  ),
+                const SizedBox(height: 16),
+                _WeekdayDefaults(
+                  weekdays: [
+                    for (var day = 1; day <= 7; day++)
+                      if (workingDays.contains(day) || saved[day] != null) day,
+                  ],
+                  templates: templates,
+                  values: defaults.cast<int, String>(),
+                  dirty: _draftDefaults.isNotEmpty,
+                  saving: _saving,
+                  onChanged: (weekday, id) => setState(() {
+                    if (id == saved[weekday]) {
+                      _draftDefaults.remove(weekday);
+                    } else {
+                      _draftDefaults[weekday] = id;
+                    }
+                  }),
+                  onSave: _saveDefaults,
                 ),
               ],
             ),
@@ -200,17 +262,197 @@ class TemplatesPage extends ConsumerWidget {
   }
 }
 
-class _SectionCard extends StatelessWidget {
-  const _SectionCard({
-    required this.title,
-    required this.subtitle,
-    required this.child,
-    this.trailing,
+class _Header extends StatelessWidget {
+  const _Header();
+
+  @override
+  Widget build(BuildContext context) => const Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        'WORKSPACE  /  TEMPLATES',
+        style: TextStyle(
+          fontSize: 10,
+          letterSpacing: 1.1,
+          fontWeight: FontWeight.w700,
+          color: _subtle,
+        ),
+      ),
+      SizedBox(height: 14),
+      Text(
+        'Templates',
+        style: TextStyle(
+          fontSize: 28,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.7,
+          color: _ink,
+        ),
+      ),
+      SizedBox(height: 6),
+      Text(
+        'Your most common workdays, ready in one click.',
+        style: TextStyle(fontSize: 13, color: _muted),
+      ),
+    ],
+  );
+}
+
+class _TemplateCard extends StatelessWidget {
+  const _TemplateCard({
+    required this.template,
+    required this.defaultDays,
+    required this.assignmentName,
+    required this.onApply,
+    required this.onEdit,
+    required this.onDelete,
   });
-  final String title;
-  final String subtitle;
-  final Widget child;
-  final Widget? trailing;
+
+  final TimeEntryTemplate template;
+  final Set<int> defaultDays;
+  final String? assignmentName;
+  final VoidCallback onApply;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final (tint, iconColor) = _typeTint(template.type);
+    final tag = defaultDays.isEmpty
+        ? template.type.label
+        : 'Default · ${formatWeekdays(defaultDays)}';
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 6, 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: _border),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: tint,
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Icon(Icons.schedule, size: 18, color: iconColor),
+              ),
+              const Spacer(),
+              PopupMenuButton<String>(
+                tooltip: 'More',
+                icon: const Icon(Icons.more_horiz, size: 18, color: _muted),
+                onSelected: (value) => value == 'edit' ? onEdit() : onDelete(),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'edit', child: Text('Edit')),
+                  PopupMenuItem(value: 'delete', child: Text('Delete')),
+                ],
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 14),
+                Text(
+                  tag.toUpperCase(),
+                  style: const TextStyle(
+                    fontSize: 9,
+                    letterSpacing: 1,
+                    fontWeight: FontWeight.w700,
+                    color: _subtle,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  template.name,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: _ink,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                SizedBox(
+                  height: 30,
+                  child: Text(
+                    template.notes ?? template.timeRange,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 11, color: _muted),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    const Icon(Icons.schedule, size: 14, color: _muted),
+                    const SizedBox(width: 4),
+                    Text(
+                      _hours(template.duration),
+                      style: const TextStyle(fontSize: 10, color: _muted),
+                    ),
+                    const SizedBox(width: 12),
+                    const Icon(Icons.work_outline, size: 14, color: _muted),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        assignmentName ?? 'Choose when applying',
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 10, color: _muted),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                OutlinedButton.icon(
+                  onPressed: onApply,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: _ink,
+                    side: const BorderSide(color: _border),
+                    minimumSize: const Size(0, 36),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  icon: const Icon(Icons.add, size: 16),
+                  label: const Text(
+                    'Apply today',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WeekdayDefaults extends StatelessWidget {
+  const _WeekdayDefaults({
+    required this.weekdays,
+    required this.templates,
+    required this.values,
+    required this.dirty,
+    required this.saving,
+    required this.onChanged,
+    required this.onSave,
+  });
+
+  final List<int> weekdays;
+  final List<TimeEntryTemplate> templates;
+  final Map<int, String> values;
+  final bool dirty;
+  final bool saving;
+  final void Function(int weekday, String? templateId) onChanged;
+  final VoidCallback onSave;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -224,233 +466,142 @@ class _SectionCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
+            const Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 10,
-                      letterSpacing: 1.1,
+                    'Default templates by weekday',
+                    style: TextStyle(
+                      fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: _muted,
+                      color: _ink,
                     ),
                   ),
-                  const SizedBox(height: 5),
+                  SizedBox(height: 4),
                   Text(
-                    subtitle,
-                    style: const TextStyle(fontSize: 12, color: _muted),
+                    'Automatically choose your go-to setup for each working '
+                    'day',
+                    style: TextStyle(fontSize: 11, color: _muted),
                   ),
                 ],
               ),
             ),
-            ?trailing,
+            OutlinedButton(
+              onPressed: dirty && !saving ? onSave : null,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: _ink,
+                side: const BorderSide(color: _border),
+              ),
+              child: Text(saving ? 'Saving…' : 'Save changes'),
+            ),
           ],
         ),
-        const Divider(height: 26),
-        child,
-      ],
-    ),
-  );
-}
-
-class _WeekdayDefaultRow extends StatelessWidget {
-  const _WeekdayDefaultRow({
-    required this.weekday,
-    required this.templates,
-    required this.selectedTemplateId,
-    required this.onChanged,
-  });
-  final int weekday;
-  final List<TimeEntryTemplate> templates;
-  final String? selectedTemplateId;
-  final ValueChanged<String?> onChanged;
-
-  static const _days = [
-    'Monday',
-    'Tuesday',
-    'Wednesday',
-    'Thursday',
-    'Friday',
-    'Saturday',
-    'Sunday',
-  ];
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 7),
-    child: Row(
-      children: [
-        SizedBox(
-          width: 112,
-          child: Text(
-            _days[weekday - 1],
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: _ink,
-            ),
-          ),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: DropdownButtonFormField<String>(
-            initialValue: selectedTemplateId ?? '',
-            isExpanded: true,
-            decoration: const InputDecoration(
-              isDense: true,
-              contentPadding: EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 12,
-              ),
-              border: OutlineInputBorder(),
-            ),
-            items: [
-              const DropdownMenuItem(
-                value: '',
-                child: Text('No default template'),
-              ),
-              for (final template in templates)
-                DropdownMenuItem(
-                  value: template.id,
-                  child: Text('${template.name}  ·  ${template.timeRange}'),
-                ),
-            ],
-            onChanged: (value) =>
-                onChanged(value == null || value.isEmpty ? null : value),
-          ),
+        const SizedBox(height: 18),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = (constraints.maxWidth / 190).floor().clamp(1, 7);
+            const gap = 12.0;
+            final width =
+                (constraints.maxWidth - gap * (columns - 1)) / columns;
+            return Wrap(
+              spacing: gap,
+              runSpacing: 14,
+              children: [
+                for (final weekday in weekdays)
+                  SizedBox(
+                    width: width,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _weekdayNames[weekday - 1],
+                          style: const TextStyle(fontSize: 11, color: _muted),
+                        ),
+                        const SizedBox(height: 8),
+                        DropdownButtonFormField<String?>(
+                          key: ValueKey('$weekday-${values[weekday]}'),
+                          initialValue:
+                              templates.any((t) => t.id == values[weekday])
+                              ? values[weekday]
+                              : null,
+                          isExpanded: true,
+                          isDense: true,
+                          style: const TextStyle(fontSize: 12, color: _ink),
+                          items: [
+                            const DropdownMenuItem(
+                              value: null,
+                              child: Text('None'),
+                            ),
+                            for (final template in templates)
+                              DropdownMenuItem(
+                                value: template.id,
+                                child: Text(
+                                  template.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                          ],
+                          onChanged: (value) => onChanged(weekday, value),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
       ],
     ),
   );
 }
 
-class _TemplateTile extends StatelessWidget {
-  const _TemplateTile({
-    required this.template,
-    required this.onEdit,
-    required this.onDelete,
-  });
-  final TimeEntryTemplate template;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({required this.onCreate});
+
+  final VoidCallback onCreate;
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(vertical: 13),
-    decoration: const BoxDecoration(
-      border: Border(bottom: BorderSide(color: Color(0xFFEDEEF3))),
+    padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      border: Border.all(color: _border),
+      borderRadius: BorderRadius.circular(12),
     ),
-    child: Row(
-      children: [
-        Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            color: const Color(0xFFEFEDFF),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: const Icon(Icons.schedule, color: _purple, size: 19),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                template.name,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: _ink,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  Text(
-                    template.timeRange,
-                    style: const TextStyle(fontSize: 11, color: _muted),
-                  ),
-                  Text(
-                    template.type.label,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: _purple,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  if (template.notes?.isNotEmpty == true)
-                    Text(
-                      template.notes!,
-                      style: const TextStyle(fontSize: 11, color: _muted),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        IconButton(
-          tooltip: 'Edit template',
-          onPressed: onEdit,
-          icon: const Icon(Icons.edit_outlined, size: 18, color: _muted),
-        ),
-        IconButton(
-          tooltip: 'Delete template',
-          onPressed: onDelete,
-          icon: const Icon(Icons.delete_outline, size: 18, color: _muted),
-        ),
-      ],
-    ),
-  );
-}
-
-class _TemplatesEmptyState extends StatelessWidget {
-  const _TemplatesEmptyState();
-
-  @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.symmetric(vertical: 30),
     child: Column(
       children: [
-        Icon(Icons.bolt_outlined, size: 34, color: Color(0xFFB3AEDF)),
-        SizedBox(height: 10),
-        Text(
+        const Icon(Icons.bolt_outlined, size: 34, color: Color(0xFFB3AEDF)),
+        const SizedBox(height: 10),
+        const Text(
           'No templates yet',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            color: _ink,
-          ),
+          style: TextStyle(fontWeight: FontWeight.w700, color: _ink),
         ),
-        SizedBox(height: 5),
-        Text(
-          'Add a template to reuse your usual working hours, notes and time-entry type.',
+        const SizedBox(height: 5),
+        const Text(
+          'Save your usual workday once, then log it with one click.',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 12, color: _muted),
         ),
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          onPressed: onCreate,
+          icon: const Icon(Icons.add, size: 18),
+          label: const Text('Create template'),
+        ),
       ],
     ),
-  );
-}
-
-class _LoadingState extends StatelessWidget {
-  const _LoadingState();
-
-  @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.all(24),
-    child: Center(child: CircularProgressIndicator()),
   );
 }
 
 class _TemplateDialog extends StatefulWidget {
-  const _TemplateDialog({this.template});
+  const _TemplateDialog({this.template, required this.assignments});
   final TimeEntryTemplate? template;
+
+  /// Active assignments, plus the template's own if it is archived.
+  final List<Assignment> assignments;
 
   @override
   State<_TemplateDialog> createState() => _TemplateDialogState();
@@ -463,6 +614,7 @@ class _TemplateDialogState extends State<_TemplateDialog> {
   late TimeOfDay _start;
   late TimeOfDay _end;
   late TimeEntryType _type;
+  String? _assignmentId;
 
   @override
   void initState() {
@@ -473,6 +625,12 @@ class _TemplateDialogState extends State<_TemplateDialog> {
     _start = _timeOfDay(template?.startMinute ?? 9 * 60);
     _end = _timeOfDay(template?.endMinute ?? 17 * 60);
     _type = template?.type ?? TimeEntryType.worked;
+    _assignmentId =
+        widget.assignments.any((a) => a.id == template?.assignmentId)
+        ? template!.assignmentId
+        : (widget.assignments.length == 1
+              ? widget.assignments.single.id
+              : null);
   }
 
   @override
@@ -520,13 +678,14 @@ class _TemplateDialogState extends State<_TemplateDialog> {
             ? null
             : _notesController.text.trim(),
         type: _type,
+        assignmentId: _assignmentId,
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.template == null ? 'Add template' : 'Edit template'),
+    title: Text(widget.template == null ? 'Create template' : 'Edit template'),
     content: SizedBox(
       width: 440,
       child: Form(
@@ -577,11 +736,33 @@ class _TemplateDialogState extends State<_TemplateDialog> {
                 },
               ),
               const SizedBox(height: 16),
+              DropdownButtonFormField<String?>(
+                initialValue: _assignmentId,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Assignment',
+                  helperText: 'Hours are logged here when you apply it',
+                ),
+                items: [
+                  const DropdownMenuItem(
+                    value: null,
+                    child: Text('Ask when applying'),
+                  ),
+                  for (final assignment in widget.assignments)
+                    DropdownMenuItem(
+                      value: assignment.id,
+                      child: Text(assignment.name),
+                    ),
+                ],
+                onChanged: (value) => setState(() => _assignmentId = value),
+              ),
+              const SizedBox(height: 16),
               TextFormField(
                 controller: _notesController,
                 maxLines: 3,
                 decoration: const InputDecoration(
-                  labelText: 'Notes',
+                  labelText: 'Description',
+                  helperText: 'Shown on the card and added to the time entry',
                   alignLabelWithHint: true,
                 ),
               ),
