@@ -215,8 +215,12 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
 - Storage (app bucket): `users/{uid}/timesheets/{yyyy-MM}/imported/*` is
   create-only for the owner (xlsx, < 10 MB, no overwrite/delete);
   `…/exported/*` is read-only for the owner and written by functions.
-- `functions/`: TypeScript Cloud Functions (2nd gen, `europe-west4`).
-  `requireOwner` mirrors the rules for callable functions. Params
+- `functions/`: TypeScript Cloud Functions (2nd gen, `europe-west4`),
+  running as the dedicated service account
+  `tempo-functions@tempo-76169.iam.gserviceaccount.com` (template bucket
+  read, `roles/datastore.user`, object creator on the app bucket), not the
+  default compute account. `requireOwner` mirrors the rules for callable
+  functions. Params
   `ALLOWED_UID` and `ALLOWED_EMAIL` (in gitignored
   `functions/.env.<project>`) and `TEMPLATE_BUCKET`. `cd functions && npm test`.
 - The OpenValue template (with the logo and signature embedded as images)
