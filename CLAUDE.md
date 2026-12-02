@@ -274,6 +274,8 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   `FCM_VAPID_KEY` dart-define (repository variable in `deploy-web.yml`) and
   `web_static/firebase-messaging-sw.js`, which the deploy copies into the
   generated `web/` (copy it yourself for local runs).
+  Android needs `firebase_messaging_installation_id_enabled` set to true in
+  `AndroidManifest.xml` for this registration ("API disabled" otherwise).
 
 ## Firebase backend (rules, functions, storage)
 
