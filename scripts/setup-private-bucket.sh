@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # One-time setup of the private bucket holding the OpenValue xlsx template
-# and signature. Only the Cloud Functions service account can read it; the
-# app and the public repo never see these files.
+# (which already contains the logo and your signature). Only the Cloud
+# Functions service account can read it; the app and the public repo never
+# see this file.
 #
 # Run it yourself, signed in with `gcloud auth login` as a project owner:
 #   bash scripts/setup-private-bucket.sh
@@ -32,7 +33,6 @@ gcloud storage buckets add-iam-policy-binding "$BUCKET" \
 
 cat <<MSG
 
-Done. Upload the template and signature with:
+Done. Upload the template (logo and signature included) with:
   gcloud storage cp urenverantwoording.xlsx $BUCKET/templates/openvalue/urenverantwoording.xlsx
-  gcloud storage cp signature.png          $BUCKET/templates/openvalue/signature.png
 MSG

@@ -219,10 +219,10 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   `requireOwner` mirrors the rules for callable functions. Params
   `ALLOWED_UID` and `ALLOWED_EMAIL` (in gitignored
   `functions/.env.<project>`) and `TEMPLATE_BUCKET`. `cd functions && npm test`.
-- The OpenValue template and the signature live **only** in the private
-  bucket `gs://tempo-76169-private` (functions-only read; created by
-  `scripts/setup-private-bucket.sh`). Never put them in the repo, the app
-  or CI. Test fixtures derived from real files must have names and images
+- The OpenValue template (with the logo and signature embedded as images)
+  lives **only** in the private bucket `gs://tempo-76169-private`
+  (functions-only read; created by `scripts/setup-private-bucket.sh`).
+  Never put it in the repo, the app or CI. Test fixtures derived from real files must have names and images
   (logo, signature) replaced.
 - CI runs the functions and rules tests. `deploy-firebase.yml` deploys the
   rules on `main` once the `FIREBASE_SERVICE_ACCOUNT`, `ALLOWED_UID` and

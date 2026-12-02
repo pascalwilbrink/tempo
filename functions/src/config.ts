@@ -18,10 +18,10 @@ export const allowedEmail = defineString('ALLOWED_EMAIL', {
 });
 
 /**
- * Private bucket holding the xlsx template and signature. Only the
- * functions' service account can read it; the app has no access.
+ * Private bucket holding the xlsx template (logo and signature embedded).
+ * Only the functions' service account can read it; the app has no access.
  */
 export const templateBucket = defineString('TEMPLATE_BUCKET', {
   default: 'tempo-76169-private',
-  description: 'Private bucket with the timesheet template and signature.',
+  description: 'Private bucket with the timesheet template.',
 });
