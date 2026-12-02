@@ -61,12 +61,15 @@ gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
   --condition=None \
   --quiet >/dev/null
 
-# 2. Deploying functions that run as the functions' own service account.
-#    The Firebase CLI also checks for this on the App Engine default
-#    account before every functions deploy, although no function runs as
-#    it, so that one is granted too when it exists.
+# 2. Deploying functions that run as the functions' own service account,
+#    built by Cloud Build as the Compute Engine default account (the build
+#    service account when none is set). The Firebase CLI also checks for
+#    this on the App Engine default account before every functions deploy,
+#    although no function runs as it. Accounts that don't exist are skipped.
 APPSPOT_SA="${PROJECT_ID}@appspot.gserviceaccount.com"
-for sa in "${FUNCTIONS_SA}" "${APPSPOT_SA}"; do
+PROJECT_NUMBER="$(gcloud projects describe "${PROJECT_ID}" --format='value(projectNumber)')"
+COMPUTE_SA="${PROJECT_NUMBER}-compute@developer.gserviceaccount.com"
+for sa in "${FUNCTIONS_SA}" "${COMPUTE_SA}" "${APPSPOT_SA}"; do
   if ! gcloud iam service-accounts describe "${sa}" --project="${PROJECT_ID}" >/dev/null 2>&1; then
     echo "No ${sa}; skipping."
     continue
