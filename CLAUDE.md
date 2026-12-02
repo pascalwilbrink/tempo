@@ -105,6 +105,19 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   straight away); expenses on `/budgets` (`BudgetsPage`,
   `showExpenseDialog`). Receipts come from `receiptPickerProvider` (file,
   or the camera on Android) so tests can override it.
+- Emailing expenses: after a receipt is attached, `showExpenseDialog` asks
+  to send (`showSendExpenseDialog`; also "Send" / "Send again" in a row's
+  menu). `ExpenseMailer` sends from the user's own Gmail in the app, not a
+  function: `FirebaseGmailSender` re-authenticates the signed-in Google
+  account with the `gmail.send` scope to get a short-lived access token
+  (memory only, ~50 min) and calls `users/me/messages/send`.
+  `ExpenseMail` builds the MIME message (`domain/expense_mail.dart`).
+  Authorize first, before any other await: on web the consent popup must
+  open from the click. The address is `UserSettings.expenseEmail`
+  (Settings → Budgets); sent expenses get `emailedAt`, `emailedTo` and
+  `gmailMessageId`. Needs the Gmail API enabled in the Cloud project and
+  the `gmail.send` scope on the OAuth consent screen. Tests override
+  `gmailSenderProvider`.
 - `TimeEntryType` enum stores snake_case values in Firestore via
   `storageValue` / `fromStorageValue` (unknown values fall back to `worked`).
   Keep these mappings in sync when adding types.

@@ -38,8 +38,9 @@ abstract interface class BudgetRepository {
   /// Deletes an expense and its receipt.
   Future<void> deleteExpense(Expense expense);
 
-  /// Uploads [bytes] as the expense's receipt, replacing an earlier one.
-  Future<void> attachReceipt(
+  /// Uploads [bytes] as the expense's receipt, replacing an earlier one;
+  /// returns the new receipt.
+  Future<ExpenseReceipt> attachReceipt(
     Expense expense, {
     required String fileName,
     required Uint8List bytes,
@@ -48,4 +49,12 @@ abstract interface class BudgetRepository {
   Future<void> removeReceipt(Expense expense);
 
   Future<Uint8List> downloadReceipt(ExpenseReceipt receipt);
+
+  /// Records that the expense was emailed to [to] (Gmail message id
+  /// [messageId]).
+  Future<void> markEmailed(
+    Expense expense, {
+    required String to,
+    required String messageId,
+  });
 }

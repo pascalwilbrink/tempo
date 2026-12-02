@@ -165,6 +165,8 @@ class FirebaseBudgetRepository implements BudgetRepository {
             ),
       createdAt: (data['createdAt'] as Timestamp).toDate(),
       updatedAt: (data['updatedAt'] as Timestamp).toDate(),
+      emailedAt: (data['emailedAt'] as Timestamp?)?.toDate(),
+      emailedTo: data['emailedTo'] as String?,
     );
   }
 
@@ -222,7 +224,7 @@ class FirebaseBudgetRepository implements BudgetRepository {
   }
 
   @override
-  Future<void> attachReceipt(
+  Future<ExpenseReceipt> attachReceipt(
     Expense expense, {
     required String fileName,
     required Uint8List bytes,
@@ -243,17 +245,35 @@ class FirebaseBudgetRepository implements BudgetRepository {
     await _storage
         .ref(path)
         .putData(bytes, SettableMetadata(contentType: contentType));
+    final receipt = ExpenseReceipt(
+      fileName: fileName,
+      storagePath: path,
+      contentType: contentType,
+      size: bytes.length,
+    );
     await _expenses.doc(expense.id).update({
       'receipt': {
-        'fileName': fileName,
-        'storagePath': path,
-        'contentType': contentType,
-        'size': bytes.length,
+        'fileName': receipt.fileName,
+        'storagePath': receipt.storagePath,
+        'contentType': receipt.contentType,
+        'size': receipt.size,
       },
       'updatedAt': _now(),
     });
     await _deleteFile(expense.receipt);
+    return receipt;
   }
+
+  @override
+  Future<void> markEmailed(
+    Expense expense, {
+    required String to,
+    required String messageId,
+  }) => _expenses.doc(expense.id).update({
+    'emailedAt': _now(),
+    'emailedTo': to,
+    'gmailMessageId': messageId,
+  });
 
   @override
   Future<void> removeReceipt(Expense expense) async {

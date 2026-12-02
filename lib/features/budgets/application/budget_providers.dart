@@ -7,9 +7,11 @@ import 'package:image_picker/image_picker.dart';
 import '../../auth/data/firebase_auth_service.dart';
 import '../../clients/application/client_providers.dart';
 import '../data/firebase_budget_repository.dart';
+import '../data/gmail_sender.dart';
 import '../domain/budget.dart';
 import '../domain/budget_repository.dart';
 import '../domain/expense.dart';
+import 'expense_mailer.dart';
 
 final budgetRepositoryProvider = Provider<BudgetRepository>(
   (ref) => FirebaseBudgetRepository(
@@ -69,4 +71,17 @@ final receiptPickerProvider = Provider<ReceiptPicker>(
     if (file == null) return null;
     return PickedReceipt(name: file.name, bytes: await file.readAsBytes());
   },
+);
+
+/// Sends mail from the user's Gmail (kept for the session, so the Gmail
+/// permission is asked at most about once an hour).
+final gmailSenderProvider = Provider<GmailSender>(
+  (ref) => FirebaseGmailSender(auth: ref.watch(firebaseAuthProvider)),
+);
+
+final expenseMailerProvider = Provider<ExpenseMailer>(
+  (ref) => ExpenseMailer(
+    repository: ref.watch(budgetRepositoryProvider),
+    gmail: ref.watch(gmailSenderProvider),
+  ),
 );

@@ -38,6 +38,7 @@ class UserSettings {
     this.reminderWorkingDaysOnly = true,
     this.dateFormat = DateDisplayFormat.medium,
     this.use24HourClock = true,
+    this.expenseEmail,
   });
 
   factory UserSettings.fromMap(Map<String, dynamic>? map) {
@@ -57,6 +58,7 @@ class UserSettings {
       reminderWorkingDaysOnly: map['reminderWorkingDaysOnly'] as bool? ?? true,
       dateFormat: DateDisplayFormat.fromStorageValue(map['dateFormat']),
       use24HourClock: map['use24HourClock'] as bool? ?? true,
+      expenseEmail: _email(map['expenseEmail']),
     );
   }
 
@@ -74,6 +76,15 @@ class UserSettings {
   final DateDisplayFormat dateFormat;
   final bool use24HourClock;
 
+  /// Where expenses (with their receipt) are emailed, from Settings →
+  /// Budgets. `null` until set.
+  final String? expenseEmail;
+
+  static String? _email(Object? value) {
+    final text = value is String ? value.trim() : '';
+    return isValidEmail(text) ? text : null;
+  }
+
   Map<String, dynamic> toMap() => {
     'workingDays': workingDays.toList()..sort(),
     'hoursPerDay': hoursPerDay,
@@ -83,6 +94,7 @@ class UserSettings {
     'reminderWorkingDaysOnly': reminderWorkingDaysOnly,
     'dateFormat': dateFormat.storageValue,
     'use24HourClock': use24HourClock,
+    'expenseEmail': expenseEmail,
   };
 
   UserSettings copyWith({
@@ -94,6 +106,7 @@ class UserSettings {
     bool? reminderWorkingDaysOnly,
     DateDisplayFormat? dateFormat,
     bool? use24HourClock,
+    Object? expenseEmail = _keep,
   }) => UserSettings(
     workingDays: workingDays ?? this.workingDays,
     hoursPerDay: hoursPerDay ?? this.hoursPerDay,
@@ -104,7 +117,12 @@ class UserSettings {
         reminderWorkingDaysOnly ?? this.reminderWorkingDaysOnly,
     dateFormat: dateFormat ?? this.dateFormat,
     use24HourClock: use24HourClock ?? this.use24HourClock,
+    expenseEmail: identical(expenseEmail, _keep)
+        ? this.expenseEmail
+        : expenseEmail as String?,
   );
+
+  static const _keep = Object();
 
   bool isWorkingDay(DateTime date) => workingDays.contains(date.weekday);
 
@@ -152,7 +170,8 @@ class UserSettings {
       other.reminderMinute == reminderMinute &&
       other.reminderWorkingDaysOnly == reminderWorkingDaysOnly &&
       other.dateFormat == dateFormat &&
-      other.use24HourClock == use24HourClock;
+      other.use24HourClock == use24HourClock &&
+      other.expenseEmail == expenseEmail;
 
   @override
   int get hashCode => Object.hash(
@@ -164,5 +183,10 @@ class UserSettings {
     reminderWorkingDaysOnly,
     dateFormat,
     use24HourClock,
+    expenseEmail,
   );
 }
+
+/// A plain `name@domain.tld` check, enough to catch typos.
+bool isValidEmail(String value) =>
+    RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value.trim());
