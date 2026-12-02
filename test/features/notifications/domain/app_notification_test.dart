@@ -43,6 +43,7 @@ List<AppNotification> _build({
   Set<DateTime> holidays = const {},
   List<LeaveDay> leave = const [],
   LeaveAllowance? allowance = _allowance,
+  bool? previousTimesheetGenerated,
 }) => buildNotifications(
   now: _now,
   entries: entries,
@@ -52,6 +53,7 @@ List<AppNotification> _build({
   leaveDays: leave,
   allowance: allowance,
   allowanceLoaded: true,
+  previousTimesheetGenerated: previousTimesheetGenerated,
 );
 
 final _fullMonth = [
@@ -161,5 +163,35 @@ void main() {
     );
 
     expect(list.map((n) => n.id), ['timer-run', 'allowance-2026']);
+  });
+
+  test('asks for last month\'s timesheet until it is generated', () {
+    final november = [
+      ..._fullMonth,
+      _entry(
+        'nov',
+        DateTime(2026, 11, 30, 9),
+        length: const Duration(hours: 8),
+      ),
+    ];
+
+    final missing = _build(
+      entries: november,
+      previousTimesheetGenerated: false,
+    );
+    expect(missing.single.id, 'timesheet-2026-11');
+    expect(missing.single.title, 'Generate your November timesheet');
+    expect(missing.single.route, '/timesheets?month=2026-11');
+
+    expect(
+      _build(entries: november, previousTimesheetGenerated: true),
+      isEmpty,
+    );
+    // Unknown while the files load, and nothing to do for an empty month.
+    expect(_build(entries: november), isEmpty);
+    expect(
+      _build(entries: _fullMonth, previousTimesheetGenerated: false),
+      isEmpty,
+    );
   });
 }

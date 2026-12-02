@@ -45,6 +45,7 @@ List<AppNotification> buildNotifications({
   required List<LeaveDay> leaveDays,
   required LeaveAllowance? allowance,
   required bool allowanceLoaded,
+  bool? previousTimesheetGenerated,
 }) {
   final today = DateTime(now.year, now.month, now.day);
   DateTime dayOf(DateTime value) =>
@@ -110,7 +111,28 @@ List<AppNotification> buildNotifications({
     );
   }
 
-  // 4. Assignments over or close to their budget.
+  // 4. Last month had hours but no generated timesheet yet (unknown while
+  // the month's files load).
+  final previousMonth = DateTime(today.year, today.month - 1);
+  if (previousTimesheetGenerated == false &&
+      entries.any(
+        (entry) =>
+            entry.startedAt.year == previousMonth.year &&
+            entry.startedAt.month == previousMonth.month,
+      )) {
+    final name = DateFormat.MMMM().format(previousMonth);
+    notifications.add(
+      AppNotification(
+        id: 'timesheet-${DateFormat('yyyy-MM').format(previousMonth)}',
+        title: 'Generate your $name timesheet',
+        detail: '$name is over and its timesheet hasn’t been generated yet.',
+        route:
+            '/timesheets?month=${DateFormat('yyyy-MM').format(previousMonth)}',
+      ),
+    );
+  }
+
+  // 5. Assignments over or close to their budget.
   final stats = AssignmentStats.forEntries(entries, today: now);
   for (final assignment in assignments.where((a) => !a.isArchived)) {
     final budget = assignment.budgetHours;
@@ -133,7 +155,7 @@ List<AppNotification> buildNotifications({
     );
   }
 
-  // 5. No leave allowance for this year.
+  // 6. No leave allowance for this year.
   if (allowanceLoaded && allowance == null) {
     notifications.add(
       AppNotification(

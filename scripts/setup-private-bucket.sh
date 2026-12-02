@@ -3,7 +3,8 @@
 #   1. a private bucket for the OpenValue xlsx template (which already
 #      contains the logo and your signature), and
 #   2. a dedicated service account the Cloud Functions run as, with only
-#      the access they need.
+#      the access they need (template read, Firestore, export uploads and
+#      sending push notifications).
 # The app and the public repo never see the template.
 #
 # Run it yourself, signed in with `gcloud auth login` as a project owner:
@@ -67,6 +68,12 @@ echo "Granting the functions permission to write exports to ${APP_BUCKET}..."
 gcloud storage buckets add-iam-policy-binding "${APP_BUCKET}" \
   --member="serviceAccount:${FUNCTIONS_SA}" \
   --role="roles/storage.objectCreator"
+
+echo "Granting the functions permission to send push notifications (FCM)..."
+gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
+  --member="serviceAccount:${FUNCTIONS_SA}" \
+  --role="roles/firebasecloudmessaging.admin" \
+  --condition=None
 
 cat <<MSG
 

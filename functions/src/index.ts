@@ -11,3 +11,4 @@ setGlobalOptions({
 });
 
 export { generateTimesheet } from './generateTimesheet';
+export { sendReminders } from './sendReminders';

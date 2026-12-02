@@ -27,6 +27,8 @@ dependencies:
   firebase_storage: ^14.1.0
   crypto: ^3.0.8
   cloud_functions: ^7.1.0
+  firebase_messaging: ^17.1.0
+  firebase_app_installations: ^0.5.2
 
 dev_dependencies:
   flutter_test:

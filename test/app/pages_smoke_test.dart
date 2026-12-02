@@ -24,6 +24,9 @@ import 'package:tempo/features/work/application/work_providers.dart';
 import 'package:tempo/features/work/domain/assignment.dart';
 import 'package:tempo/features/work/domain/project.dart';
 import 'package:tempo/features/work/presentation/work_overview_page.dart';
+import 'package:tempo/features/notifications/application/notification_providers.dart';
+
+import '../helpers/fake_push_registration.dart';
 
 final _t = DateTime(2025);
 final _now = DateTime.now();
@@ -49,6 +52,7 @@ List<TimeEntry> _entries() => [
 
 Widget _app(Widget page) => ProviderScope(
   overrides: [
+    pushRegistrationProvider.overrideWithValue(FakePushRegistration()),
     authStateProvider.overrideWith((ref) => Stream.value(null)),
     timeEntriesProvider.overrideWith((ref) => Stream.value(_entries())),
     assignmentsProvider.overrideWith(
