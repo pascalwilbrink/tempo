@@ -1,9 +1,15 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../clients/domain/client.dart';
 import '../../holidays/application/public_holiday_providers.dart';
+import '../../reports/domain/entries_csv.dart';
+import '../../reports/presentation/reports_page.dart';
 import '../../settings/application/settings_providers.dart';
 import '../../settings/domain/user_settings.dart';
 import '../../time_tracking/application/time_tracking_providers.dart';
@@ -12,11 +18,46 @@ import '../../work/application/work_providers.dart';
 import '../../work/domain/assignment.dart';
 import '../../work/domain/project.dart';
 import '../../time_tracking/presentation/time_entry_dialog.dart';
+import '../../time_tracking/presentation/timer_controls.dart';
 import 'timesheet_import_dialog.dart';
 import 'timesheet_styles.dart';
 
+/// Which page this is: both show the month's entries, as in the design.
+enum EntriesPageKind {
+  timesheets(
+    breadcrumb: 'TIMESHEETS',
+    title: 'Timesheets',
+    subtitle: 'Your complete work record, ready to review or export.',
+    cardTitle: 'Monthly timesheet',
+  ),
+  timeTracking(
+    breadcrumb: 'TIME TRACKING',
+    title: 'Time tracking',
+    subtitle: 'Every hour, accounted for.',
+    cardTitle: 'Time entries',
+  );
+
+  const EntriesPageKind({
+    required this.breadcrumb,
+    required this.title,
+    required this.subtitle,
+    required this.cardTitle,
+  });
+
+  final String breadcrumb;
+  final String title;
+  final String subtitle;
+  final String cardTitle;
+}
+
 class TimesheetsPage extends ConsumerStatefulWidget {
-  const TimesheetsPage({super.key});
+  const TimesheetsPage({super.key}) : kind = EntriesPageKind.timesheets;
+
+  /// The Time tracking page: the same month view plus timer controls.
+  const TimesheetsPage.timeTracking({super.key})
+    : kind = EntriesPageKind.timeTracking;
+
+  final EntriesPageKind kind;
 
   @override
   ConsumerState<TimesheetsPage> createState() => _TimesheetsPageState();
@@ -24,6 +65,45 @@ class TimesheetsPage extends ConsumerStatefulWidget {
 
 class _TimesheetsPageState extends ConsumerState<TimesheetsPage> {
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
+  String _search = '';
+
+  /// Selected client id; null shows all clients.
+  String? _clientId;
+  bool _exporting = false;
+
+  Future<void> _export(List<TimeEntry> entries) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final label = DateFormat('yyyy-MM').format(_month);
+    setState(() => _exporting = true);
+    try {
+      final csv = entriesCsv(
+        year: _month.year,
+        entries: entries,
+        assignments: ref.read(assignmentsProvider).valueOrNull ?? const [],
+        projects: ref.read(projectsProvider).valueOrNull ?? const [],
+        clients: ref.read(workClientsProvider).valueOrNull ?? const [],
+      );
+      final saved = await ref.read(reportFileSaverProvider)(
+        'tempo-time-entries-$label.csv',
+        Uint8List.fromList(utf8.encode('\uFEFF$csv')),
+      );
+      if (saved) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              'Exported ${entries.length} '
+              'entr${entries.length == 1 ? 'y' : 'ies'} for '
+              '${DateFormat.yMMMM().format(_month)}.',
+            ),
+          ),
+        );
+      }
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text('Export failed: $error')));
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
 
   void _shiftMonth(int delta) =>
       setState(() => _month = DateTime(_month.year, _month.month + delta));
@@ -96,6 +176,26 @@ class _TimesheetsPageState extends ConsumerState<TimesheetsPage> {
             )
             .toList()
           ..sort((a, b) => b.startedAt.compareTo(a.startedAt));
+    final monthClients =
+        {for (final entry in monthEntries) ?lookup.clientId(entry.assignmentId)}
+            .map((id) => (id, lookup.clientNameById(id) ?? 'No client'))
+            .toList()
+          ..sort((a, b) => a.$2.compareTo(b.$2));
+    final query = _search.trim().toLowerCase();
+    final visibleEntries = monthEntries.where((entry) {
+      if (_clientId != null &&
+          lookup.clientId(entry.assignmentId) != _clientId) {
+        return false;
+      }
+      if (query.isEmpty) return true;
+      return [
+        lookup.assignmentName(entry.assignmentId),
+        lookup.clientName(entry.assignmentId) ?? '',
+        entry.description ?? '',
+        entry.type.label,
+      ].any((text) => text.toLowerCase().contains(query));
+    }).toList();
+    final filtering = query.isNotEmpty || _clientId != null;
 
     return Container(
       color: const Color(0xFFF7F8FC),
@@ -107,7 +207,7 @@ class _TimesheetsPageState extends ConsumerState<TimesheetsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const _Header(),
+                _Header(kind: widget.kind),
                 const SizedBox(height: 24),
                 _Stats(
                   month: _month,
@@ -116,11 +216,18 @@ class _TimesheetsPageState extends ConsumerState<TimesheetsPage> {
                   holidays: ref.watch(publicHolidayDatesProvider(_month.year)),
                 ),
                 const SizedBox(height: 16),
+                const RunningTimerBar(),
                 SectionCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _TableHeader(
+                        title: widget.kind.cardTitle,
+                        onStartTimer:
+                            widget.kind == EntriesPageKind.timeTracking &&
+                                ref.watch(runningEntryProvider) == null
+                            ? () => startTimer(context, ref)
+                            : null,
                         month: _month,
                         onPrevious: () => _shiftMonth(-1),
                         onNext: () => _shiftMonth(1),
@@ -137,6 +244,17 @@ class _TimesheetsPageState extends ConsumerState<TimesheetsPage> {
                           );
                         },
                       ),
+                      const SizedBox(height: 14),
+                      _Filters(
+                        clients: monthClients,
+                        clientId: _clientId,
+                        onSearch: (value) => setState(() => _search = value),
+                        onClient: (id) => setState(() => _clientId = id),
+                        exporting: _exporting,
+                        onExport: visibleEntries.isEmpty
+                            ? null
+                            : () => _export(visibleEntries),
+                      ),
                       const SizedBox(height: 16),
                       entriesAsync.when(
                         loading: () => const Padding(
@@ -150,10 +268,12 @@ class _TimesheetsPageState extends ConsumerState<TimesheetsPage> {
                             style: const TextStyle(color: tsMuted),
                           ),
                         ),
-                        data: (_) => monthEntries.isEmpty
-                            ? _EmptyState(onImport: _import)
+                        data: (_) => visibleEntries.isEmpty
+                            ? (filtering && monthEntries.isNotEmpty
+                                  ? const _NoMatches()
+                                  : _EmptyState(onImport: _import))
                             : _EntriesTable(
-                                entries: monthEntries,
+                                entries: visibleEntries,
                                 lookup: lookup,
                                 onDelete: _delete,
                                 onEdit: (entry) => showTimeEntryDialog(
@@ -166,6 +286,8 @@ class _TimesheetsPageState extends ConsumerState<TimesheetsPage> {
                     ],
                   ),
                 ),
+                const SizedBox(height: 16),
+                const _QuickTip(),
               ],
             ),
           ),
@@ -191,6 +313,11 @@ class _Lookup {
   String assignmentName(String id) =>
       _assignments[id]?.name ?? 'Unknown assignment';
 
+  String? clientId(String assignmentId) =>
+      _projects[_assignments[assignmentId]?.projectId]?.clientId;
+
+  String? clientNameById(String clientId) => _clients[clientId]?.name;
+
   String? clientName(String assignmentId) {
     final project = _projects[_assignments[assignmentId]?.projectId];
     return _clients[project?.clientId]?.name;
@@ -198,36 +325,35 @@ class _Lookup {
 }
 
 class _Header extends StatelessWidget {
-  const _Header();
+  const _Header({required this.kind});
+
+  final EntriesPageKind kind;
 
   @override
-  Widget build(BuildContext context) => const Column(
+  Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(
-        'WORKSPACE  /  TIMESHEETS',
-        style: TextStyle(
+        'WORKSPACE  /  ${kind.breadcrumb}',
+        style: const TextStyle(
           fontSize: 10,
           letterSpacing: 1.1,
           fontWeight: FontWeight.w700,
           color: tsSubtle,
         ),
       ),
-      SizedBox(height: 14),
+      const SizedBox(height: 14),
       Text(
-        'Timesheets',
-        style: TextStyle(
+        kind.title,
+        style: const TextStyle(
           fontSize: 28,
           fontWeight: FontWeight.w700,
           letterSpacing: -0.7,
           color: tsInk,
         ),
       ),
-      SizedBox(height: 6),
-      Text(
-        'Your complete work record, ready to review or export.',
-        style: TextStyle(fontSize: 13, color: tsMuted),
-      ),
+      const SizedBox(height: 6),
+      Text(kind.subtitle, style: const TextStyle(fontSize: 13, color: tsMuted)),
     ],
   );
 }
@@ -333,8 +459,7 @@ class _Stats extends StatelessWidget {
         children: [
           Row(
             children: [
-              const _Label('REGISTRATION STATUS'),
-              const Spacer(),
+              const Expanded(child: _Label('REGISTRATION STATUS')),
               if (missing > 0)
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -466,6 +591,8 @@ class _Label extends StatelessWidget {
 
 class _TableHeader extends StatelessWidget {
   const _TableHeader({
+    required this.title,
+    required this.onStartTimer,
     required this.onAdd,
     required this.month,
     required this.onPrevious,
@@ -478,22 +605,26 @@ class _TableHeader extends StatelessWidget {
   final VoidCallback onNext;
   final VoidCallback onImport;
   final VoidCallback onAdd;
+  final String title;
+
+  /// Shown as "Start timer" when set (Time tracking, no timer running).
+  final VoidCallback? onStartTimer;
 
   @override
   Widget build(BuildContext context) {
-    const title = Column(
+    final heading = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Monthly timesheet',
-          style: TextStyle(
+          title,
+          style: const TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w700,
             color: tsInk,
           ),
         ),
-        SizedBox(height: 4),
-        Text(
+        const SizedBox(height: 4),
+        const Text(
           'Review and update your work registrations',
           style: TextStyle(fontSize: 11, color: tsMuted),
         ),
@@ -543,15 +674,36 @@ class _TableHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            const Expanded(child: title),
-            const SizedBox(width: 12),
-            Wrap(
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final actions = Wrap(
               spacing: 8,
               runSpacing: 8,
               alignment: WrapAlignment.end,
               children: [
+                if (onStartTimer != null)
+                  OutlinedButton.icon(
+                    onPressed: onStartTimer,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: tsInk,
+                      side: const BorderSide(color: tsBorder),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 14,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                    label: const Text(
+                      'Start timer',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
                 importButton,
                 FilledButton.icon(
                   onPressed: onAdd,
@@ -559,8 +711,21 @@ class _TableHeader extends StatelessWidget {
                   label: const Text('Add entry'),
                 ),
               ],
-            ),
-          ],
+            );
+            if (constraints.maxWidth < 640) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [heading, const SizedBox(height: 14), actions],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: heading),
+                const SizedBox(width: 12),
+                actions,
+              ],
+            );
+          },
         ),
         const SizedBox(height: 18),
         Align(alignment: Alignment.centerLeft, child: monthNav),
@@ -641,12 +806,14 @@ class _EntriesTable extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(8, 16, 8, 0),
               child: Row(
                 children: [
-                  Text(
-                    'Showing ${entries.length} '
-                    'entr${entries.length == 1 ? 'y' : 'ies'}',
-                    style: const TextStyle(fontSize: 10, color: tsMuted),
+                  Expanded(
+                    child: Text(
+                      'Showing ${entries.length} '
+                      'entr${entries.length == 1 ? 'y' : 'ies'}',
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 10, color: tsMuted),
+                    ),
                   ),
-                  const Spacer(),
                   const Text(
                     'Month total  ',
                     style: TextStyle(fontSize: 10, color: tsMuted),
@@ -949,6 +1116,142 @@ class _EmptyState extends StatelessWidget {
           onPressed: onImport,
           icon: const Icon(Icons.file_download_outlined, size: 17),
           label: const Text('Import timesheet'),
+        ),
+      ],
+    ),
+  );
+}
+
+class _Filters extends StatelessWidget {
+  const _Filters({
+    required this.clients,
+    required this.clientId,
+    required this.onSearch,
+    required this.onClient,
+    required this.exporting,
+    required this.onExport,
+  });
+
+  /// (client id, name) pairs with entries this month.
+  final List<(String, String)> clients;
+  final String? clientId;
+  final ValueChanged<String> onSearch;
+  final ValueChanged<String?> onClient;
+  final bool exporting;
+  final VoidCallback? onExport;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 10,
+    runSpacing: 10,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      SizedBox(
+        width: 240,
+        child: TextField(
+          onChanged: onSearch,
+          style: const TextStyle(fontSize: 12),
+          decoration: const InputDecoration(
+            isDense: true,
+            hintText: 'Search entries',
+            prefixIcon: Icon(Icons.search, size: 18),
+          ),
+        ),
+      ),
+      Container(
+        height: 40,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          border: Border.all(color: tsBorder),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: DropdownButtonHideUnderline(
+          child: DropdownButton<String?>(
+            value: clients.any((c) => c.$1 == clientId) ? clientId : null,
+            icon: const Icon(Icons.expand_more, size: 16, color: tsMuted),
+            style: const TextStyle(fontSize: 12, color: tsInk),
+            items: [
+              const DropdownMenuItem(value: null, child: Text('All clients')),
+              for (final (id, name) in clients)
+                DropdownMenuItem(value: id, child: Text(name)),
+            ],
+            onChanged: onClient,
+          ),
+        ),
+      ),
+      OutlinedButton.icon(
+        onPressed: exporting ? null : onExport,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: tsInk,
+          side: const BorderSide(color: tsBorder),
+          minimumSize: const Size(0, 40),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        ),
+        icon: const Icon(Icons.file_download_outlined, size: 17),
+        label: const Text(
+          'Export',
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        ),
+      ),
+    ],
+  );
+}
+
+class _NoMatches extends StatelessWidget {
+  const _NoMatches();
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.symmetric(vertical: 32),
+    child: Column(
+      children: [
+        Icon(Icons.search_off, size: 30, color: tsSubtle),
+        SizedBox(height: 10),
+        Text(
+          'No entries match your search or filter',
+          style: TextStyle(fontWeight: FontWeight.w700, color: tsInk),
+        ),
+      ],
+    ),
+  );
+}
+
+class _QuickTip extends StatelessWidget {
+  const _QuickTip();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFAF9FF),
+      border: Border.all(color: const Color(0xFFE9E7F5)),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Row(
+      children: [
+        const Icon(Icons.auto_awesome_outlined, size: 18, color: tsPurple),
+        const SizedBox(width: 12),
+        const Expanded(
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: 'Quick tip  ',
+                  style: TextStyle(fontWeight: FontWeight.w700, color: tsInk),
+                ),
+                TextSpan(
+                  text:
+                      'Use a saved template to log a full workday with one '
+                      'click.',
+                ),
+              ],
+            ),
+            style: TextStyle(fontSize: 11, color: tsMuted),
+          ),
+        ),
+        TextButton(
+          onPressed: () => context.go('/templates'),
+          child: const Text('Browse templates', style: TextStyle(fontSize: 11)),
         ),
       ],
     ),

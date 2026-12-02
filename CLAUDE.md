@@ -107,6 +107,11 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   `Maand`/`Jaar`.
 - `XlsxSheet` (`features/timesheets/data/xlsx_sheet_reader.dart`) is a small
   `.xlsx` reader built on `archive` + `xml`; formula cells give cached values.
+- `/timesheets` and `/time-tracking` are the same page (`TimesheetsPage`,
+  `EntriesPageKind`), as in the design: month stats, search, client filter,
+  month CSV export and the entries table. Time tracking adds timer
+  controls (`timer_controls.dart`: `startTimer`, `RunningTimerBar`,
+  `runningEntryProvider`).
 - The Timesheets page (`/timesheets`) lists a month's entries and hosts the
   import wizard (`TimesheetImportDialog`): pick file → review → import.
   `TimesheetImportPlan.build` turns an `ImportedTimesheet` into

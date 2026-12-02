@@ -18,6 +18,8 @@ import 'package:tempo/features/templates/domain/time_entry_template.dart';
 import 'package:tempo/features/templates/presentation/templates_page.dart';
 import 'package:tempo/features/time_tracking/application/time_tracking_providers.dart';
 import 'package:tempo/features/time_tracking/domain/time_entry.dart';
+import 'package:tempo/features/time_tracking/presentation/time_tracking_page.dart';
+import 'package:tempo/features/timesheets/presentation/timesheets_page.dart';
 import 'package:tempo/features/work/application/work_providers.dart';
 import 'package:tempo/features/work/domain/assignment.dart';
 import 'package:tempo/features/work/domain/project.dart';
@@ -171,6 +173,8 @@ void main() {
     'projects & assignments': const WorkOverviewPage(),
     'reports': const ReportsPage(),
     'clients': const ClientsPage(),
+    'timesheets': const TimesheetsPage(),
+    'time tracking': const TimeTrackingPage(),
   };
   for (final size in const [Size(1280, 2400), Size(390, 4000)]) {
     for (final MapEntry(key: name, value: page) in pages.entries) {
