@@ -50,7 +50,7 @@ lib/
 
 Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
 `clients`, `templates`, `leave` (vacation + R&D allowances), `timesheets`
-(importing external timesheet files), `settings`.
+(importing external timesheet files), `settings`, `holidays`.
 
 ### Domain model
 
@@ -62,6 +62,12 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   days, hours per day, weekly hours, daily reminder, date format, 12/24-hour
   clock. Read it through `settingsProvider` (defaults while loading); it is
   the single source for hours per day (leave hours, expected hours).
+- `PublicHoliday` (`features/holidays/`): per-user holidays, read via
+  `publicHolidayDatesProvider(year)`. They are excluded from expected hours
+  (`UserSettings.workingDaysInMonth(holidays:)`), skipped when booking leave
+  (`datesInRange(excluded:)`) and suppress the reminder. `HolidayCalendar`
+  implementations (currently `DutchHolidayCalendar`, Easter-based) suggest
+  holidays; register more in `holidayCalendarsProvider`.
 - `LeaveAllowance` (per year: vacation days, R&D days, carry-over days) and
   `LeaveDay` (one booked date, `LeaveType.vacation` or `rnd`). Balance math
   lives in `LeaveBalance.compute` (`features/leave/domain/leave_balance.dart`):
@@ -103,7 +109,7 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
 - All data is scoped per user: `users/{uid}/<collection>`. Collections:
   `clients`, `projects`, `assignments`, `timeEntries`, `timeEntryTemplates`,
   `preferences/weekdayDefaults`, `preferences/settings`,
-  `leaveAllowances/{year}` and
+  `publicHolidays/{yyyy-MM-dd}`, `leaveAllowances/{year}` and
   `leaveDays/{yyyy-MM-dd}` (date as doc id, so one booking per day; queried
   by an int `year` field).
 - Repositories throw `StateError` when no user is signed in and

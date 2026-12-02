@@ -108,24 +108,36 @@ class UserSettings {
 
   bool isWorkingDay(DateTime date) => workingDays.contains(date.weekday);
 
-  /// Working days in the month of [month].
-  List<DateTime> workingDaysInMonth(DateTime month) => [
+  /// Working days in the month of [month], leaving out [holidays]
+  /// (dates at midnight).
+  List<DateTime> workingDaysInMonth(
+    DateTime month, {
+    Set<DateTime> holidays = const {},
+  }) => [
     for (
       var day = DateTime(month.year, month.month);
       day.month == month.month;
       day = DateTime(day.year, day.month, day.day + 1)
     )
-      if (isWorkingDay(day)) day,
+      if (isWorkingDay(day) && !holidays.contains(day)) day,
   ];
 
-  double expectedHoursInMonth(DateTime month) =>
-      workingDaysInMonth(month).length * hoursPerDay;
+  double expectedHoursInMonth(
+    DateTime month, {
+    Set<DateTime> holidays = const {},
+  }) => workingDaysInMonth(month, holidays: holidays).length * hoursPerDay;
 
   /// Whether the daily reminder should show at [now], given whether any
-  /// time has been logged today.
-  bool shouldRemind({required DateTime now, required bool loggedToday}) {
+  /// time has been logged today and whether today is a public holiday.
+  bool shouldRemind({
+    required DateTime now,
+    required bool loggedToday,
+    bool isHoliday = false,
+  }) {
     if (!reminderEnabled || loggedToday) return false;
-    if (reminderWorkingDaysOnly && !isWorkingDay(now)) return false;
+    if (reminderWorkingDaysOnly && (!isWorkingDay(now) || isHoliday)) {
+      return false;
+    }
     return now.hour * 60 + now.minute >= reminderMinute;
   }
 

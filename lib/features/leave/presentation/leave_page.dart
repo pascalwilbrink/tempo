@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../holidays/application/public_holiday_providers.dart';
 import '../../settings/application/settings_providers.dart';
 import '../application/leave_providers.dart';
 import '../domain/leave_allowance.dart';
@@ -15,6 +16,7 @@ const _subtle = Color(0xFFA0A4B1);
 const _purple = Color(0xFF5A4BE5);
 const _border = Color(0xFFE9EAF0);
 const _available = Color(0xFFF0F1F5);
+const _holidayColor = Color(0xFFF6DDB0);
 
 const _vacationColor = Color(0xFF77B28C);
 const _vacationTint = Color(0xFFEAF5EE);
@@ -220,6 +222,14 @@ class _LeavePageState extends ConsumerState<LeavePage> {
                   _LeaveCalendar(
                     year: _year,
                     days: days,
+                    holidays: {
+                      for (final holiday
+                          in ref
+                                  .watch(publicHolidaysProvider(_year))
+                                  .valueOrNull ??
+                              const [])
+                        holiday.date: holiday.name,
+                    },
                     today: dateOnly(now),
                     onYearChanged: (year) => setState(() => _year = year),
                     onDayTap: (date, booked) => _openDay(date, booked, days),
@@ -597,6 +607,7 @@ class _LeaveCalendar extends StatelessWidget {
   const _LeaveCalendar({
     required this.year,
     required this.days,
+    required this.holidays,
     required this.today,
     required this.onYearChanged,
     required this.onDayTap,
@@ -604,6 +615,9 @@ class _LeaveCalendar extends StatelessWidget {
 
   final int year;
   final List<LeaveDay> days;
+
+  /// Public holiday names by date.
+  final Map<DateTime, String> holidays;
   final DateTime today;
   final ValueChanged<int> onYearChanged;
   final void Function(DateTime date, LeaveDay? booked) onDayTap;
@@ -691,6 +705,7 @@ class _LeaveCalendar extends StatelessWidget {
                         year: year,
                         month: month,
                         booked: booked,
+                        holidays: holidays,
                         today: today,
                         onDayTap: onDayTap,
                       ),
@@ -709,6 +724,7 @@ class _LeaveCalendar extends StatelessWidget {
               _Legend(color: _vacationColor, label: 'Vacation'),
               _Legend(color: _rndColor, label: 'R&D'),
               _Legend(color: _available, label: 'Available'),
+              _Legend(color: _holidayColor, label: 'Public holiday'),
               _Legend(color: _vacationColor, label: 'Planned', faded: true),
             ],
           ),
@@ -751,6 +767,7 @@ class _MonthGrid extends StatelessWidget {
     required this.year,
     required this.month,
     required this.booked,
+    required this.holidays,
     required this.today,
     required this.onDayTap,
   });
@@ -758,6 +775,7 @@ class _MonthGrid extends StatelessWidget {
   final int year;
   final int month;
   final Map<DateTime, LeaveDay> booked;
+  final Map<DateTime, String> holidays;
   final DateTime today;
   final void Function(DateTime date, LeaveDay? booked) onDayTap;
 
@@ -787,6 +805,7 @@ class _MonthGrid extends StatelessWidget {
               _DayCell(
                 date: DateTime(year, month, day),
                 booked: booked[DateTime(year, month, day)],
+                holiday: holidays[DateTime(year, month, day)],
                 today: today,
                 onTap: onDayTap,
               ),
@@ -803,10 +822,14 @@ class _DayCell extends StatelessWidget {
     required this.booked,
     required this.today,
     required this.onTap,
+    this.holiday,
   });
 
   final DateTime date;
   final LeaveDay? booked;
+
+  /// Name of the public holiday on this date, if any.
+  final String? holiday;
   final DateTime today;
   final void Function(DateTime date, LeaveDay? booked) onTap;
 
@@ -814,10 +837,12 @@ class _DayCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final day = booked;
     final planned = day != null && date.isAfter(today);
-    final color = day == null
-        ? _available
-        : _colorFor(day.type).withValues(alpha: planned ? 0.45 : 1);
-    final label = DateFormat.yMMMEd().format(date);
+    final color = day != null
+        ? _colorFor(day.type).withValues(alpha: planned ? 0.45 : 1)
+        : holiday != null
+        ? _holidayColor
+        : _available;
+    final label = [DateFormat.yMMMEd().format(date), ?holiday].join(' · ');
     final tooltip = day == null
         ? label
         : '$label · ${day.type.shortLabel}${planned ? ' (planned)' : ''}'
@@ -1006,7 +1031,7 @@ class _Booking {
   final String? note;
 }
 
-class _BookingDialog extends StatefulWidget {
+class _BookingDialog extends ConsumerStatefulWidget {
   const _BookingDialog({
     required this.type,
     required this.initialDate,
@@ -1018,10 +1043,10 @@ class _BookingDialog extends StatefulWidget {
   final Map<DateTime, LeaveDay> existing;
 
   @override
-  State<_BookingDialog> createState() => _BookingDialogState();
+  ConsumerState<_BookingDialog> createState() => _BookingDialogState();
 }
 
-class _BookingDialogState extends State<_BookingDialog> {
+class _BookingDialogState extends ConsumerState<_BookingDialog> {
   late LeaveType _type = widget.type;
   late DateTime _start = widget.initialDate;
   late DateTime _end = widget.initialDate;
@@ -1034,8 +1059,17 @@ class _BookingDialogState extends State<_BookingDialog> {
     super.dispose();
   }
 
-  List<DateTime> get _dates =>
-      datesInRange(_start, _end, skipWeekends: _skipWeekends);
+  List<DateTime> get _dates => datesInRange(
+    _start,
+    _end,
+    skipWeekends: _skipWeekends,
+    excluded: _skipWeekends
+        ? {
+            for (var year = _start.year; year <= _end.year; year++)
+              ...ref.watch(publicHolidayDatesProvider(year)),
+          }
+        : const {},
+  );
 
   Future<void> _pick({required bool start}) async {
     final picked = await showDatePicker(
@@ -1111,7 +1145,7 @@ class _BookingDialogState extends State<_BookingDialog> {
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
               title: const Text(
-                'Skip weekends',
+                'Skip weekends and public holidays',
                 style: TextStyle(fontSize: 13),
               ),
             ),

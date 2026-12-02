@@ -50,6 +50,23 @@ void main() {
       expect(settings.expectedHoursInMonth(DateTime(2026, 8)), 17 * 9);
     });
 
+    test('leaves holidays out of working days and expected hours', () {
+      const settings = UserSettings();
+      final holidays = {DateTime(2026, 12, 25), DateTime(2026, 12, 26)};
+      // December 2026 has 23 weekdays; the 26th is a Saturday.
+      final days = settings.workingDaysInMonth(
+        DateTime(2026, 12),
+        holidays: holidays,
+      );
+
+      expect(days, hasLength(22));
+      expect(days, isNot(contains(DateTime(2026, 12, 25))));
+      expect(
+        settings.expectedHoursInMonth(DateTime(2026, 12), holidays: holidays),
+        22 * 8,
+      );
+    });
+
     test('formats dates in each display format', () {
       final date = DateTime(2026, 12, 2);
 
@@ -80,6 +97,23 @@ void main() {
         isFalse,
       );
       expect(settings.shouldRemind(now: afterTime, loggedToday: true), isFalse);
+    });
+
+    test('skips holidays when limited to working days', () {
+      expect(
+        settings.shouldRemind(
+          now: afterTime,
+          loggedToday: false,
+          isHoliday: true,
+        ),
+        isFalse,
+      );
+      expect(
+        settings
+            .copyWith(reminderWorkingDaysOnly: false)
+            .shouldRemind(now: afterTime, loggedToday: false, isHoliday: true),
+        isTrue,
+      );
     });
 
     test('respects working days only and the on/off switch', () {

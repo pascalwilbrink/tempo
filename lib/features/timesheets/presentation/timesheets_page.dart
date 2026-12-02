@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../clients/domain/client.dart';
+import '../../holidays/application/public_holiday_providers.dart';
 import '../../settings/application/settings_providers.dart';
 import '../../settings/domain/user_settings.dart';
 import '../../time_tracking/application/time_tracking_providers.dart';
@@ -111,6 +112,7 @@ class _TimesheetsPageState extends ConsumerState<TimesheetsPage> {
                   month: _month,
                   entries: monthEntries,
                   settings: ref.watch(settingsProvider),
+                  holidays: ref.watch(publicHolidayDatesProvider(_month.year)),
                 ),
                 const SizedBox(height: 16),
                 SectionCard(
@@ -218,17 +220,19 @@ class _Stats extends StatelessWidget {
     required this.month,
     required this.entries,
     required this.settings,
+    required this.holidays,
   });
 
   final DateTime month;
   final List<TimeEntry> entries;
   final UserSettings settings;
+  final Set<DateTime> holidays;
 
   @override
   Widget build(BuildContext context) {
     final today = DateTime.now();
     final todayDate = DateTime(today.year, today.month, today.day);
-    final workdays = settings.workingDaysInMonth(month);
+    final workdays = settings.workingDaysInMonth(month, holidays: holidays);
     final loggedDates = {
       for (final entry in entries)
         DateTime(
@@ -241,7 +245,7 @@ class _Stats extends StatelessWidget {
       0,
       (sum, entry) => sum + entry.duration.inMinutes / 60,
     );
-    final expected = settings.expectedHoursInMonth(month);
+    final expected = settings.expectedHoursInMonth(month, holidays: holidays);
     final elapsed = workdays.where((day) => !day.isAfter(todayDate)).toList();
     final missing = elapsed.where((day) => !loggedDates.contains(day)).length;
     final registered = workdays.where(loggedDates.contains).length;

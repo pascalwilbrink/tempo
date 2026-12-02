@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/data/firebase_auth_service.dart';
+import '../../holidays/application/public_holiday_providers.dart';
+import '../../holidays/presentation/manage_holidays_dialog.dart';
 import '../../leave/application/leave_providers.dart';
 import '../../leave/domain/leave_allowance.dart';
 import '../application/settings_providers.dart';
@@ -420,7 +422,30 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         },
       ),
     ),
+    _SettingRow(
+      title: 'Public holidays',
+      subtitle: _holidaySummary(),
+      control: OutlinedButton(
+        onPressed: () => showDialog<void>(
+          context: context,
+          builder: (_) => ManageHolidaysDialog(initialYear: _year),
+        ),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: _ink,
+          side: const BorderSide(color: _border),
+        ),
+        child: const Text('Manage holidays'),
+      ),
+    ),
   ];
+
+  String _holidaySummary() {
+    final count = ref.watch(publicHolidayDatesProvider(_year)).length;
+    return count == 0
+        ? 'Days automatically excluded from expected hours'
+        : '$count holiday${count == 1 ? '' : 's'} in $_year, excluded '
+              'from expected hours';
+  }
 
   List<Widget> _reminderRows() {
     final time = TimeOfDay(

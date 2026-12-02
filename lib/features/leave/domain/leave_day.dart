@@ -52,11 +52,12 @@ String leaveDayId(DateTime date) {
 }
 
 /// Every date from [start] to [end] (inclusive), optionally skipping
-/// Saturdays and Sundays.
+/// Saturdays and Sundays, and always skipping [excluded] dates (midnight).
 List<DateTime> datesInRange(
   DateTime start,
   DateTime end, {
   bool skipWeekends = true,
+  Set<DateTime> excluded = const {},
 }) {
   final first = dateOnly(start);
   final last = dateOnly(end);
@@ -68,6 +69,7 @@ List<DateTime> datesInRange(
     day = DateTime(day.year, day.month, day.day + 1)
   ) {
     if (skipWeekends && day.weekday >= DateTime.saturday) continue;
+    if (excluded.contains(day)) continue;
     dates.add(day);
   }
   return dates;

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../holidays/application/public_holiday_providers.dart';
 import '../../time_tracking/application/time_tracking_providers.dart';
 import '../application/settings_providers.dart';
 
@@ -30,7 +31,14 @@ class ReminderBanner extends ConsumerWidget {
           entry.startedAt.month == now.month &&
           entry.startedAt.day == now.day,
     );
-    if (!settings.shouldRemind(now: now, loggedToday: loggedToday)) {
+    final isHoliday = ref
+        .watch(publicHolidayDatesProvider(today.year))
+        .contains(today);
+    if (!settings.shouldRemind(
+      now: now,
+      loggedToday: loggedToday,
+      isHoliday: isHoliday,
+    )) {
       return const SizedBox.shrink();
     }
 
