@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/firebase_auth_service.dart';
+import '../../../core/widgets/tempo_logo.dart';
 
 class SignInPage extends ConsumerStatefulWidget {
   const SignInPage({super.key});
@@ -60,11 +61,7 @@ class _SignInPageState extends ConsumerState<SignInPage> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Icon(
-                  Icons.schedule_rounded,
-                  size: 56,
-                  color: theme.colorScheme.primary,
-                ),
+                const Center(child: TempoLogo(size: 52)),
                 const SizedBox(height: 24),
                 Text(
                   'Welcome to Tempo',

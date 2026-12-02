@@ -25,7 +25,9 @@ jobs:
       - name: Generate web platform
         run: |
           flutter create . --platforms web
-          cp web_static/firebase-messaging-sw.js web/
+          # Tempo's own web files (push service worker, favicon, app icons)
+          # over the generated defaults.
+          cp -R web_static/. web/
       - run: flutter pub get
       # FCM_VAPID_KEY (repository variable): the public web push key from
       # Firebase console > Project settings > Cloud Messaging. Without it the
