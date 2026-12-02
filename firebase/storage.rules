@@ -4,9 +4,9 @@ rules_version = '2';
 // filled in at deploy time (see scripts/render-rules.mjs), so the account's
 // identity isn't committed here.
 //
-// These rules cover the app's default bucket only. The xlsx template and
-// signature live in a separate private bucket that only the export
-// function's service account can read; the app can't reach it at all.
+// These rules cover the app's default bucket only. The xlsx template (with
+// the signature embedded) lives in a separate private bucket that only the
+// export function's service account can read; the app can't reach it.
 service firebase.storage {
   match /b/{bucket}/o {
     function isOwner(uid) {

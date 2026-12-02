@@ -1,8 +1,15 @@
 import 'dart:typed_data';
 
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../auth/data/firebase_auth_service.dart';
+import '../../clients/application/client_providers.dart';
+import '../data/firebase_timesheet_archive.dart';
+
 import '../data/openvalue_timesheet_importer.dart';
+import '../domain/timesheet_archive.dart';
+import '../domain/timesheet_file.dart';
 import '../domain/timesheet_importer.dart';
 
 /// All available timesheet importers. Add new formats here.
@@ -20,3 +27,19 @@ TimesheetImporter? detectTimesheetImporter(
   }
   return null;
 }
+
+final timesheetArchiveProvider = Provider<TimesheetArchive>((ref) {
+  return FirebaseTimesheetArchive(
+    firestore: ref.watch(firebaseFirestoreProvider),
+    auth: ref.watch(firebaseAuthProvider),
+    storage: FirebaseStorage.instance,
+  );
+});
+
+/// Archived files for the month of the given date, newest first.
+final timesheetFilesProvider = StreamProvider.autoDispose
+    .family<List<TimesheetFile>, DateTime>((ref, month) {
+      return ref
+          .watch(timesheetArchiveProvider)
+          .watchFiles(DateTime(month.year, month.month));
+    });

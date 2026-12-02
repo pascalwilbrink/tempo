@@ -82,16 +82,33 @@ class FirestoreLeaveRepository implements LeaveRepository {
     final normalizedNote = _normalize(note);
     final batch = _firestore.batch();
     for (final value in dates.map(dateOnly).toSet()) {
-      batch.set(_days.doc(leaveDayId(value)), {
-        'date': Timestamp.fromDate(value),
-        'year': value.year,
-        'type': type.storageValue,
-        'note': normalizedNote,
-        'createdAt': now,
-        'updatedAt': now,
-      });
+      batch.set(
+        _days.doc(leaveDayId(value)),
+        leaveDayData(value, type: type, note: normalizedNote, now: now),
+      );
     }
     await batch.commit();
+  }
+
+  /// Firestore data for a booked day; shared with the timesheet archive,
+  /// which books imported leave in its own batch.
+  static Map<String, Object?> leaveDayData(
+    DateTime date, {
+    required LeaveType type,
+    required Timestamp now,
+    String? note,
+    String? importId,
+  }) {
+    final day = dateOnly(date);
+    return {
+      'date': Timestamp.fromDate(day),
+      'year': day.year,
+      'type': type.storageValue,
+      'note': note,
+      'importId': importId,
+      'createdAt': now,
+      'updatedAt': now,
+    };
   }
 
   @override
@@ -107,6 +124,7 @@ class FirestoreLeaveRepository implements LeaveRepository {
       note: data['note'] as String?,
       createdAt: (data['createdAt'] as Timestamp).toDate(),
       updatedAt: (data['updatedAt'] as Timestamp).toDate(),
+      importId: data['importId'] as String?,
     );
   }
 

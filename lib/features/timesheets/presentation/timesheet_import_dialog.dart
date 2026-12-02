@@ -15,6 +15,8 @@ import '../../work/domain/assignment.dart';
 import '../../work/domain/project.dart';
 import '../application/timesheet_import_providers.dart';
 import '../domain/imported_timesheet.dart';
+import '../domain/timesheet_archive.dart';
+import '../domain/timesheet_file.dart';
 import '../domain/timesheet_import_plan.dart';
 import '../domain/timesheet_importer.dart';
 import 'timesheet_styles.dart';
@@ -35,6 +37,7 @@ class TimesheetImportResult {
     required this.entryCount,
     required this.hours,
     required this.leaveDays,
+    this.replaced = false,
   });
 
   final int year;
@@ -42,6 +45,9 @@ class TimesheetImportResult {
   final int entryCount;
   final double hours;
   final int leaveDays;
+
+  /// Whether it replaced the month's previous import.
+  final bool replaced;
 }
 
 Future<PickedTimesheetFile?> _pickWithFilePicker(
@@ -73,6 +79,7 @@ class TimesheetImportDialog extends ConsumerStatefulWidget {
 
 class _TimesheetImportDialogState extends ConsumerState<TimesheetImportDialog> {
   String? _fileName;
+  Uint8List? _bytes;
   TimesheetImporter? _importer;
   ImportedTimesheet? _timesheet;
   String? _error;
@@ -107,6 +114,7 @@ class _TimesheetImportDialogState extends ConsumerState<TimesheetImportDialog> {
       final timesheet = importer.import(file.bytes);
       setState(() {
         _fileName = file.name;
+        _bytes = file.bytes;
         _importer = importer;
         _timesheet = timesheet;
         _assignmentId = _suggestAssignment(timesheet);
@@ -156,6 +164,31 @@ class _TimesheetImportDialogState extends ConsumerState<TimesheetImportDialog> {
           .where((assignment) => !assignment.isArchived)
           .toList();
 
+  DateTime? get _month {
+    final timesheet = _timesheet;
+    return timesheet == null ? null : DateTime(timesheet.year, timesheet.month);
+  }
+
+  /// The month's current import, which this one would replace.
+  TimesheetFile? _currentImport() {
+    final month = _month;
+    if (month == null) return null;
+    return (ref.read(timesheetFilesProvider(month)).valueOrNull ?? const [])
+        .where((file) => file.isActiveImport)
+        .firstOrNull;
+  }
+
+  /// The same bytes imported before for this month, if any.
+  TimesheetFile? _sameFileImported() {
+    final month = _month;
+    final bytes = _bytes;
+    if (month == null || bytes == null) return null;
+    final hash = fileSha256(bytes);
+    return (ref.read(timesheetFilesProvider(month)).valueOrNull ?? const [])
+        .where((file) => file.sha256 == hash)
+        .firstOrNull;
+  }
+
   TimesheetImportPlan? _plan() {
     final timesheet = _timesheet;
     final assignmentId = _assignmentId;
@@ -167,31 +200,55 @@ class _TimesheetImportDialogState extends ConsumerState<TimesheetImportDialog> {
           ref.read(timeEntriesProvider).valueOrNull ?? const <TimeEntry>[],
       startMinute: _startTime.hour * 60 + _startTime.minute,
       skipDaysWithEntries: _skipDaysWithEntries,
+      replacing: _currentImport(),
+      existingLeave:
+          ref.read(leaveDaysProvider(timesheet.year)).valueOrNull ??
+          const <LeaveDay>[],
     );
   }
 
   Future<void> _import() async {
     final plan = _plan();
     final timesheet = _timesheet;
-    if (plan == null || timesheet == null) return;
+    final bytes = _bytes;
+    final importer = _importer;
+    final month = _month;
+    if (plan == null ||
+        timesheet == null ||
+        bytes == null ||
+        importer == null ||
+        month == null) {
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      await ref
-          .read(timeEntryRepositoryProvider)
-          .createTimeEntries(plan.entries);
+      final archive = ref.read(timesheetArchiveProvider);
       final bookLeave = _bookLeave && plan.leaveDates.isNotEmpty;
-      if (bookLeave) {
-        await ref
-            .read(leaveRepositoryProvider)
-            .bookDays(
-              type: LeaveType.vacation,
-              dates: plan.leaveDates,
-              note: 'Imported from $_fileName',
-            );
-      }
+      // Upload first: if the commit then fails, only an unused file is left
+      // in the archive, never entries pointing at a missing file.
+      final storagePath = await archive.uploadImport(
+        month: month,
+        fileName: _fileName ?? 'timesheet.xlsx',
+        bytes: bytes,
+      );
+      await archive.commitImport(
+        ImportCommit(
+          month: month,
+          fileName: _fileName ?? 'timesheet.xlsx',
+          storagePath: storagePath,
+          size: bytes.length,
+          sha256: fileSha256(bytes),
+          importerId: importer.id,
+          entries: plan.entries,
+          leaveDates: bookLeave ? plan.leaveDates : const [],
+          replaces: plan.replaces,
+          entryIdsToDelete: [for (final e in plan.entriesToRemove) e.id],
+          leaveDatesToDelete: plan.leaveDatesToRemove,
+        ),
+      );
       if (!mounted) return;
       Navigator.pop(
         context,
@@ -201,6 +258,7 @@ class _TimesheetImportDialogState extends ConsumerState<TimesheetImportDialog> {
           entryCount: plan.entries.length,
           hours: plan.totalHours,
           leaveDays: bookLeave ? plan.leaveDates.length : 0,
+          replaced: plan.replaces != null,
         ),
       );
     } catch (error) {
@@ -218,6 +276,11 @@ class _TimesheetImportDialogState extends ConsumerState<TimesheetImportDialog> {
     ref.watch(projectsProvider);
     ref.watch(workClientsProvider);
     ref.watch(timeEntriesProvider);
+    final month = _month;
+    if (month != null) {
+      ref.watch(timesheetFilesProvider(month));
+      ref.watch(leaveDaysProvider(month.year));
+    }
 
     final timesheet = _timesheet;
     return AlertDialog(
@@ -457,6 +520,24 @@ class _TimesheetImportDialogState extends ConsumerState<TimesheetImportDialog> {
               text: warning,
             ),
           ],
+          if (_sameFileImported() case final same?) ...[
+            const SizedBox(height: 8),
+            _Notice(
+              icon: Icons.content_copy_outlined,
+              color: tsPurple,
+              text:
+                  'You imported this exact file on '
+                  '${DateFormat.yMMMd().add_Hm().format(same.createdAt)}.',
+            ),
+          ],
+          if (plan?.replaces case final replaced?) ...[
+            const SizedBox(height: 8),
+            _Notice(
+              icon: Icons.swap_horiz,
+              color: tsWarning,
+              text: _replaceSummary(plan!, replaced),
+            ),
+          ],
           const SizedBox(height: 16),
           if (assignments.isEmpty)
             const _Notice(
@@ -556,6 +637,23 @@ class _TimesheetImportDialogState extends ConsumerState<TimesheetImportDialog> {
         ],
       ),
     );
+  }
+
+  String _replaceSummary(TimesheetImportPlan plan, TimesheetFile replaced) {
+    String count(int n, String one, String many) => '$n ${n == 1 ? one : many}';
+    final removed = [
+      count(plan.entriesToRemove.length, 'entry', 'entries'),
+      if (plan.leaveDatesToRemove.isNotEmpty)
+        count(plan.leaveDatesToRemove.length, 'vacation day', 'vacation days'),
+    ].join(' and ');
+    final edited = plan.editedEntriesRemoved;
+    final editedNote = edited > 0
+        ? ', including ${count(edited, 'entry', 'entries')} you edited since'
+        : '';
+    return 'Replaces your import of “${replaced.fileName}” from '
+        '${DateFormat.yMMMd().format(replaced.createdAt)}: removes $removed '
+        'it created$editedNote. Entries you added by hand are kept. The old '
+        'file stays in the archive.';
   }
 
   String _assignmentLabel(

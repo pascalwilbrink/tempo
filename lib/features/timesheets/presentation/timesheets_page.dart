@@ -19,6 +19,8 @@ import '../../work/domain/assignment.dart';
 import '../../work/domain/project.dart';
 import '../../time_tracking/presentation/time_entry_dialog.dart';
 import '../../time_tracking/presentation/timer_controls.dart';
+import '../application/timesheet_import_providers.dart';
+import '../domain/timesheet_file.dart';
 import 'timesheet_import_dialog.dart';
 import 'timesheet_styles.dart';
 
@@ -126,7 +128,8 @@ class _TimesheetsPageState extends ConsumerState<TimesheetsPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Imported ${result.entryCount} '
+          '${result.replaced ? 'Replaced the previous import: imported' : 'Imported'} '
+          '${result.entryCount} '
           'entr${result.entryCount == 1 ? 'y' : 'ies'} '
           '(${formatHours(result.hours)})'
           '${result.leaveDays > 0 ? ' and booked ${result.leaveDays} vacation '
@@ -293,6 +296,7 @@ class _TimesheetsPageState extends ConsumerState<TimesheetsPage> {
                     ],
                   ),
                 ),
+                _FilesPanel(month: _month),
                 const SizedBox(height: 16),
                 const _QuickTip(),
               ],
@@ -1263,4 +1267,155 @@ class _QuickTip extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// The month's archived timesheet files, with downloads. Hidden when the
+/// month has none.
+class _FilesPanel extends ConsumerWidget {
+  const _FilesPanel({required this.month});
+
+  final DateTime month;
+
+  Future<void> _download(
+    BuildContext context,
+    WidgetRef ref,
+    TimesheetFile file,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final bytes = await ref.read(timesheetArchiveProvider).download(file);
+      await ref.read(reportFileSaverProvider)(file.fileName, bytes);
+    } catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Could not download ${file.fileName}: $error')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final files =
+        ref.watch(timesheetFilesProvider(month)).valueOrNull ??
+        const <TimesheetFile>[];
+    if (files.isEmpty) return const SizedBox.shrink();
+    final stamp = DateFormat.yMMMd().add_Hm();
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: SectionCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Timesheet files',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: tsInk,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Files imported for ${DateFormat.yMMMM().format(month)}. '
+              'Re-importing the month replaces the current one; earlier '
+              'files stay here.',
+              style: const TextStyle(fontSize: 11, color: tsMuted),
+            ),
+            const SizedBox(height: 8),
+            for (final file in files)
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                decoration: const BoxDecoration(
+                  border: Border(bottom: BorderSide(color: tsBorder)),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      file.kind == TimesheetFileKind.imported
+                          ? Icons.upload_file_outlined
+                          : Icons.description_outlined,
+                      size: 20,
+                      color: file.status == TimesheetFileStatus.active
+                          ? tsPurple
+                          : tsSubtle,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            file.fileName,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: file.status == TimesheetFileStatus.active
+                                  ? tsInk
+                                  : tsMuted,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            [
+                              '${file.kind == TimesheetFileKind.imported ? 'Imported' : 'Generated'} '
+                                  '${stamp.format(file.createdAt)}',
+                              if (file.kind == TimesheetFileKind.imported)
+                                '${file.entryCount} '
+                                    'entr${file.entryCount == 1 ? 'y' : 'ies'}',
+                            ].join(' · '),
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 10,
+                              color: tsMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    _FileStatus(file: file),
+                    IconButton(
+                      tooltip: 'Download ${file.fileName}',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => _download(context, ref, file),
+                      icon: const Icon(
+                        Icons.file_download_outlined,
+                        size: 18,
+                        color: tsMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FileStatus extends StatelessWidget {
+  const _FileStatus({required this.file});
+
+  final TimesheetFile file;
+
+  @override
+  Widget build(BuildContext context) {
+    final current = file.status == TimesheetFileStatus.active;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: current ? const Color(0xFFF0EEFF) : const Color(0xFFF2F3F6),
+        borderRadius: BorderRadius.circular(5),
+      ),
+      child: Text(
+        current ? 'Current' : 'Replaced',
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+          color: current ? tsPurple : tsMuted,
+        ),
+      ),
+    );
+  }
 }
