@@ -13,7 +13,7 @@ class ImportCommit {
     required this.sha256,
     required this.importerId,
     required this.entries,
-    required this.leaveDates,
+    required this.leaveHours,
     this.replaces,
     this.entryIdsToDelete = const [],
     this.leaveDatesToDelete = const [],
@@ -29,8 +29,12 @@ class ImportCommit {
   /// Entries to create; each gets the new file's id as `importId`.
   final List<NewTimeEntry> entries;
 
-  /// Dates to book as vacation, with the new file's id as `importId`.
-  final List<DateTime> leaveDates;
+  /// Dates to book as vacation with their hours, with the new file's id as
+  /// `importId`.
+  final Map<DateTime, double> leaveHours;
+
+  /// The days of [leaveHours], in date order.
+  List<DateTime> get leaveDates => leaveHours.keys.toList()..sort();
 
   /// The month's previous import, marked superseded.
   final TimesheetFile? replaces;

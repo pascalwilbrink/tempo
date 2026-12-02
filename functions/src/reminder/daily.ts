@@ -11,6 +11,7 @@ export interface ReminderSettings {
   minute: number;
   /** ISO weekdays (1 = Monday … 7 = Sunday). */
   workingDays: number[];
+  hoursPerDay: number;
 }
 
 /** Mirrors `UserSettings.fromMap` defaults in the app. */
@@ -24,6 +25,7 @@ export function parseReminderSettings(
       )
     : undefined;
   const minute = data?.reminderMinute;
+  const hoursPerDay = data?.hoursPerDay;
   return {
     enabled: data?.reminderEnabled === true,
     minute:
@@ -31,6 +33,8 @@ export function parseReminderSettings(
         ? Math.floor(minute)
         : 17 * 60,
     workingDays: days ?? [1, 2, 3, 4, 5],
+    hoursPerDay:
+      typeof hoursPerDay === 'number' && hoursPerDay > 0 ? hoursPerDay : 8,
   };
 }
 
@@ -99,7 +103,7 @@ export interface ReminderInput {
   workingDays: number[];
   /** Public holidays (`yyyy-MM-dd`), at least those of today's month. */
   holidays: ReadonlySet<string>;
-  /** Today is a booked leave day. */
+  /** Today is booked off in full (a half day still gets the reminder). */
   onLeave: boolean;
   /** Anything (including a running timer) starts today. */
   loggedToday: boolean;

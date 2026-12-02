@@ -28,8 +28,10 @@ Color _colorFor(LeaveType type) => switch (type) {
   LeaveType.rnd => _rndColor,
 };
 
-String _formatDays(double value) =>
-    value == value.roundToDouble() ? value.toInt().toString() : '$value';
+/// Hours without trailing zeros: `8`, `7.5`, `12.25`.
+String _formatHours(double value) => NumberFormat.decimalPatternDigits(
+  decimalDigits: 2,
+).format(value).replaceFirst(RegExp(r'[.,]?0+$'), '');
 
 String _formatRange(DateRange range) {
   final start = range.start;
@@ -65,7 +67,11 @@ class _LeavePageState extends ConsumerState<LeavePage> {
   Future<void> _configureAllowances(LeaveAllowance? current) async {
     final result = await showDialog<LeaveAllowance>(
       context: context,
-      builder: (_) => _AllowanceDialog(year: _year, initial: current),
+      builder: (_) => _AllowanceDialog(
+        year: _year,
+        initial: current,
+        hoursPerDay: ref.read(settingsProvider).hoursPerDay,
+      ),
     );
     if (result == null || !mounted) return;
     await _run(
@@ -92,12 +98,17 @@ class _LeavePageState extends ConsumerState<LeavePage> {
       ),
     );
     if (result == null || !mounted) return;
-    final count = result.dates.length;
+    final total = result.dates.length * result.hours;
     await _run(
       () => ref
           .read(leaveRepositoryProvider)
-          .bookDays(type: result.type, dates: result.dates, note: result.note),
-      '$count ${result.type.shortLabel} day${count == 1 ? '' : 's'} booked.',
+          .bookDays(
+            type: result.type,
+            dates: result.dates,
+            hours: result.hours,
+            note: result.note,
+          ),
+      '${_formatHours(total)}h of ${result.type.shortLabel} booked.',
     );
   }
 
@@ -112,9 +123,10 @@ class _LeavePageState extends ConsumerState<LeavePage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('Remove ${day.type.shortLabel} day?'),
+        title: Text('Remove ${day.type.shortLabel} leave?'),
         content: Text(
-          '${ref.read(settingsProvider).dateFormat.format(day.date)}'
+          '${ref.read(settingsProvider).dateFormat.format(day.date)} · '
+          '${_formatHours(day.hours)}h'
           '${day.note == null ? '' : '\n${day.note}'}',
         ),
         actions: [
@@ -135,7 +147,7 @@ class _LeavePageState extends ConsumerState<LeavePage> {
     if (confirmed != true || !mounted) return;
     await _run(
       () => ref.read(leaveRepositoryProvider).removeDay(day.date),
-      'Leave day removed.',
+      'Leave removed.',
     );
   }
 
@@ -151,10 +163,9 @@ class _LeavePageState extends ConsumerState<LeavePage> {
 
     LeaveBalance balanceFor(LeaveType type) => LeaveBalance.compute(
       type: type,
-      allowance: allowance?.daysFor(type) ?? 0,
+      allowance: allowance?.hoursFor(type) ?? 0,
       days: days,
       today: now,
-      hoursPerDay: ref.watch(settingsProvider).hoursPerDay,
     );
 
     return Container(
@@ -461,7 +472,7 @@ class _BalanceCard extends StatelessWidget {
             textBaseline: TextBaseline.alphabetic,
             children: [
               Text(
-                configured ? _formatDays(balance.remaining) : '—',
+                configured ? _formatHours(balance.remaining) : '—',
                 style: TextStyle(
                   fontSize: 30,
                   fontWeight: FontWeight.w700,
@@ -471,7 +482,7 @@ class _BalanceCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                overBooked ? 'days over allowance' : 'days remaining',
+                overBooked ? 'hours over allowance' : 'hours remaining',
                 style: const TextStyle(fontSize: 12, color: _muted),
               ),
             ],
@@ -497,20 +508,20 @@ class _BalanceCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          Row(
+          // Wraps on narrow cards, where three hour values don't fit.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 16,
+            runSpacing: 4,
             children: [
-              _Stat(value: _formatDays(balance.allowance), label: 'allowance'),
-              const Spacer(),
               _Stat(
-                value: '${balance.used}',
-                label: balance.planned > 0
-                    ? 'used · ${balance.planned} planned'
-                    : 'used',
+                value: '${_formatHours(balance.allowance)}h',
+                label: 'allowance',
               ),
-              const Spacer(),
+              _Stat(value: '${_formatHours(balance.used)}h', label: 'used'),
               _Stat(
-                value: '${_formatDays(balance.remainingHours)}h',
-                label: 'remaining',
+                value: '${_formatHours(balance.planned)}h',
+                label: 'planned',
               ),
             ],
           ),
@@ -845,7 +856,8 @@ class _DayCell extends StatelessWidget {
     final label = [DateFormat.yMMMEd().format(date), ?holiday].join(' · ');
     final tooltip = day == null
         ? label
-        : '$label · ${day.type.shortLabel}${planned ? ' (planned)' : ''}'
+        : '$label · ${day.type.shortLabel} ${_formatHours(day.hours)}h'
+              '${planned ? ' (planned)' : ''}'
               '${day.note == null ? '' : '\n${day.note}'}';
 
     return Tooltip(
@@ -923,10 +935,17 @@ class _Message extends StatelessWidget {
 }
 
 class _AllowanceDialog extends StatefulWidget {
-  const _AllowanceDialog({required this.year, this.initial});
+  const _AllowanceDialog({
+    required this.year,
+    required this.hoursPerDay,
+    this.initial,
+  });
 
   final int year;
   final LeaveAllowance? initial;
+
+  /// For the default allowance of 25 days, in hours.
+  final double hoursPerDay;
 
   @override
   State<_AllowanceDialog> createState() => _AllowanceDialogState();
@@ -934,13 +953,15 @@ class _AllowanceDialog extends StatefulWidget {
 
 class _AllowanceDialogState extends State<_AllowanceDialog> {
   late final _vacation = TextEditingController(
-    text: _formatDays(widget.initial?.vacationDays ?? 25),
+    text: _formatHours(
+      widget.initial?.vacationHours ?? 25 * widget.hoursPerDay,
+    ),
   );
   late final _rnd = TextEditingController(
-    text: _formatDays(widget.initial?.rndDays ?? 0),
+    text: _formatHours(widget.initial?.rndHours ?? 0),
   );
   late final _carryOver = TextEditingController(
-    text: _formatDays(widget.initial?.carryOverDays ?? 0),
+    text: _formatHours(widget.initial?.carryOverHours ?? 0),
   );
   String? _error;
 
@@ -971,9 +992,9 @@ class _AllowanceDialogState extends State<_AllowanceDialog> {
       context,
       LeaveAllowance(
         year: widget.year,
-        vacationDays: vacation,
-        rndDays: rnd,
-        carryOverDays: carryOver,
+        vacationHours: vacation,
+        rndHours: rnd,
+        carryOverHours: carryOver,
       ),
     );
   }
@@ -997,13 +1018,13 @@ class _AllowanceDialogState extends State<_AllowanceDialog> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _field(_vacation, 'Vacation days', 'Paid time off per year'),
+          _field(_vacation, 'Vacation hours', 'Paid time off per year'),
           const SizedBox(height: 12),
-          _field(_rnd, 'R&D days', 'Learning and exploration days per year'),
+          _field(_rnd, 'R&D hours', 'Learning and exploration time per year'),
           const SizedBox(height: 12),
           _field(
             _carryOver,
-            'Carry-over from ${widget.year - 1}',
+            'Carry-over hours from ${widget.year - 1}',
             "Added to this year's vacation allowance",
           ),
           if (_error != null) ...[
@@ -1024,10 +1045,18 @@ class _AllowanceDialogState extends State<_AllowanceDialog> {
 }
 
 class _Booking {
-  const _Booking({required this.type, required this.dates, this.note});
+  const _Booking({
+    required this.type,
+    required this.dates,
+    required this.hours,
+    this.note,
+  });
 
   final LeaveType type;
   final List<DateTime> dates;
+
+  /// Hours of leave on each of [dates].
+  final double hours;
   final String? note;
 }
 
@@ -1052,11 +1081,21 @@ class _BookingDialogState extends ConsumerState<_BookingDialog> {
   late DateTime _end = widget.initialDate;
   bool _skipWeekends = true;
   final _note = TextEditingController();
+  late final _hours = TextEditingController(
+    text: _formatHours(ref.read(settingsProvider).hoursPerDay),
+  );
 
   @override
   void dispose() {
     _note.dispose();
+    _hours.dispose();
     super.dispose();
+  }
+
+  /// Hours per day entered, or null when not a valid number in 0–24.
+  double? get _hoursPerDay {
+    final value = double.tryParse(_hours.text.trim().replaceAll(',', '.'));
+    return value != null && value > 0 && value <= 24 ? value : null;
   }
 
   List<DateTime> get _dates => datesInRange(
@@ -1093,9 +1132,9 @@ class _BookingDialogState extends ConsumerState<_BookingDialog> {
   @override
   Widget build(BuildContext context) {
     final dates = _dates;
+    final hours = _hoursPerDay;
     final overwrites = dates
-        .where((date) => widget.existing[date]?.type != null)
-        .where((date) => widget.existing[date]!.type != _type)
+        .where((date) => widget.existing[date] != null)
         .length;
     final format = DateFormat.yMMMEd();
 
@@ -1150,6 +1189,25 @@ class _BookingDialogState extends ConsumerState<_BookingDialog> {
               ),
             ),
             TextField(
+              controller: _hours,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+              ],
+              decoration: InputDecoration(
+                labelText: 'Hours per day',
+                helperText: 'e.g. 4 for a half day',
+                errorText: hours == null
+                    ? 'Enter hours between 0 and 24'
+                    : null,
+                suffixText: 'h',
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 12),
+            TextField(
               controller: _note,
               decoration: const InputDecoration(
                 labelText: 'Note (optional)',
@@ -1160,11 +1218,12 @@ class _BookingDialogState extends ConsumerState<_BookingDialog> {
             Text(
               dates.isEmpty
                   ? 'No days selected.'
-                  : '${dates.length} day${dates.length == 1 ? '' : 's'} will '
-                        'be booked as ${_type.shortLabel}.'
+                  : '${dates.length} day${dates.length == 1 ? '' : 's'}'
+                        '${hours == null ? '' : ', ${_formatHours(dates.length * hours)}h in total,'}'
+                        ' will be booked as ${_type.shortLabel}.'
                         '${overwrites > 0 ? ' $overwrites already booked '
-                                  'day${overwrites == 1 ? '' : 's'} will '
-                                  'change type.' : ''}',
+                                  'day${overwrites == 1 ? '' : 's'} will be '
+                                  'replaced.' : ''}',
               style: const TextStyle(fontSize: 12, color: _muted),
             ),
           ],
@@ -1176,11 +1235,16 @@ class _BookingDialogState extends ConsumerState<_BookingDialog> {
           child: const Text('Cancel'),
         ),
         FilledButton(
-          onPressed: dates.isEmpty
+          onPressed: dates.isEmpty || hours == null
               ? null
               : () => Navigator.pop(
                   context,
-                  _Booking(type: _type, dates: dates, note: _note.text),
+                  _Booking(
+                    type: _type,
+                    dates: dates,
+                    hours: hours,
+                    note: _note.text,
+                  ),
                 ),
           child: const Text('Book'),
         ),

@@ -93,6 +93,8 @@ void main() {
     );
 
     expect(plan.leaveDates, [DateTime(2026, 8, 3), DateTime(2026, 8, 4)]);
+    // Each date books its PTO hours (a half day on the 4th).
+    expect(plan.leaveHours, {DateTime(2026, 8, 3): 8, DateTime(2026, 8, 4): 4});
   });
 
   test('ignores days without hours', () {
@@ -132,6 +134,7 @@ void main() {
       id: '',
       date: DateTime(2026, 8, day),
       type: LeaveType.vacation,
+      hours: 8,
       createdAt: DateTime(2026, 9, 1),
       updatedAt: DateTime(2026, 9, 1),
       importId: importId,

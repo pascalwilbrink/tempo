@@ -10,6 +10,7 @@ import 'package:tempo/features/holidays/application/public_holiday_providers.dar
 import 'package:tempo/features/leave/application/leave_providers.dart';
 import 'package:tempo/features/leave/domain/leave_allowance.dart';
 import 'package:tempo/features/leave/domain/leave_day.dart';
+import 'package:tempo/features/leave/presentation/leave_page.dart';
 import 'package:tempo/features/reports/presentation/reports_page.dart';
 import 'package:tempo/features/settings/application/settings_providers.dart';
 import 'package:tempo/features/settings/domain/user_settings.dart';
@@ -159,7 +160,7 @@ Widget _app(Widget page) => ProviderScope(
     leaveDaysProvider.overrideWith((ref, year) => Stream.value(<LeaveDay>[])),
     leaveAllowanceProvider.overrideWith(
       (ref, year) => Stream.value(
-        LeaveAllowance(year: year, vacationDays: 25, rndDays: 5),
+        LeaveAllowance(year: year, vacationHours: 200, rndHours: 40),
       ),
     ),
     publicHolidayDatesProvider.overrideWith((ref, year) => <DateTime>{}),
@@ -200,6 +201,7 @@ void main() {
     'clients': const ClientsPage(),
     'timesheets': const TimesheetsPage(),
     'time tracking': const TimeTrackingPage(),
+    'leave': const LeavePage(),
   };
   for (final size in const [Size(1280, 2400), Size(390, 4000)]) {
     for (final MapEntry(key: name, value: page) in pages.entries) {

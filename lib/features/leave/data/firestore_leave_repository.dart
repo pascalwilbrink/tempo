@@ -32,40 +32,65 @@ class FirestoreLeaveRepository implements LeaveRepository {
       _userDocument.collection('leaveDays');
 
   @override
-  Stream<LeaveAllowance?> watchAllowance(int year) =>
-      _allowances.doc('$year').snapshots().map((snapshot) {
-        final data = snapshot.data();
-        if (data == null) return null;
-        return LeaveAllowance(
-          year: year,
-          vacationDays: (data['vacationDays'] as num?)?.toDouble() ?? 0,
-          rndDays: (data['rndDays'] as num?)?.toDouble() ?? 0,
-          carryOverDays: (data['carryOverDays'] as num?)?.toDouble() ?? 0,
-        );
-      });
+  Stream<LeaveAllowance?> watchAllowance(
+    int year, {
+    required double hoursPerDay,
+  }) => _allowances
+      .doc('$year')
+      .snapshots()
+      .map((snapshot) => allowanceFromData(year, snapshot.data(), hoursPerDay));
+
+  /// Reads an allowance document: hours, or days (as saved before leave was
+  /// kept in hours) converted with [hoursPerDay].
+  static LeaveAllowance? allowanceFromData(
+    int year,
+    Map<String, dynamic>? data,
+    double hoursPerDay,
+  ) {
+    if (data == null) return null;
+    double read(String hours, String days) {
+      final value = data[hours] as num?;
+      if (value != null) return value.toDouble();
+      return ((data[days] as num?)?.toDouble() ?? 0) * hoursPerDay;
+    }
+
+    return LeaveAllowance(
+      year: year,
+      vacationHours: read('vacationHours', 'vacationDays'),
+      rndHours: read('rndHours', 'rndDays'),
+      carryOverHours: read('carryOverHours', 'carryOverDays'),
+    );
+  }
 
   @override
   Future<void> saveAllowance(LeaveAllowance allowance) async {
-    if (allowance.vacationDays < 0 ||
-        allowance.rndDays < 0 ||
-        allowance.carryOverDays < 0) {
+    if (allowance.vacationHours < 0 ||
+        allowance.rndHours < 0 ||
+        allowance.carryOverHours < 0) {
       throw ArgumentError('Allowances cannot be negative.');
     }
     await _allowances.doc('${allowance.year}').set({
-      'vacationDays': allowance.vacationDays,
-      'rndDays': allowance.rndDays,
-      'carryOverDays': allowance.carryOverDays,
+      'vacationHours': allowance.vacationHours,
+      'rndHours': allowance.rndHours,
+      'carryOverHours': allowance.carryOverHours,
+      // Day-based fields from before leave was kept in hours.
+      'vacationDays': FieldValue.delete(),
+      'rndDays': FieldValue.delete(),
+      'carryOverDays': FieldValue.delete(),
       'updatedAt': Timestamp.fromDate(DateTime.now()),
     }, SetOptions(merge: true));
   }
 
   @override
-  Stream<List<LeaveDay>> watchLeaveDays(int year) => _days
+  Stream<List<LeaveDay>> watchLeaveDays(
+    int year, {
+    required double hoursPerDay,
+  }) => _days
       .where('year', isEqualTo: year)
       .snapshots()
       .map(
         (snapshot) =>
-            snapshot.docs.map(_fromDocument).toList()
+            snapshot.docs.map((doc) => _fromDocument(doc, hoursPerDay)).toList()
               ..sort((a, b) => a.date.compareTo(b.date)),
       );
 
@@ -73,10 +98,14 @@ class FirestoreLeaveRepository implements LeaveRepository {
   Future<void> bookDays({
     required LeaveType type,
     required List<DateTime> dates,
+    required double hours,
     String? note,
   }) async {
     if (dates.isEmpty) {
       throw ArgumentError.value(dates, 'dates', 'Select at least one day.');
+    }
+    if (!(hours > 0 && hours <= 24)) {
+      throw ArgumentError.value(hours, 'hours', 'Must be between 0 and 24.');
     }
     final now = Timestamp.fromDate(DateTime.now());
     final normalizedNote = _normalize(note);
@@ -84,7 +113,13 @@ class FirestoreLeaveRepository implements LeaveRepository {
     for (final value in dates.map(dateOnly).toSet()) {
       batch.set(
         _days.doc(leaveDayId(value)),
-        leaveDayData(value, type: type, note: normalizedNote, now: now),
+        leaveDayData(
+          value,
+          type: type,
+          hours: hours,
+          note: normalizedNote,
+          now: now,
+        ),
       );
     }
     await batch.commit();
@@ -95,6 +130,7 @@ class FirestoreLeaveRepository implements LeaveRepository {
   static Map<String, Object?> leaveDayData(
     DateTime date, {
     required LeaveType type,
+    required double hours,
     required Timestamp now,
     String? note,
     String? importId,
@@ -104,6 +140,7 @@ class FirestoreLeaveRepository implements LeaveRepository {
       'date': Timestamp.fromDate(day),
       'year': day.year,
       'type': type.storageValue,
+      'hours': hours,
       'note': note,
       'importId': importId,
       'createdAt': now,
@@ -115,12 +152,16 @@ class FirestoreLeaveRepository implements LeaveRepository {
   Future<void> removeDay(DateTime date) =>
       _days.doc(leaveDayId(dateOnly(date))).delete();
 
-  LeaveDay _fromDocument(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
+  LeaveDay _fromDocument(
+    QueryDocumentSnapshot<Map<String, dynamic>> doc,
+    double hoursPerDay,
+  ) {
     final data = doc.data();
     return LeaveDay(
       id: doc.id,
       date: dateOnly((data['date'] as Timestamp).toDate()),
       type: LeaveType.fromStorageValue(data['type'] as String?),
+      hours: (data['hours'] as num?)?.toDouble() ?? hoursPerDay,
       note: data['note'] as String?,
       createdAt: (data['createdAt'] as Timestamp).toDate(),
       updatedAt: (data['updatedAt'] as Timestamp).toDate(),

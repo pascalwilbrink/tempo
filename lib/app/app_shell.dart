@@ -720,9 +720,9 @@ class _VacationBalanceCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final balance = ref.watch(currentVacationBalanceProvider);
-    String days(double value) => value == value.roundToDouble()
-        ? value.toInt().toString()
-        : value.toString();
+    String hours(double value) => NumberFormat.decimalPatternDigits(
+      decimalDigits: 1,
+    ).format(value).replaceFirst(RegExp(r'[.,]0$'), '');
     return Padding(
       padding: const EdgeInsets.all(14),
       child: Material(
@@ -752,9 +752,7 @@ class _VacationBalanceCard extends ConsumerWidget {
                       ),
                     ),
                     Text(
-                      balance == null
-                          ? '— days'
-                          : '${days(balance.remaining)} days',
+                      balance == null ? '— h' : '${hours(balance.remaining)}h',
                       style: const TextStyle(
                         fontSize: 11,
                         color: Color(0xFF5A4BE5),
@@ -774,8 +772,8 @@ class _VacationBalanceCard extends ConsumerWidget {
                 Text(
                   balance == null
                       ? 'Set up your leave allowance'
-                      : '${balance.booked} of ${days(balance.allowance)} '
-                            'days booked this year',
+                      : '${hours(balance.booked)}h of '
+                            '${hours(balance.allowance)}h booked this year',
                   style: const TextStyle(
                     fontSize: 10,
                     color: Color(0xFF9A9EAC),

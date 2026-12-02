@@ -20,12 +20,14 @@ enum LeaveType {
   };
 }
 
-/// A single booked day of leave. Each calendar date holds at most one booking.
+/// A booked date of leave, with the hours taken off that day. Each
+/// calendar date holds at most one booking.
 class LeaveDay {
   const LeaveDay({
     required this.id,
     required this.date,
     required this.type,
+    required this.hours,
     this.note,
     required this.createdAt,
     required this.updatedAt,
@@ -37,6 +39,11 @@ class LeaveDay {
   /// Local calendar date (time component is always midnight).
   final DateTime date;
   final LeaveType type;
+
+  /// Hours of leave on this date (e.g. 4 for a half day). Bookings made
+  /// before leave was kept in hours count as a full day at the current
+  /// hours per day.
+  final double hours;
   final String? note;
   final DateTime createdAt;
   final DateTime updatedAt;

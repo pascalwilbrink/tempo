@@ -64,18 +64,22 @@ describe('buildTimesheetMonth', () => {
     expect(month.entryCount).toBe(1);
   });
 
-  it('fills booked leave and public holidays on days without entries', () => {
+  it('fills booked leave with its hours, and public holidays', () => {
     const month = buildTimesheetMonth({
       ...base,
       hoursPerDay: 7.5,
       entries: [
         { assignmentId: 'a1', startedAt: at(12, 9), endedAt: at(12, 13), type: 'worked' },
+        // Imported PTO: its leave booking doesn't add hours again.
+        { assignmentId: 'a1', startedAt: at(14, 9), endedAt: at(14, 17), type: 'pto' },
       ],
       leaveDays: [
-        { date: '2026-08-10', type: 'vacation', note: 'Vaderschapsverlof' },
-        { date: '2026-08-11', type: 'rnd', note: 'Conference' },
-        { date: '2026-08-12', type: 'vacation', note: 'Half day' }, // has entries: they win
-        { date: '2026-09-01', type: 'vacation' }, // other month
+        { date: '2026-08-10', type: 'vacation', hours: 7.5, note: 'Vaderschapsverlof' },
+        { date: '2026-08-11', type: 'rnd', hours: 7.5, note: 'Conference' },
+        // Half a day off next to 4h worked.
+        { date: '2026-08-12', type: 'vacation', hours: 4, note: 'Half day' },
+        { date: '2026-08-14', type: 'vacation', hours: 8 },
+        { date: '2026-09-01', type: 'vacation', hours: 7.5 }, // other month
       ],
       holidays: [
         { date: '2026-08-13', name: 'Company day' },
@@ -87,8 +91,9 @@ describe('buildTimesheetMonth', () => {
     expect(month.days).toEqual([
       { day: 10, hours: { pto: 7.5 }, description: 'Vaderschapsverlof' },
       { day: 11, hours: { training: 7.5 }, description: 'Conference; R&D' },
-      { day: 12, hours: { worked: 4 }, description: 'Half day' },
+      { day: 12, hours: { worked: 4, pto: 4 }, description: 'Half day' },
       { day: 13, hours: { public_holiday: 7.5 }, description: 'Company day' },
+      { day: 14, hours: { pto: 8 } },
     ]);
   });
 

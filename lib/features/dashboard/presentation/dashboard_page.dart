@@ -472,12 +472,12 @@ class _StatTiles extends ConsumerWidget {
         tint: const Color(0xFFEAF6EF),
         iconColor: const Color(0xFF2E8A5A),
         label: 'Vacation remaining',
-        value: balance == null ? '—' : _h(balance.remaining, decimals: 0),
-        unit: balance == null ? null : 'days',
+        value: balance == null ? '—' : _h(balance.remaining),
+        unit: balance == null ? null : 'h',
         foot: balance == null
             ? 'Set up your leave allowance'
-            : '${_h(balance.remainingHours, decimals: 0)}h · '
-                  '${balance.used} days used',
+            : '${_h(balance.used)}h used'
+                  '${balance.planned > 0 ? ' · ${_h(balance.planned)}h planned' : ''}',
         onTap: () => context.go('/leave'),
       ),
     ];

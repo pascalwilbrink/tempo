@@ -1,35 +1,35 @@
 import 'leave_day.dart';
 
-/// Yearly leave allowance, expressed in days.
+/// Yearly leave allowance, in hours.
 class LeaveAllowance {
   const LeaveAllowance({
     required this.year,
-    required this.vacationDays,
-    required this.rndDays,
-    this.carryOverDays = 0,
+    required this.vacationHours,
+    required this.rndHours,
+    this.carryOverHours = 0,
   });
 
   final int year;
-  final double vacationDays;
-  final double rndDays;
+  final double vacationHours;
+  final double rndHours;
 
-  /// Vacation days carried over from the previous year. Added to
-  /// [vacationDays] when computing the balance.
-  final double carryOverDays;
+  /// Vacation hours carried over from the previous year. Added to
+  /// [vacationHours] when computing the balance.
+  final double carryOverHours;
 
-  double daysFor(LeaveType type) => switch (type) {
-    LeaveType.vacation => vacationDays + carryOverDays,
-    LeaveType.rnd => rndDays,
+  double hoursFor(LeaveType type) => switch (type) {
+    LeaveType.vacation => vacationHours + carryOverHours,
+    LeaveType.rnd => rndHours,
   };
 
   LeaveAllowance copyWith({
-    double? vacationDays,
-    double? rndDays,
-    double? carryOverDays,
+    double? vacationHours,
+    double? rndHours,
+    double? carryOverHours,
   }) => LeaveAllowance(
     year: year,
-    vacationDays: vacationDays ?? this.vacationDays,
-    rndDays: rndDays ?? this.rndDays,
-    carryOverDays: carryOverDays ?? this.carryOverDays,
+    vacationHours: vacationHours ?? this.vacationHours,
+    rndHours: rndHours ?? this.rndHours,
+    carryOverHours: carryOverHours ?? this.carryOverHours,
   );
 }

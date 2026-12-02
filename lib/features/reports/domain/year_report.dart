@@ -26,7 +26,7 @@ class MonthReport {
   /// Hours from time entries.
   final double loggedHours;
 
-  /// Booked leave days without time entries, counted at hours per day.
+  /// Booked leave hours not already logged as matching absence entries.
   final double leaveHours;
 
   /// Working days (minus public holidays) × hours per day.
@@ -72,9 +72,12 @@ class YearReport {
 
   /// Builds the report for [year] as of [today].
   ///
-  /// - Totals and averages use time entries; booked leave days without time
-  ///   entries count at [UserSettings.hoursPerDay] towards monthly totals and
-  ///   overtime, so a week of vacation doesn't show as missing hours.
+  /// - Totals and averages use time entries; booked leave counts its hours
+  ///   towards monthly totals and overtime, so a week of vacation doesn't
+  ///   show as missing hours. On a date with matching absence entries
+  ///   (PTO for vacation, training for R&D, e.g. from an import) only the
+  ///   hours beyond them count, so nothing is counted twice; a half day of
+  ///   leave next to worked hours counts in full.
   /// - Overtime compares those hours with expected hours for working days up
   ///   to and including [today] (or the whole year for past years).
   /// - The previous-year comparison uses the same date range in the
@@ -111,16 +114,33 @@ class YearReport {
         )
         .toList();
     final entryDays = {for (final entry in yearEntries) dayOf(entry.startedAt)};
-    final uncoveredLeave = leaveDays
-        .where(
-          (day) =>
-              day.date.year == year &&
-              !entryDays.contains(day.date) &&
-              !holidays.contains(day.date) &&
-              settings.isWorkingDay(day.date),
-        )
-        .map((day) => day.date)
-        .toSet();
+    // Absence hours already logged per date, by the leave type they cover.
+    final loggedAbsence = <(DateTime, LeaveType), double>{};
+    for (final entry in yearEntries) {
+      final type = switch (entry.type) {
+        TimeEntryType.pto => LeaveType.vacation,
+        TimeEntryType.training => LeaveType.rnd,
+        _ => null,
+      };
+      if (type == null) continue;
+      final key = (dayOf(entry.startedAt), type);
+      loggedAbsence[key] = (loggedAbsence[key] ?? 0) + hoursOf(entry);
+    }
+    // Leave hours per date beyond what is logged as matching absence.
+    final uncoveredLeave = <DateTime, double>{};
+    for (final day in leaveDays) {
+      if (day.date.year != year ||
+          holidays.contains(day.date) ||
+          !settings.isWorkingDay(day.date)) {
+        continue;
+      }
+      final hours = day.hours - (loggedAbsence[(day.date, day.type)] ?? 0);
+      if (hours > 0) uncoveredLeave[day.date] = hours;
+    }
+    double leaveWhere(bool Function(DateTime date) test) => uncoveredLeave
+        .entries
+        .where((leave) => test(leave.key))
+        .fold(0, (sum, leave) => sum + leave.value);
 
     bool expectedOn(DateTime day) =>
         settings.isWorkingDay(day) && !holidays.contains(day);
@@ -143,9 +163,7 @@ class YearReport {
           loggedHours: yearEntries
               .where((entry) => entry.startedAt.month == month)
               .fold(0, (sum, entry) => sum + hoursOf(entry)),
-          leaveHours:
-              uncoveredLeave.where((date) => date.month == month).length *
-              settings.hoursPerDay,
+          leaveHours: leaveWhere((date) => date.month == month),
           expectedHours: settings.expectedHoursInMonth(
             DateTime(year, month),
             holidays: holidays,
@@ -181,9 +199,7 @@ class YearReport {
     final periodEntryHours = yearEntries
         .where((entry) => entry.startedAt.isBefore(periodEnd))
         .fold<double>(0, (s, e) => s + hoursOf(e));
-    final periodLeaveHours =
-        uncoveredLeave.where((date) => date.isBefore(periodEnd)).length *
-        settings.hoursPerDay;
+    final periodLeaveHours = leaveWhere((date) => date.isBefore(periodEnd));
     final expectedToDate = expectedBefore(yearStart, periodEnd);
 
     // Work hours (worked + overtime) by client and assignment.

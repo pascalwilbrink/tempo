@@ -9,7 +9,7 @@ import 'package:tempo/features/work/domain/assignment.dart';
 final _t = DateTime(2026);
 // Thursday 3 December 2026, 18:00.
 final _now = DateTime(2026, 12, 3, 18);
-const _allowance = LeaveAllowance(year: 2026, vacationDays: 25, rndDays: 5);
+const _allowance = LeaveAllowance(year: 2026, vacationHours: 200, rndHours: 40);
 
 TimeEntry _entry(
   String id,
@@ -96,6 +96,7 @@ void main() {
           id: '',
           date: DateTime(2026, 12, 2),
           type: LeaveType.vacation,
+          hours: 8,
           createdAt: _t,
           updatedAt: _t,
         ),

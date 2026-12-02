@@ -9,7 +9,7 @@ class TimesheetImportPlan {
   const TimesheetImportPlan({
     required this.entries,
     required this.skippedDates,
-    required this.leaveDates,
+    required this.leaveHours,
     this.replaces,
     this.entriesToRemove = const [],
     this.leaveDatesToRemove = const [],
@@ -26,7 +26,8 @@ class TimesheetImportPlan {
   /// hand are kept: days that have them are skipped when
   /// [skipDaysWithEntries] is set, so hours aren't logged twice.
   ///
-  /// PTO days are booked as vacation unless already booked (except days
+  /// PTO days are booked as vacation, with the day's PTO hours, unless
+  /// already booked (except days
   /// the replaced import booked, which are rebooked).
   factory TimesheetImportPlan.build({
     required ImportedTimesheet timesheet,
@@ -58,7 +59,7 @@ class TimesheetImportPlan {
     };
     final entries = <NewTimeEntry>[];
     final skipped = <DateTime>[];
-    final leave = <DateTime>[];
+    final leave = <DateTime, double>{};
 
     for (final day in timesheet.days) {
       if (day.totalHours <= 0) continue;
@@ -82,16 +83,16 @@ class TimesheetImportPlan {
         );
         cursor = end;
       }
-      if ((day.hours[TimeEntryType.pto] ?? 0) > 0 &&
-          !bookedLeave.contains(day.date)) {
-        leave.add(day.date);
+      final pto = day.hours[TimeEntryType.pto] ?? 0;
+      if (pto > 0 && !bookedLeave.contains(day.date)) {
+        leave[day.date] = pto;
       }
     }
 
     return TimesheetImportPlan(
       entries: entries,
       skippedDates: skipped,
-      leaveDates: leave,
+      leaveHours: leave,
       replaces: replacing,
       entriesToRemove: entriesToRemove,
       leaveDatesToRemove: leaveToRemove,
@@ -104,8 +105,11 @@ class TimesheetImportPlan {
   final List<DateTime> skippedDates;
 
   /// Days with PTO ("Verlof") hours to book as vacation (not already
-  /// booked).
-  final List<DateTime> leaveDates;
+  /// booked), with those hours.
+  final Map<DateTime, double> leaveHours;
+
+  /// The days of [leaveHours], in date order.
+  List<DateTime> get leaveDates => leaveHours.keys.toList()..sort();
 
   /// The month's previous import, which this one replaces.
   final TimesheetFile? replaces;
