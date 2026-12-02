@@ -9,9 +9,10 @@ import '../domain/budget_balance.dart';
 import '../domain/expense.dart';
 import '../domain/money.dart';
 import 'send_expense_dialog.dart';
+import '../../../core/theme/tempo_palette.dart';
 
-const _muted = Color(0xFF858A9A);
-const _danger = Color(0xFFCE5252);
+Color get _muted => themed(const Color(0xFF858A9A));
+Color get _danger => themed(const Color(0xFFCE5252));
 
 /// Adds an expense, or edits [expense]. The receipt is optional and can be
 /// added, replaced or removed here. When a receipt was just attached, asks
@@ -259,7 +260,7 @@ class _ExpenseDialogState extends ConsumerState<ExpenseDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (budgets.isEmpty)
-                const Text(
+                Text(
                   'Add a budget in Settings → Budgets first.',
                   style: TextStyle(fontSize: 12, color: _muted),
                 )
@@ -341,7 +342,7 @@ class _ExpenseDialogState extends ConsumerState<ExpenseDialog> {
               if (receiptName != null)
                 Row(
                   children: [
-                    const Icon(Icons.attach_file, size: 16, color: _muted),
+                    Icon(Icons.attach_file, size: 16, color: _muted),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
@@ -385,13 +386,13 @@ class _ExpenseDialogState extends ConsumerState<ExpenseDialog> {
                 ],
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'PDF or image, up to 10 MB.',
                 style: TextStyle(fontSize: 11, color: _muted),
               ),
               if (_error != null) ...[
                 const SizedBox(height: 12),
-                Text(_error!, style: const TextStyle(color: _danger)),
+                Text(_error!, style: TextStyle(color: _danger)),
               ],
             ],
           ),
@@ -448,7 +449,7 @@ class _BudgetHint extends ConsumerWidget {
         '${formatEuros(balance.spentCents)} spent on ${budget.name} in '
         '${date.year}'
         '${amountCents > 0 ? '; ${formatEuros(balance.spentCents + amountCents)} with this' : ''}.',
-        style: const TextStyle(fontSize: 11, color: _muted),
+        style: TextStyle(fontSize: 11, color: _muted),
       );
     }
     final after = balance.remainingCents - amountCents;

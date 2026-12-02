@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/tempo_palette.dart';
 
-const _ink = Color(0xFF20222D);
-const _muted = Color(0xFF858A9B);
-const _purple = Color(0xFF5A4BE5);
-const _border = Color(0xFFE6E8EF);
+Color get _ink => themed(const Color(0xFF20222D));
+Color get _muted => themed(const Color(0xFF858A9B));
+Color get _purple => themed(const Color(0xFF5A4BE5));
+Color get _border => themed(const Color(0xFFE6E8EF));
 
 class WorkPageHeader extends StatelessWidget {
   const WorkPageHeader({
@@ -31,7 +32,7 @@ class WorkPageHeader extends StatelessWidget {
           children: [
             Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.7,
@@ -39,7 +40,7 @@ class WorkPageHeader extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 6),
-            Text(subtitle, style: const TextStyle(fontSize: 13, color: _muted)),
+            Text(subtitle, style: TextStyle(fontSize: 13, color: _muted)),
           ],
         );
         final action = FilledButton.icon(
@@ -117,7 +118,7 @@ class _WorkStatCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: themed(Colors.white),
       border: Border.all(color: _border),
       borderRadius: BorderRadius.circular(12),
     ),
@@ -137,14 +138,11 @@ class _WorkStatCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                stat.label,
-                style: const TextStyle(fontSize: 11, color: _muted),
-              ),
+              Text(stat.label, style: TextStyle(fontSize: 11, color: _muted)),
               const SizedBox(height: 3),
               Text(
                 stat.value,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
                   color: _ink,
@@ -181,7 +179,7 @@ class WorkListPanel extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: themed(Colors.white),
       border: Border.all(color: _border),
       borderRadius: BorderRadius.circular(12),
     ),
@@ -226,7 +224,7 @@ class WorkListPanel extends StatelessWidget {
         const Divider(height: 28),
         Row(
           children: [
-            const Text(
+            Text(
               'RESULTS',
               style: TextStyle(
                 fontSize: 9,
@@ -238,7 +236,7 @@ class WorkListPanel extends StatelessWidget {
             const Spacer(),
             Text(
               resultCount.toString() + (resultCount == 1 ? ' item' : ' items'),
-              style: const TextStyle(fontSize: 11, color: _muted),
+              style: TextStyle(fontSize: 11, color: _muted),
             ),
           ],
         ),
@@ -273,7 +271,7 @@ class WorkEmptyState extends StatelessWidget {
           width: 58,
           height: 58,
           decoration: BoxDecoration(
-            color: const Color(0xFFF1EFFF),
+            color: themed(const Color(0xFFF1EFFF)),
             borderRadius: BorderRadius.circular(16),
           ),
           child: Icon(icon, size: 27, color: _purple),
@@ -281,7 +279,7 @@ class WorkEmptyState extends StatelessWidget {
         const SizedBox(height: 14),
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w700,
             color: _ink,
@@ -293,7 +291,7 @@ class WorkEmptyState extends StatelessWidget {
           child: Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12, height: 1.5, color: _muted),
+            style: TextStyle(fontSize: 12, height: 1.5, color: _muted),
           ),
         ),
         if (actionLabel != null && onAction != null) ...[
@@ -315,11 +313,11 @@ class WorkBreadcrumb extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     'WORKSPACE  /  $current',
-    style: const TextStyle(
+    style: TextStyle(
       fontSize: 9,
       letterSpacing: 1.1,
       fontWeight: FontWeight.w700,
-      color: Color(0xFFA0A4B1),
+      color: themed(const Color(0xFFA0A4B1)),
     ),
   );
 }

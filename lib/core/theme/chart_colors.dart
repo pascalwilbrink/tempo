@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'tempo_palette.dart';
 
 /// Chart colors, validated with the dataviz palette checker against white.
 ///
@@ -7,20 +8,20 @@ import 'package:flutter/material.dart';
 /// contrast with white, so charts using them must also show visible labels
 /// (a legend with values, or a table view).
 abstract final class ChartColors {
-  static const logged = Color(0xFF5A4BE5);
-  static const leave = Color(0xFF34A36B);
-  static const expectedTrack = Color(0xFFE8EAF1);
-  static const expectedLine = Color(0xFF9AA0AE);
-  static const grid = Color(0xFFEEF0F4);
-  static const other = Color(0xFFB5B9C6);
+  static Color get logged => themed(const Color(0xFF5A4BE5));
+  static Color get leave => themed(const Color(0xFF34A36B));
+  static Color get expectedTrack => themed(const Color(0xFFE8EAF1));
+  static Color get expectedLine => themed(const Color(0xFF9AA0AE));
+  static Color get grid => themed(const Color(0xFFEEF0F4));
+  static Color get other => themed(const Color(0xFFB5B9C6));
 
   /// Fixed order; assign by entity (e.g. sorted client id), never by rank.
-  static const categorical = [
-    Color(0xFF5A4BE5),
-    Color(0xFFF47230),
-    Color(0xFF00B894),
-    Color(0xFFF2A600),
-    Color(0xFFEE7FAC),
+  static List<Color> get categorical => [
+    themed(const Color(0xFF5A4BE5)),
+    themed(const Color(0xFFF47230)),
+    themed(const Color(0xFF00B894)),
+    themed(const Color(0xFFF2A600)),
+    themed(const Color(0xFFEE7FAC)),
   ];
 
   /// Stable color for [id] among [allIds] (sorted, so adding a filter never

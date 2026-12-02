@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../application/work_providers.dart';
 import '../domain/assignment.dart';
 import '../domain/project.dart';
+import '../../../core/theme/tempo_palette.dart';
 
 double? _parse(String text) => text.trim().isEmpty
     ? null
@@ -240,7 +241,10 @@ class _AssignmentDialogState extends State<_AssignmentDialog> {
                 ),
               if (_error != null) ...[
                 const SizedBox(height: 12),
-                Text(_error!, style: const TextStyle(color: Color(0xFFCE5252))),
+                Text(
+                  _error!,
+                  style: TextStyle(color: themed(const Color(0xFFCE5252))),
+                ),
               ],
             ],
           ),

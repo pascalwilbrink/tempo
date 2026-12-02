@@ -20,6 +20,7 @@ import '../domain/timesheet_file.dart';
 import '../domain/timesheet_import_plan.dart';
 import '../domain/timesheet_importer.dart';
 import 'timesheet_styles.dart';
+import '../../../core/theme/tempo_palette.dart';
 
 /// A file chosen for import.
 class PickedTimesheetFile {
@@ -345,8 +346,8 @@ class _TimesheetImportDialogState extends ConsumerState<TimesheetImportDialog> {
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
             decoration: BoxDecoration(
-              color: const Color(0xFFFAF9FF),
-              border: Border.all(color: const Color(0xFFE4E1FB)),
+              color: themed(const Color(0xFFFAF9FF)),
+              border: Border.all(color: themed(const Color(0xFFE4E1FB))),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Column(
@@ -357,18 +358,18 @@ class _TimesheetImportDialogState extends ConsumerState<TimesheetImportDialog> {
                         height: 28,
                         child: CircularProgressIndicator(strokeWidth: 2.5),
                       )
-                    : const Icon(
+                    : Icon(
                         Icons.upload_file_outlined,
                         size: 32,
                         color: tsPurple,
                       ),
                 const SizedBox(height: 12),
-                const Text(
+                Text(
                   'Choose a timesheet file',
                   style: TextStyle(fontWeight: FontWeight.w700, color: tsInk),
                 ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'You can review everything before it is added.',
                   style: TextStyle(fontSize: 12, color: tsMuted),
                 ),
@@ -377,7 +378,7 @@ class _TimesheetImportDialogState extends ConsumerState<TimesheetImportDialog> {
           ),
         ),
         const SizedBox(height: 16),
-        const Text(
+        Text(
           'SUPPORTED FORMATS',
           style: TextStyle(
             fontSize: 9,
@@ -392,20 +393,16 @@ class _TimesheetImportDialogState extends ConsumerState<TimesheetImportDialog> {
             padding: const EdgeInsets.only(bottom: 4),
             child: Row(
               children: [
-                const Icon(
-                  Icons.table_chart_outlined,
-                  size: 16,
-                  color: tsMuted,
-                ),
+                Icon(Icons.table_chart_outlined, size: 16, color: tsMuted),
                 const SizedBox(width: 8),
                 Text(
                   importer.displayName,
-                  style: const TextStyle(fontSize: 12, color: tsInk),
+                  style: TextStyle(fontSize: 12, color: tsInk),
                 ),
                 const SizedBox(width: 6),
                 Text(
                   importer.fileExtensions.map((e) => '.$e').join(', '),
-                  style: const TextStyle(fontSize: 11, color: tsMuted),
+                  style: TextStyle(fontSize: 11, color: tsMuted),
                 ),
               ],
             ),
@@ -452,17 +449,13 @@ class _TimesheetImportDialogState extends ConsumerState<TimesheetImportDialog> {
               children: [
                 Row(
                   children: [
-                    const Icon(
-                      Icons.description_outlined,
-                      size: 18,
-                      color: tsPurple,
-                    ),
+                    Icon(Icons.description_outlined, size: 18, color: tsPurple),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         _fileName ?? '',
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: tsInk,
@@ -471,14 +464,14 @@ class _TimesheetImportDialogState extends ConsumerState<TimesheetImportDialog> {
                     ),
                     Text(
                       _importer?.displayName ?? '',
-                      style: const TextStyle(fontSize: 10, color: tsMuted),
+                      style: TextStyle(fontSize: 10, color: tsMuted),
                     ),
                   ],
                 ),
                 const SizedBox(height: 12),
                 Text(
                   '$monthLabel · ${formatHours(timesheet.totalHours)}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
                     color: tsInk,
@@ -488,7 +481,7 @@ class _TimesheetImportDialogState extends ConsumerState<TimesheetImportDialog> {
                   const SizedBox(height: 4),
                   Text(
                     details.join(' · '),
-                    style: const TextStyle(fontSize: 12, color: tsMuted),
+                    style: TextStyle(fontSize: 12, color: tsMuted),
                   ),
                 ],
                 const SizedBox(height: 12),
@@ -506,7 +499,7 @@ class _TimesheetImportDialogState extends ConsumerState<TimesheetImportDialog> {
                   Text(
                     '${timesheet.totalKilometers.toStringAsFixed(0)} km '
                     'in the file (kilometers are not imported).',
-                    style: const TextStyle(fontSize: 11, color: tsMuted),
+                    style: TextStyle(fontSize: 11, color: tsMuted),
                   ),
                 ],
               ],
@@ -540,7 +533,7 @@ class _TimesheetImportDialogState extends ConsumerState<TimesheetImportDialog> {
           ],
           const SizedBox(height: 16),
           if (assignments.isEmpty)
-            const _Notice(
+            _Notice(
               icon: Icons.info_outline,
               color: tsPurple,
               text:
@@ -571,7 +564,7 @@ class _TimesheetImportDialogState extends ConsumerState<TimesheetImportDialog> {
           const SizedBox(height: 12),
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Each day starts at',
                   style: TextStyle(fontSize: 13, color: tsInk),
@@ -679,7 +672,7 @@ class _DaysPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final rows = days.where((day) => day.totalHours > 0).toList();
     if (rows.isEmpty) {
-      return const _Notice(
+      return _Notice(
         icon: Icons.info_outline,
         color: tsMuted,
         text: 'This timesheet has no hours to import.',
@@ -694,7 +687,7 @@ class _DaysPreview extends StatelessWidget {
       child: ListView.separated(
         shrinkWrap: true,
         itemCount: rows.length,
-        separatorBuilder: (_, _) => const Divider(height: 1, color: tsBorder),
+        separatorBuilder: (_, _) => Divider(height: 1, color: tsBorder),
         itemBuilder: (context, index) {
           final day = rows[index];
           final isSkipped = skipped.contains(day.date);
@@ -708,7 +701,7 @@ class _DaysPreview extends StatelessWidget {
                     width: 92,
                     child: Text(
                       DateFormat('EEE d MMM').format(day.date),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: tsInk,
@@ -727,16 +720,13 @@ class _DaysPreview extends StatelessWidget {
                         if (day.description != null)
                           Text(
                             day.description!,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: tsMuted,
-                            ),
+                            style: TextStyle(fontSize: 11, color: tsMuted),
                           ),
                       ],
                     ),
                   ),
                   if (isSkipped)
-                    const Text(
+                    Text(
                       'already logged',
                       style: TextStyle(fontSize: 10, color: tsMuted),
                     ),

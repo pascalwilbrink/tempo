@@ -12,21 +12,22 @@ import '../../work/domain/project.dart';
 import '../application/client_providers.dart';
 import '../domain/client.dart';
 import '../domain/client_stats.dart';
+import '../../../core/theme/tempo_palette.dart';
 
-const _ink = Color(0xFF292D3D);
-const _muted = Color(0xFF858A9A);
-const _subtle = Color(0xFFA0A4B1);
-const _border = Color(0xFFE9EAF0);
-const _danger = Color(0xFFCE5252);
+Color get _ink => themed(const Color(0xFF292D3D));
+Color get _muted => themed(const Color(0xFF858A9A));
+Color get _subtle => themed(const Color(0xFFA0A4B1));
+Color get _border => themed(const Color(0xFFE9EAF0));
+Color get _danger => themed(const Color(0xFFCE5252));
 
 /// Avatar tints (background, initials). Assigned by client id order, so a
 /// client keeps its color when others are filtered out.
-const _avatarTints = [
-  (Color(0xFFF0EEFF), Color(0xFF5A4BE5)),
-  (Color(0xFFEEF3FE), Color(0xFF4C6FD8)),
-  (Color(0xFFEAF6EF), Color(0xFF2E8A5A)),
-  (Color(0xFFFFF4E8), Color(0xFFC8742A)),
-  (Color(0xFFFDEEF4), Color(0xFFC0507F)),
+List<(Color, Color)> get _avatarTints => [
+  (themed(const Color(0xFFF0EEFF)), themed(const Color(0xFF5A4BE5))),
+  (themed(const Color(0xFFEEF3FE)), themed(const Color(0xFF4C6FD8))),
+  (themed(const Color(0xFFEAF6EF)), themed(const Color(0xFF2E8A5A))),
+  (themed(const Color(0xFFFFF4E8)), themed(const Color(0xFFC8742A))),
+  (themed(const Color(0xFFFDEEF4)), themed(const Color(0xFFC0507F))),
 ];
 
 enum _Filter {
@@ -179,7 +180,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
     }).toList();
 
     return Container(
-      color: const Color(0xFFF7F8FC),
+      color: themed(const Color(0xFFF7F8FC)),
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Center(
@@ -192,7 +193,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                 const SizedBox(height: 20),
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'One place for every client and engagement.',
                         style: TextStyle(fontSize: 12, color: _muted),
@@ -209,7 +210,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                 Container(
                   padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: themed(Colors.white),
                     border: Border.all(color: _border),
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -243,22 +244,19 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                             child: DropdownButtonHideUnderline(
                               child: DropdownButton<_Filter>(
                                 value: _filter,
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.expand_more,
                                   size: 16,
                                   color: _muted,
                                 ),
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: _ink,
-                                ),
+                                style: TextStyle(fontSize: 12, color: _ink),
                                 items: [
                                   for (final filter in _Filter.values)
                                     DropdownMenuItem(
                                       value: filter,
                                       child: Row(
                                         children: [
-                                          const Icon(
+                                          Icon(
                                             Icons.filter_alt_outlined,
                                             size: 15,
                                             color: _muted,
@@ -280,7 +278,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      const Divider(height: 1, color: _border),
+                      Divider(height: 1, color: _border),
                       if (clientsAsync.isLoading)
                         const Padding(
                           padding: EdgeInsets.all(32),
@@ -291,7 +289,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                           padding: const EdgeInsets.all(24),
                           child: Text(
                             'Could not load clients: ${clientsAsync.error}',
-                            style: const TextStyle(color: _muted),
+                            style: TextStyle(color: _muted),
                           ),
                         )
                       else if (visible.isEmpty)
@@ -302,8 +300,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                         )
                       else
                         for (final (index, client) in visible.indexed) ...[
-                          if (index > 0)
-                            const Divider(height: 1, color: _border),
+                          if (index > 0) Divider(height: 1, color: _border),
                           Builder(
                             builder: (context) {
                               final (tint, ink) =
@@ -342,7 +339,7 @@ class _Header extends StatelessWidget {
   const _Header();
 
   @override
-  Widget build(BuildContext context) => const Column(
+  Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(
@@ -437,7 +434,7 @@ class _ClientRow extends StatelessWidget {
                     child: Text(
                       client.name,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: _ink,
@@ -452,10 +449,10 @@ class _ClientRow extends StatelessWidget {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF2F3F6),
+                        color: themed(const Color(0xFFF2F3F6)),
                         borderRadius: BorderRadius.circular(4),
                       ),
-                      child: const Text(
+                      child: Text(
                         'Archived',
                         style: TextStyle(fontSize: 9, color: _muted),
                       ),
@@ -469,7 +466,7 @@ class _ClientRow extends StatelessWidget {
                   client.notes!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11, color: _muted),
+                  style: TextStyle(fontSize: 11, color: _muted),
                 ),
               ],
             ],
@@ -480,24 +477,20 @@ class _ClientRow extends StatelessWidget {
     final assignments = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.work_outline, size: 15, color: _muted),
+        Icon(Icons.work_outline, size: 15, color: _muted),
         const SizedBox(width: 5),
         Flexible(
           child: Text(
             _assignments(stats.activeAssignments),
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 10, color: _muted),
+            style: TextStyle(fontSize: 10, color: _muted),
           ),
         ),
       ],
     );
     final hours = Text(
       _hours(stats.totalHours),
-      style: const TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w700,
-        color: _ink,
-      ),
+      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _ink),
     );
 
     return InkWell(
@@ -527,7 +520,7 @@ class _ClientRow extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const Icon(Icons.chevron_right, size: 18, color: _muted),
+                  Icon(Icons.chevron_right, size: 18, color: _muted),
                 ],
               );
             }
@@ -541,7 +534,7 @@ class _ClientRow extends StatelessWidget {
                     child: Text(
                       client.email!,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 10, color: _muted),
+                      style: TextStyle(fontSize: 10, color: _muted),
                     ),
                   ),
                 ],
@@ -552,7 +545,7 @@ class _ClientRow extends StatelessWidget {
                   child: Align(alignment: Alignment.centerRight, child: hours),
                 ),
                 const SizedBox(width: 12),
-                const Icon(Icons.chevron_right, size: 18, color: _muted),
+                Icon(Icons.chevron_right, size: 18, color: _muted),
               ],
             );
           },
@@ -578,7 +571,7 @@ class _EmptyState extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 40),
     child: Column(
       children: [
-        const Icon(Icons.people_outline, size: 34, color: _subtle),
+        Icon(Icons.people_outline, size: 34, color: _subtle),
         const SizedBox(height: 12),
         Text(
           searching
@@ -586,11 +579,11 @@ class _EmptyState extends StatelessWidget {
               : filter == _Filter.archived
               ? 'No archived clients'
               : 'No clients yet',
-          style: const TextStyle(fontWeight: FontWeight.w700, color: _ink),
+          style: TextStyle(fontWeight: FontWeight.w700, color: _ink),
         ),
         if (!searching && filter != _Filter.archived) ...[
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Add a client, then create projects and assignments for them.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: _muted),
@@ -697,7 +690,7 @@ class _ClientDialogState extends State<_ClientDialog> {
           ),
           if (_error != null) ...[
             const SizedBox(height: 12),
-            Text(_error!, style: const TextStyle(color: _danger)),
+            Text(_error!, style: TextStyle(color: _danger)),
           ],
         ],
       ),
@@ -768,7 +761,7 @@ class _ClientDetails extends StatelessWidget {
                 if (client.notes != null)
                   Text(
                     client.notes!,
-                    style: const TextStyle(fontSize: 12, color: _muted),
+                    style: TextStyle(fontSize: 12, color: _muted),
                   ),
               ],
             ),
@@ -785,12 +778,12 @@ class _ClientDetails extends StatelessWidget {
               if (client.email != null)
                 Row(
                   children: [
-                    const Icon(Icons.mail_outline, size: 16, color: _muted),
+                    Icon(Icons.mail_outline, size: 16, color: _muted),
                     const SizedBox(width: 8),
                     Expanded(
                       child: SelectableText(
                         client.email!,
-                        style: const TextStyle(fontSize: 12, color: _ink),
+                        style: TextStyle(fontSize: 12, color: _ink),
                       ),
                     ),
                     IconButton(
@@ -798,7 +791,7 @@ class _ClientDetails extends StatelessWidget {
                       visualDensity: VisualDensity.compact,
                       onPressed: () =>
                           Clipboard.setData(ClipboardData(text: client.email!)),
-                      icon: const Icon(Icons.copy, size: 15, color: _muted),
+                      icon: Icon(Icons.copy, size: 15, color: _muted),
                     ),
                   ],
                 ),
@@ -816,7 +809,7 @@ class _ClientDetails extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 18),
-              const Text(
+              Text(
                 'PROJECTS & ASSIGNMENTS',
                 style: TextStyle(
                   fontSize: 9,
@@ -827,7 +820,7 @@ class _ClientDetails extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               if (projects.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
                   child: Text(
                     'No projects yet. Add one under Projects & assignments '
@@ -842,7 +835,7 @@ class _ClientDetails extends StatelessWidget {
                     project.isArchived
                         ? '${project.name} (archived)'
                         : project.name,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: _ink,
@@ -862,12 +855,12 @@ class _ClientDetails extends StatelessWidget {
                                 ? '${assignment.name} (archived)'
                                 : assignment.name,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 12, color: _muted),
+                            style: TextStyle(fontSize: 12, color: _muted),
                           ),
                         ),
                         Text(
                           _hours(hoursByAssignment[assignment.id] ?? 0),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: _ink,
@@ -918,14 +911,14 @@ class _Figure extends StatelessWidget {
       children: [
         Text(
           value,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w700,
             color: _ink,
           ),
         ),
         const SizedBox(height: 2),
-        Text(label, style: const TextStyle(fontSize: 10, color: _subtle)),
+        Text(label, style: TextStyle(fontSize: 10, color: _subtle)),
       ],
     ),
   );

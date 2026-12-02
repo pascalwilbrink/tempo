@@ -374,8 +374,20 @@ Features: `auth`, `dashboard`, `time_tracking`, `work` (projects + assignments),
   `avoid_print` (see `analysis_options.yaml`).
 - Use Dart 3 features already in use: `switch` expressions, `abstract
   interface class` for repository interfaces, `const` constructors.
-- Colors are mostly hard-coded hex values matching `AppTheme` (primary
-  `#5A4BE5`); prefer `AppTheme` constants for new code.
+- Colors: write the **light** hex value through `themed(...)`
+  (`core/theme/tempo_palette.dart`), e.g. `themed(const Color(0xFF292D3D))`
+  or a file-level getter `Color get _ink => themed(...)`; never a bare
+  `Color(0x…)` or `Colors.white` for surfaces/text in UI code, or it stays
+  light in the dark theme. `TempoPalette.dark` maps each light color to its
+  dark counterpart: add one when introducing a new color. Widgets using
+  themed colors can't be `const`. White stays `Colors.white` only as
+  foreground on purple (spinners on filled buttons, the logo) and on the
+  always-dark chart tooltips. `AppTheme.light` / `.dark` cover Material's
+  own widgets (menus, dialogs, dropdowns, pickers, inputs).
+- Theme: `UserSettings.theme` (`ThemePreference`: light by default, dark,
+  or same as device), Settings → Preferences. `TempoApp` sets
+  `TempoPalette.isDark` and keys `MaterialApp` by it, so switching
+  rebuilds everything. The smoke tests also render every page dark.
 
 ## Testing
 

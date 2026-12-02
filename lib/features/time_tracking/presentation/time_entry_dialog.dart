@@ -12,13 +12,14 @@ import '../../work/domain/project.dart';
 import '../application/time_tracking_providers.dart';
 import '../domain/entry_draft.dart';
 import '../domain/time_entry.dart';
+import '../../../core/theme/tempo_palette.dart';
 
-const _ink = Color(0xFF292D3D);
-const _muted = Color(0xFF858A9A);
-const _subtle = Color(0xFFA0A4B1);
-const _purple = Color(0xFF5A4BE5);
-const _border = Color(0xFFE9EAF0);
-const _danger = Color(0xFFCE5252);
+Color get _ink => themed(const Color(0xFF292D3D));
+Color get _muted => themed(const Color(0xFF858A9A));
+Color get _subtle => themed(const Color(0xFFA0A4B1));
+Color get _purple => themed(const Color(0xFF5A4BE5));
+Color get _border => themed(const Color(0xFFE9EAF0));
+Color get _danger => themed(const Color(0xFFCE5252));
 
 String _formatHours(double hours) =>
     hours == hours.roundToDouble() ? '${hours.toInt()}' : '$hours';
@@ -236,7 +237,7 @@ class _TimeEntryDialogState extends ConsumerState<_TimeEntryDialog> {
       children: [
         Text(
           text,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
             color: _ink,
@@ -244,7 +245,7 @@ class _TimeEntryDialogState extends ConsumerState<_TimeEntryDialog> {
         ),
         if (hint != null) ...[
           const SizedBox(width: 8),
-          Text(hint, style: const TextStyle(fontSize: 11, color: _subtle)),
+          Text(hint, style: TextStyle(fontSize: 11, color: _subtle)),
         ],
       ],
     ),
@@ -279,7 +280,7 @@ class _TimeEntryDialogState extends ConsumerState<_TimeEntryDialog> {
     return Dialog(
       insetPadding: const EdgeInsets.all(16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      backgroundColor: Colors.white,
+      backgroundColor: themed(Colors.white),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 520),
         child: SingleChildScrollView(
@@ -295,7 +296,7 @@ class _TimeEntryDialogState extends ConsumerState<_TimeEntryDialog> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'TIME ENTRY',
                           style: TextStyle(
                             fontSize: 9,
@@ -307,14 +308,14 @@ class _TimeEntryDialogState extends ConsumerState<_TimeEntryDialog> {
                         const SizedBox(height: 8),
                         Text(
                           _editing ? 'Edit time entry' : 'Log your hours',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w500,
                             color: _ink,
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
+                        Text(
                           'Capture what you worked on. You can add more than '
                           'one entry per day.',
                           style: TextStyle(fontSize: 12, color: _muted),
@@ -325,7 +326,7 @@ class _TimeEntryDialogState extends ConsumerState<_TimeEntryDialog> {
                   IconButton(
                     tooltip: 'Close dialog',
                     onPressed: _saving ? null : () => Navigator.pop(context),
-                    icon: const Icon(Icons.close, size: 20, color: _muted),
+                    icon: Icon(Icons.close, size: 20, color: _muted),
                   ),
                 ],
               ),
@@ -391,7 +392,7 @@ class _TimeEntryDialogState extends ConsumerState<_TimeEntryDialog> {
               const SizedBox(height: 6),
               Row(
                 children: [
-                  const Icon(Icons.schedule, size: 14, color: _subtle),
+                  Icon(Icons.schedule, size: 14, color: _subtle),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -399,7 +400,7 @@ class _TimeEntryDialogState extends ConsumerState<_TimeEntryDialog> {
                           ? 'Starts at ${_time(_start)}'
                           : 'Logged as ${_time(_start)} – '
                                 '${window.end.day != _date.day ? '24:00' : _time(window.end.hour * 60 + window.end.minute)}',
-                      style: const TextStyle(fontSize: 11, color: _muted),
+                      style: TextStyle(fontSize: 11, color: _muted),
                     ),
                   ),
                   TextButton(
@@ -418,7 +419,7 @@ class _TimeEntryDialogState extends ConsumerState<_TimeEntryDialog> {
                 initialValue: _assignmentId,
                 isExpanded: true,
                 isDense: true,
-                style: const TextStyle(fontSize: 13, color: _ink),
+                style: TextStyle(fontSize: 13, color: _ink),
                 items: [
                   for (final a in widget.assignments)
                     DropdownMenuItem(
@@ -439,7 +440,7 @@ class _TimeEntryDialogState extends ConsumerState<_TimeEntryDialog> {
                   if (client != null) 'Client: ${client.name}',
                   if (project != null) 'Project: ${project.name}',
                 ].join(' · ').ifEmpty('Client is assigned automatically'),
-                style: const TextStyle(fontSize: 10, color: _subtle),
+                style: TextStyle(fontSize: 10, color: _subtle),
               ),
               const SizedBox(height: 16),
               _label('Entry type'),
@@ -447,7 +448,7 @@ class _TimeEntryDialogState extends ConsumerState<_TimeEntryDialog> {
                 initialValue: _type,
                 isExpanded: true,
                 isDense: true,
-                style: const TextStyle(fontSize: 13, color: _ink),
+                style: TextStyle(fontSize: 13, color: _ink),
                 items: [
                   for (final type in TimeEntryType.values)
                     DropdownMenuItem(value: type, child: Text(type.label)),
@@ -469,13 +470,10 @@ class _TimeEntryDialogState extends ConsumerState<_TimeEntryDialog> {
               ),
               if (_error != null) ...[
                 const SizedBox(height: 12),
-                Text(
-                  _error!,
-                  style: const TextStyle(fontSize: 12, color: _danger),
-                ),
+                Text(_error!, style: TextStyle(fontSize: 12, color: _danger)),
               ],
               const SizedBox(height: 18),
-              const Divider(height: 1, color: _border),
+              Divider(height: 1, color: _border),
               const SizedBox(height: 14),
               Wrap(
                 alignment: WrapAlignment.spaceBetween,
@@ -501,7 +499,7 @@ class _TimeEntryDialogState extends ConsumerState<_TimeEntryDialog> {
                         onPressed: templates.isEmpty ? null : () {},
                         style: OutlinedButton.styleFrom(
                           foregroundColor: _ink,
-                          side: const BorderSide(color: _border),
+                          side: BorderSide(color: _border),
                         ),
                         icon: const Icon(Icons.bolt_outlined, size: 16),
                         label: const Text('Use template'),

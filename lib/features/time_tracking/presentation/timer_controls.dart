@@ -7,10 +7,11 @@ import '../../work/application/work_providers.dart';
 import '../../work/domain/assignment.dart';
 import '../application/time_tracking_providers.dart';
 import '../domain/time_entry.dart';
+import '../../../core/theme/tempo_palette.dart';
 
-const _ink = Color(0xFF292D3D);
-const _muted = Color(0xFF858A9A);
-const _purple = Color(0xFF5A4BE5);
+Color get _ink => themed(const Color(0xFF292D3D));
+Color get _muted => themed(const Color(0xFF858A9A));
+Color get _purple => themed(const Color(0xFF5A4BE5));
 
 /// The running timer, if any.
 final runningEntryProvider = Provider.autoDispose<TimeEntry?>((ref) {
@@ -181,8 +182,8 @@ class _RunningTimerBarState extends ConsumerState<RunningTimerBar> {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.fromLTRB(18, 12, 12, 12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F0FF),
-        border: Border.all(color: const Color(0xFFE4E1FB)),
+        color: themed(const Color(0xFFF1F0FF)),
+        border: Border.all(color: themed(const Color(0xFFE4E1FB))),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -190,10 +191,7 @@ class _RunningTimerBarState extends ConsumerState<RunningTimerBar> {
           Container(
             width: 8,
             height: 8,
-            decoration: const BoxDecoration(
-              color: _purple,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: _purple, shape: BoxShape.circle),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -203,7 +201,7 @@ class _RunningTimerBarState extends ConsumerState<RunningTimerBar> {
                 Text(
                   assignment?.name ?? 'Timer running',
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: _ink,
@@ -213,7 +211,7 @@ class _RunningTimerBarState extends ConsumerState<RunningTimerBar> {
                   Text(
                     entry.description!,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, color: _muted),
+                    style: TextStyle(fontSize: 11, color: _muted),
                   ),
               ],
             ),
@@ -221,7 +219,7 @@ class _RunningTimerBarState extends ConsumerState<RunningTimerBar> {
           const SizedBox(width: 12),
           Text(
             clock,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
               color: _ink,

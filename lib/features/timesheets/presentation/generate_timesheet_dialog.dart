@@ -8,6 +8,7 @@ import '../../work/application/work_providers.dart';
 import '../application/timesheet_import_providers.dart';
 import '../domain/timesheet_generator.dart';
 import 'timesheet_styles.dart';
+import '../../../core/theme/tempo_palette.dart';
 
 /// What the dialog did: the generated file, and whether it was saved
 /// locally as well.
@@ -142,11 +143,11 @@ class _GenerateTimesheetDialogState
               '${DateFormat.yMMMM().format(widget.month)} with your hours on '
               'the assignment, plus sick leave, vacation and public holidays. '
               'The file is kept with this month\'s timesheet files.',
-              style: const TextStyle(fontSize: 12, color: tsMuted),
+              style: TextStyle(fontSize: 12, color: tsMuted),
             ),
             const SizedBox(height: 16),
             if (assignments.isEmpty)
-              const Text(
+              Text(
                 'Create an active assignment under Projects & assignments '
                 'first.',
                 style: TextStyle(fontSize: 12, color: tsInk),
@@ -174,7 +175,10 @@ class _GenerateTimesheetDialogState
               const SizedBox(height: 12),
               Text(
                 'Could not generate the timesheet: $_error',
-                style: const TextStyle(fontSize: 12, color: Color(0xFFB42318)),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: themed(const Color(0xFFB42318)),
+                ),
               ),
             ],
           ],

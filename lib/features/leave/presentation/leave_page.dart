@@ -9,19 +9,20 @@ import '../application/leave_providers.dart';
 import '../domain/leave_allowance.dart';
 import '../domain/leave_balance.dart';
 import '../domain/leave_day.dart';
+import '../../../core/theme/tempo_palette.dart';
 
-const _ink = Color(0xFF292D3D);
-const _muted = Color(0xFF858A9A);
-const _subtle = Color(0xFFA0A4B1);
-const _purple = Color(0xFF5A4BE5);
-const _border = Color(0xFFE9EAF0);
-const _available = Color(0xFFF0F1F5);
-const _holidayColor = Color(0xFFF6DDB0);
+Color get _ink => themed(const Color(0xFF292D3D));
+Color get _muted => themed(const Color(0xFF858A9A));
+Color get _subtle => themed(const Color(0xFFA0A4B1));
+Color get _purple => themed(const Color(0xFF5A4BE5));
+Color get _border => themed(const Color(0xFFE9EAF0));
+Color get _available => themed(const Color(0xFFF0F1F5));
+Color get _holidayColor => themed(const Color(0xFFF6DDB0));
 
-const _vacationColor = Color(0xFF77B28C);
-const _vacationTint = Color(0xFFEAF5EE);
-const _rndColor = Color(0xFF8A7DEA);
-const _rndTint = Color(0xFFF0EEFF);
+Color get _vacationColor => themed(const Color(0xFF77B28C));
+Color get _vacationTint => themed(const Color(0xFFEAF5EE));
+Color get _rndColor => themed(const Color(0xFF8A7DEA));
+Color get _rndTint => themed(const Color(0xFFF0EEFF));
 
 Color _colorFor(LeaveType type) => switch (type) {
   LeaveType.vacation => _vacationColor,
@@ -137,7 +138,7 @@ class _LeavePageState extends ConsumerState<LeavePage> {
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
             style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFFCE5252),
+              backgroundColor: themed(const Color(0xFFCE5252)),
             ),
             child: const Text('Remove'),
           ),
@@ -169,7 +170,7 @@ class _LeavePageState extends ConsumerState<LeavePage> {
     );
 
     return Container(
-      color: const Color(0xFFF7F8FC),
+      color: themed(const Color(0xFFF7F8FC)),
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Center(
@@ -259,7 +260,7 @@ class _Header extends StatelessWidget {
   const _Header();
 
   @override
-  Widget build(BuildContext context) => const Column(
+  Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(
@@ -308,7 +309,7 @@ class _AllowanceBanner extends StatelessWidget {
       children: [
         Text(
           'YOUR $year ALLOWANCES',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 10,
             letterSpacing: 1.1,
             fontWeight: FontWeight.w700,
@@ -316,7 +317,7 @@ class _AllowanceBanner extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        const Text(
+        Text(
           'Time away, thoughtfully planned.',
           style: TextStyle(
             fontSize: 19,
@@ -332,16 +333,16 @@ class _AllowanceBanner extends StatelessWidget {
                     'breathing room.'
               : 'Set your vacation and R&D allowance for $year to start '
                     'tracking your balance.',
-          style: const TextStyle(fontSize: 12, color: _muted),
+          style: TextStyle(fontSize: 12, color: _muted),
         ),
       ],
     );
     final button = OutlinedButton.icon(
       onPressed: onConfigure,
       style: OutlinedButton.styleFrom(
-        backgroundColor: Colors.white,
+        backgroundColor: themed(Colors.white),
         foregroundColor: _ink,
-        side: const BorderSide(color: _border),
+        side: BorderSide(color: _border),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
@@ -354,8 +355,8 @@ class _AllowanceBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F0FF),
-        border: Border.all(color: const Color(0xFFE4E1FB)),
+        color: themed(const Color(0xFFF1F0FF)),
+        border: Border.all(color: themed(const Color(0xFFE4E1FB))),
         borderRadius: BorderRadius.circular(14),
       ),
       child: LayoutBuilder(
@@ -403,7 +404,7 @@ class _BalanceCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: themed(Colors.white),
         border: Border.all(color: _border),
         borderRadius: BorderRadius.circular(12),
       ),
@@ -424,7 +425,7 @@ class _BalanceCard extends StatelessWidget {
                       ? Icons.calendar_month_outlined
                       : Icons.auto_awesome_outlined,
                   size: 18,
-                  color: isVacation ? const Color(0xFF5FA27A) : _purple,
+                  color: isVacation ? themed(const Color(0xFF5FA27A)) : _purple,
                 ),
               ),
               const SizedBox(width: 12),
@@ -434,14 +435,14 @@ class _BalanceCard extends StatelessWidget {
                   children: [
                     Text(
                       type.label,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: _ink,
                       ),
                     ),
                     const SizedBox(height: 2),
-                    const Text(
+                    Text(
                       'Annual allowance',
                       style: TextStyle(fontSize: 11, color: _muted),
                     ),
@@ -450,7 +451,7 @@ class _BalanceCard extends StatelessWidget {
               ),
               PopupMenuButton<String>(
                 tooltip: 'More',
-                icon: const Icon(Icons.more_horiz, color: _muted, size: 20),
+                icon: Icon(Icons.more_horiz, color: _muted, size: 20),
                 onSelected: (value) =>
                     value == 'configure' ? onConfigure() : onBook(),
                 itemBuilder: (_) => [
@@ -477,13 +478,13 @@ class _BalanceCard extends StatelessWidget {
                   fontSize: 30,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -1,
-                  color: overBooked ? const Color(0xFFCE5252) : _ink,
+                  color: overBooked ? themed(const Color(0xFFCE5252)) : _ink,
                 ),
               ),
               const SizedBox(width: 8),
               Text(
                 overBooked ? 'hours over allowance' : 'hours remaining',
-                style: const TextStyle(fontSize: 12, color: _muted),
+                style: TextStyle(fontSize: 12, color: _muted),
               ),
             ],
           ),
@@ -526,7 +527,7 @@ class _BalanceCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          const Divider(height: 1, color: _border),
+          Divider(height: 1, color: _border),
           const SizedBox(height: 14),
           Row(
             children: [
@@ -549,7 +550,7 @@ class _BalanceCard extends StatelessWidget {
                             if (next != null)
                               TextSpan(
                                 text: _formatRange(next),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: _ink,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -559,7 +560,7 @@ class _BalanceCard extends StatelessWidget {
                       : const TextSpan(
                           text: 'Use it for learning and exploration',
                         ),
-                  style: const TextStyle(fontSize: 11, color: _muted),
+                  style: TextStyle(fontSize: 11, color: _muted),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -605,12 +606,12 @@ class _Stat extends StatelessWidget {
       children: [
         TextSpan(
           text: value,
-          style: const TextStyle(fontWeight: FontWeight.w700, color: _ink),
+          style: TextStyle(fontWeight: FontWeight.w700, color: _ink),
         ),
         TextSpan(text: ' $label'),
       ],
     ),
-    style: const TextStyle(fontSize: 10, color: _muted),
+    style: TextStyle(fontSize: 10, color: _muted),
   );
 }
 
@@ -640,7 +641,7 @@ class _LeaveCalendar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: themed(Colors.white),
         border: Border.all(color: _border),
         borderRadius: BorderRadius.circular(12),
       ),
@@ -649,7 +650,7 @@ class _LeaveCalendar extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -678,7 +679,7 @@ class _LeaveCalendar extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Text(
                   '$year',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: _ink,
@@ -726,9 +727,9 @@ class _LeaveCalendar extends StatelessWidget {
             },
           ),
           const SizedBox(height: 20),
-          const Divider(height: 1, color: _border),
+          Divider(height: 1, color: _border),
           const SizedBox(height: 14),
-          const Wrap(
+          Wrap(
             spacing: 18,
             runSpacing: 8,
             children: [
@@ -765,7 +766,7 @@ class _YearButton extends StatelessWidget {
       onPressed: onPressed,
       padding: EdgeInsets.zero,
       style: IconButton.styleFrom(
-        side: const BorderSide(color: _border),
+        side: BorderSide(color: _border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
       ),
       icon: Icon(icon, size: 16, color: _muted),
@@ -798,7 +799,7 @@ class _MonthGrid extends StatelessWidget {
       children: [
         Text(
           DateFormat.MMM().format(DateTime(year, month)),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w700,
             color: _ink,
@@ -903,7 +904,7 @@ class _Legend extends StatelessWidget {
         ),
       ),
       const SizedBox(width: 6),
-      Text(label, style: const TextStyle(fontSize: 10, color: _muted)),
+      Text(label, style: TextStyle(fontSize: 10, color: _muted)),
     ],
   );
 }
@@ -918,7 +919,7 @@ class _Message extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(24),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: themed(Colors.white),
       border: Border.all(color: _border),
       borderRadius: BorderRadius.circular(12),
     ),
@@ -927,7 +928,7 @@ class _Message extends StatelessWidget {
         Icon(icon, color: _muted),
         const SizedBox(width: 12),
         Expanded(
-          child: Text(text, style: const TextStyle(color: _muted)),
+          child: Text(text, style: TextStyle(color: _muted)),
         ),
       ],
     ),
@@ -1029,7 +1030,10 @@ class _AllowanceDialogState extends State<_AllowanceDialog> {
           ),
           if (_error != null) ...[
             const SizedBox(height: 12),
-            Text(_error!, style: const TextStyle(color: Color(0xFFCE5252))),
+            Text(
+              _error!,
+              style: TextStyle(color: themed(const Color(0xFFCE5252))),
+            ),
           ],
         ],
       ),
@@ -1224,7 +1228,7 @@ class _BookingDialogState extends ConsumerState<_BookingDialog> {
                         '${overwrites > 0 ? ' $overwrites already booked '
                                   'day${overwrites == 1 ? '' : 's'} will be '
                                   'replaced.' : ''}',
-              style: const TextStyle(fontSize: 12, color: _muted),
+              style: TextStyle(fontSize: 12, color: _muted),
             ),
           ],
         ),

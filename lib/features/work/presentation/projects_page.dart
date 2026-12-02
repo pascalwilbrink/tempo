@@ -6,6 +6,7 @@ import '../../clients/domain/client.dart';
 import '../application/work_providers.dart';
 import '../domain/project.dart';
 import 'work_page_components.dart';
+import '../../../core/theme/tempo_palette.dart';
 
 class ProjectsPage extends ConsumerStatefulWidget {
   const ProjectsPage({super.key});
@@ -169,7 +170,7 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
         );
 
     return ColoredBox(
-      color: const Color(0xFFF7F8FC),
+      color: themed(const Color(0xFFF7F8FC)),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(32, 30, 32, 40),
         children: [
@@ -198,29 +199,29 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
                 label: 'Active projects',
                 value: '$activeCount',
                 icon: Icons.folder_open_outlined,
-                tint: const Color(0xFF6254E8),
-                background: const Color(0xFFEFEDFF),
+                tint: themed(const Color(0xFF6254E8)),
+                background: themed(const Color(0xFFEFEDFF)),
               ),
               WorkStat(
                 label: 'Archived projects',
                 value: '$archivedCount',
                 icon: Icons.archive_outlined,
-                tint: const Color(0xFF858A9B),
-                background: const Color(0xFFF0F1F5),
+                tint: themed(const Color(0xFF858A9B)),
+                background: themed(const Color(0xFFF0F1F5)),
               ),
               WorkStat(
                 label: 'Clients involved',
                 value: '$clientCount',
                 icon: Icons.business_outlined,
-                tint: const Color(0xFF438B78),
-                background: const Color(0xFFEAF6F1),
+                tint: themed(const Color(0xFF438B78)),
+                background: themed(const Color(0xFFEAF6F1)),
               ),
               WorkStat(
                 label: 'Total projects',
                 value: projects.length.toString(),
                 icon: Icons.layers_outlined,
-                tint: const Color(0xFF5682D9),
-                background: const Color(0xFFEAF1FF),
+                tint: themed(const Color(0xFF5682D9)),
+                background: themed(const Color(0xFFEAF1FF)),
               ),
             ],
           ),
@@ -292,8 +293,10 @@ class _ProjectListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(vertical: 14),
-    decoration: const BoxDecoration(
-      border: Border(bottom: BorderSide(color: Color(0xFFEDEEF3))),
+    decoration: BoxDecoration(
+      border: Border(
+        bottom: BorderSide(color: themed(const Color(0xFFEDEEF3))),
+      ),
     ),
     child: Row(
       children: [
@@ -301,12 +304,12 @@ class _ProjectListTile extends StatelessWidget {
           width: 42,
           height: 42,
           decoration: BoxDecoration(
-            color: const Color(0xFFEFEDFF),
+            color: themed(const Color(0xFFEFEDFF)),
             borderRadius: BorderRadius.circular(11),
           ),
-          child: const Icon(
+          child: Icon(
             Icons.folder_outlined,
-            color: Color(0xFF6254E8),
+            color: themed(const Color(0xFF6254E8)),
             size: 20,
           ),
         ),
@@ -317,10 +320,10 @@ class _ProjectListTile extends StatelessWidget {
             children: [
               Text(
                 project.name,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF252733),
+                  color: themed(const Color(0xFF252733)),
                 ),
               ),
               const SizedBox(height: 5),
@@ -329,27 +332,30 @@ class _ProjectListTile extends StatelessWidget {
                 runSpacing: 3,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.business_outlined,
                     size: 13,
-                    color: Color(0xFF9297A7),
+                    color: themed(const Color(0xFF9297A7)),
                   ),
                   Text(
                     clientName,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
-                      color: Color(0xFF777D8E),
+                      color: themed(const Color(0xFF777D8E)),
                     ),
                   ),
                   if (project.description?.isNotEmpty == true) ...[
-                    const Text('·', style: TextStyle(color: Color(0xFFB4B7C2))),
+                    Text(
+                      '·',
+                      style: TextStyle(color: themed(const Color(0xFFB4B7C2))),
+                    ),
                     Text(
                       project.description!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
-                        color: Color(0xFF9297A7),
+                        color: themed(const Color(0xFF9297A7)),
                       ),
                     ),
                   ],
@@ -359,12 +365,12 @@ class _ProjectListTile extends StatelessWidget {
           ),
         ),
         if (project.isArchived)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(right: 8),
             child: _StatusPill(
               label: 'Archived',
-              color: Color(0xFF858A9B),
-              background: Color(0xFFF0F1F5),
+              color: themed(const Color(0xFF858A9B)),
+              background: themed(const Color(0xFFF0F1F5)),
             ),
           ),
         PopupMenuButton<String>(

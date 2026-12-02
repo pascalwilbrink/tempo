@@ -9,12 +9,13 @@ import '../application/template_providers.dart';
 import '../domain/template_application.dart';
 import '../domain/time_entry_template.dart';
 import 'apply_template.dart';
+import '../../../core/theme/tempo_palette.dart';
 
-const _ink = Color(0xFF292D3D);
-const _muted = Color(0xFF858A9A);
-const _subtle = Color(0xFFA0A4B1);
-const _purple = Color(0xFF5A4BE5);
-const _border = Color(0xFFE9EAF0);
+Color get _ink => themed(const Color(0xFF292D3D));
+Color get _muted => themed(const Color(0xFF858A9A));
+Color get _subtle => themed(const Color(0xFFA0A4B1));
+Color get _purple => themed(const Color(0xFF5A4BE5));
+Color get _border => themed(const Color(0xFFE9EAF0));
 
 const _weekdayNames = [
   'Monday',
@@ -28,13 +29,18 @@ const _weekdayNames = [
 
 /// Icon tile colors per entry type: (background, icon).
 (Color, Color) _typeTint(TimeEntryType type) => switch (type) {
-  TimeEntryType.worked => (const Color(0xFFF0EEFF), _purple),
-  TimeEntryType.overtime => (const Color(0xFFFFF4E8), const Color(0xFFC8742A)),
-  TimeEntryType.training => (const Color(0xFFEAF6EF), const Color(0xFF2E8A5A)),
-  TimeEntryType.pto ||
-  TimeEntryType.publicHoliday ||
-  TimeEntryType.sickLeave => (const Color(0xFFEEF3FE), const Color(0xFF4C6FD8)),
-  _ => (const Color(0xFFF2F3F6), _muted),
+  TimeEntryType.worked => (themed(const Color(0xFFF0EEFF)), _purple),
+  TimeEntryType.overtime => (
+    themed(const Color(0xFFFFF4E8)),
+    themed(const Color(0xFFC8742A)),
+  ),
+  TimeEntryType.training => (
+    themed(const Color(0xFFEAF6EF)),
+    themed(const Color(0xFF2E8A5A)),
+  ),
+  TimeEntryType.pto || TimeEntryType.publicHoliday || TimeEntryType.sickLeave =>
+    (themed(const Color(0xFFEEF3FE)), themed(const Color(0xFF4C6FD8))),
+  _ => (themed(const Color(0xFFF2F3F6)), _muted),
 };
 
 String _hours(Duration duration) {
@@ -106,7 +112,7 @@ class _TemplatesPageState extends ConsumerState<TemplatesPage> {
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
             style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFFCE5252),
+              backgroundColor: themed(const Color(0xFFCE5252)),
             ),
             child: const Text('Delete'),
           ),
@@ -155,7 +161,7 @@ class _TemplatesPageState extends ConsumerState<TemplatesPage> {
       ..removeWhere((_, id) => id == null);
 
     return Container(
-      color: const Color(0xFFF7F8FC),
+      color: themed(const Color(0xFFF7F8FC)),
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Center(
@@ -168,7 +174,7 @@ class _TemplatesPageState extends ConsumerState<TemplatesPage> {
                 const SizedBox(height: 20),
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Start with a template to register time in seconds.',
                         style: TextStyle(fontSize: 12, color: _muted),
@@ -190,7 +196,7 @@ class _TemplatesPageState extends ConsumerState<TemplatesPage> {
                 else if (templatesAsync.hasError)
                   Text(
                     'Could not load templates: ${templatesAsync.error}',
-                    style: const TextStyle(color: _muted),
+                    style: TextStyle(color: _muted),
                   )
                 else if (templates.isEmpty)
                   _EmptyState(onCreate: _create)
@@ -266,7 +272,7 @@ class _Header extends StatelessWidget {
   const _Header();
 
   @override
-  Widget build(BuildContext context) => const Column(
+  Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(
@@ -323,7 +329,7 @@ class _TemplateCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 6, 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: themed(Colors.white),
         border: Border.all(color: _border),
         borderRadius: BorderRadius.circular(12),
       ),
@@ -344,7 +350,7 @@ class _TemplateCard extends StatelessWidget {
               const Spacer(),
               PopupMenuButton<String>(
                 tooltip: 'More',
-                icon: const Icon(Icons.more_horiz, size: 18, color: _muted),
+                icon: Icon(Icons.more_horiz, size: 18, color: _muted),
                 onSelected: (value) => value == 'edit' ? onEdit() : onDelete(),
                 itemBuilder: (_) => const [
                   PopupMenuItem(value: 'edit', child: Text('Edit')),
@@ -361,7 +367,7 @@ class _TemplateCard extends StatelessWidget {
                 const SizedBox(height: 14),
                 Text(
                   tag.toUpperCase(),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 9,
                     letterSpacing: 1,
                     fontWeight: FontWeight.w700,
@@ -372,7 +378,7 @@ class _TemplateCard extends StatelessWidget {
                 Text(
                   template.name,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: _ink,
@@ -385,26 +391,26 @@ class _TemplateCard extends StatelessWidget {
                     template.notes ?? template.timeRange,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, color: _muted),
+                    style: TextStyle(fontSize: 11, color: _muted),
                   ),
                 ),
                 const SizedBox(height: 14),
                 Row(
                   children: [
-                    const Icon(Icons.schedule, size: 14, color: _muted),
+                    Icon(Icons.schedule, size: 14, color: _muted),
                     const SizedBox(width: 4),
                     Text(
                       _hours(template.duration),
-                      style: const TextStyle(fontSize: 10, color: _muted),
+                      style: TextStyle(fontSize: 10, color: _muted),
                     ),
                     const SizedBox(width: 12),
-                    const Icon(Icons.work_outline, size: 14, color: _muted),
+                    Icon(Icons.work_outline, size: 14, color: _muted),
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
                         assignmentName ?? 'Choose when applying',
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 10, color: _muted),
+                        style: TextStyle(fontSize: 10, color: _muted),
                       ),
                     ),
                   ],
@@ -414,7 +420,7 @@ class _TemplateCard extends StatelessWidget {
                   onPressed: onApply,
                   style: OutlinedButton.styleFrom(
                     foregroundColor: _ink,
-                    side: const BorderSide(color: _border),
+                    side: BorderSide(color: _border),
                     minimumSize: const Size(0, 36),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
@@ -458,7 +464,7 @@ class _WeekdayDefaults extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(20),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: themed(Colors.white),
       border: Border.all(color: _border),
       borderRadius: BorderRadius.circular(12),
     ),
@@ -468,7 +474,7 @@ class _WeekdayDefaults extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -493,7 +499,7 @@ class _WeekdayDefaults extends StatelessWidget {
               onPressed: dirty && !saving ? onSave : null,
               style: OutlinedButton.styleFrom(
                 foregroundColor: _ink,
-                side: const BorderSide(color: _border),
+                side: BorderSide(color: _border),
               ),
               child: Text(saving ? 'Saving…' : 'Save changes'),
             ),
@@ -518,7 +524,7 @@ class _WeekdayDefaults extends StatelessWidget {
                       children: [
                         Text(
                           _weekdayNames[weekday - 1],
-                          style: const TextStyle(fontSize: 11, color: _muted),
+                          style: TextStyle(fontSize: 11, color: _muted),
                         ),
                         const SizedBox(height: 8),
                         DropdownButtonFormField<String?>(
@@ -529,7 +535,7 @@ class _WeekdayDefaults extends StatelessWidget {
                               : null,
                           isExpanded: true,
                           isDense: true,
-                          style: const TextStyle(fontSize: 12, color: _ink),
+                          style: TextStyle(fontSize: 12, color: _ink),
                           items: [
                             const DropdownMenuItem(
                               value: null,
@@ -567,20 +573,24 @@ class _EmptyState extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: themed(Colors.white),
       border: Border.all(color: _border),
       borderRadius: BorderRadius.circular(12),
     ),
     child: Column(
       children: [
-        const Icon(Icons.bolt_outlined, size: 34, color: Color(0xFFB3AEDF)),
+        Icon(
+          Icons.bolt_outlined,
+          size: 34,
+          color: themed(const Color(0xFFB3AEDF)),
+        ),
         const SizedBox(height: 10),
-        const Text(
+        Text(
           'No templates yet',
           style: TextStyle(fontWeight: FontWeight.w700, color: _ink),
         ),
         const SizedBox(height: 5),
-        const Text(
+        Text(
           'Save your usual workday once, then log it with one click.',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 12, color: _muted),
