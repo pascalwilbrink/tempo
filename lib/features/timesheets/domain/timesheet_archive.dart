@@ -65,5 +65,6 @@ abstract interface class TimesheetArchive {
   /// file superseded. Returns the new file's id.
   Future<String> commitImport(ImportCommit commit);
 
-  Future<Uint8List> download(TimesheetFile file);
+  /// Downloads an archived file (imported or generated) by its path.
+  Future<Uint8List> download(String storagePath);
 }

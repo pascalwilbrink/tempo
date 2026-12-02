@@ -150,11 +150,11 @@ class FirebaseTimesheetArchive implements TimesheetArchive {
   }
 
   @override
-  Future<Uint8List> download(TimesheetFile file) async {
+  Future<Uint8List> download(String storagePath) async {
     final bytes = await _storage
-        .ref(file.storagePath)
+        .ref(storagePath)
         .getData(maxTimesheetFileBytes);
-    if (bytes == null) throw StateError('${file.fileName} is empty.');
+    if (bytes == null) throw StateError('$storagePath is empty.');
     return bytes;
   }
 

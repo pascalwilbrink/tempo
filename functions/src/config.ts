@@ -39,3 +39,15 @@ export const templateBucket = defineString('TEMPLATE_BUCKET', {
   default: 'tempo-76169-private',
   description: 'Private bucket with the timesheet template.',
 });
+
+/** Path of the OpenValue template inside the template bucket. */
+export const templatePath = defineString('TEMPLATE_PATH', {
+  default: 'templates/openvalue/urenverantwoording.xlsx',
+  description: 'Object path of the OpenValue timesheet template.',
+});
+
+/** The user's time zone: entries count on their local start date. */
+export const timeZone = defineString('TIME_ZONE', {
+  default: 'Europe/Amsterdam',
+  description: 'IANA time zone used to put entries on a day.',
+});

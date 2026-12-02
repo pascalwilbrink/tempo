@@ -10,7 +10,4 @@ setGlobalOptions({
   serviceAccount: functionsServiceAccount,
 });
 
-// Functions are exported from here. The timesheet export
-// (`generateTimesheet`) is added in the next step; until then this
-// codebase deploys nothing.
-export {};
+export { generateTimesheet } from './generateTimesheet';
