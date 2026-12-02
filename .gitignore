@@ -18,8 +18,9 @@ build/
 # Firebase / Cloud Functions
 node_modules/
 functions/lib/
-# Deploy-time params (ALLOWED_EMAIL) — never commit
-functions/.env
+# Deploy-time params. functions/.env holds only non-secret values and is
+# committed; the allowed account (ALLOWED_UID, ALLOWED_EMAIL) goes in
+# functions/.env.<project>, which is never committed.
 functions/.env.*
 .firebase/
 *-debug.log
