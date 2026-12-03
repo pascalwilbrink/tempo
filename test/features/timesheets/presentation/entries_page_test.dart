@@ -280,9 +280,7 @@ void main() {
     await _unmount(tester);
   });
 
-  testWidgets('hides Generate where App Check is unavailable (Android)', (
-    tester,
-  ) async {
+  testWidgets('hides Generate where generating is unavailable', (tester) async {
     await _pump(tester, const TimesheetsPage(), generation: false);
     expect(find.text('Generate'), findsNothing);
     await _unmount(tester);

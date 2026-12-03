@@ -45,11 +45,11 @@ export interface GenerateTimesheetResult {
  * assignment, stores it under `users/{uid}/timesheets/{yyyy-MM}/exported/`
  * and records it in `timesheetFiles` (earlier exports of the month become
  * `superseded`). The app downloads it from Storage; the template itself
- * never leaves the functions. Requires App Check besides the owner check.
+ * never leaves the functions. App Check is off for now
+ * (`enforceAppCheck` can be turned back on later).
  */
 export const generateTimesheet = onCall(
-  // App Check: only Tempo's web app (reCAPTCHA Enterprise) may call this.
-  { memory: '512MiB', timeoutSeconds: 60, enforceAppCheck: true },
+  { memory: '512MiB', timeoutSeconds: 60 },
   async (request): Promise<GenerateTimesheetResult> => {
     const uid = requireOwner(request.auth, {
       uid: allowedUid.value(),
