@@ -50,9 +50,10 @@ final timesheetFilesProvider = StreamProvider.autoDispose
           .watchFiles(DateTime(month.year, month.month));
     });
 
-/// Whether this platform can generate timesheets. `generateTimesheet`
-/// requires App Check, which Tempo only has on web (see `main.dart`).
-final timesheetGenerationAvailableProvider = Provider<bool>((ref) => kIsWeb);
+/// Whether this platform can generate timesheets. Everywhere while
+/// `generateTimesheet` doesn't enforce App Check; set back to `kIsWeb` if
+/// it does again (Android has no App Check provider for sideloaded APKs).
+final timesheetGenerationAvailableProvider = Provider<bool>((ref) => true);
 
 /// Generates OpenValue timesheets server-side (`generateTimesheet`).
 final timesheetGeneratorProvider = Provider<TimesheetGenerator>(

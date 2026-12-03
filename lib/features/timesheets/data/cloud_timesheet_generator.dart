@@ -36,13 +36,8 @@ class CloudTimesheetGenerator implements TimesheetGenerator {
         storagePath: data['storagePath']! as String,
       );
     } on FirebaseFunctionsException catch (error) {
-      // Signed in, so "unauthenticated" means App Check rejected the call.
       throw TimesheetGenerationException(
-        error.code == 'unauthenticated'
-            ? 'Tempo could not verify this app (App Check). Reload the page '
-                  'and try again.'
-            : error.message ??
-                  'Generating the timesheet failed (${error.code}).',
+        error.message ?? 'Generating the timesheet failed (${error.code}).',
       );
     }
   }
